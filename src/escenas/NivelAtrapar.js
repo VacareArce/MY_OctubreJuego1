@@ -79,7 +79,7 @@ export default class NivelAtrapar extends Phaser.Scene {
     if (this.flechas.left.isDown || this.teclas.A.isDown) direccion = -1;
     else if (this.flechas.right.isDown || this.teclas.D.isDown) direccion = 1;
     else if (this.input.activePointer.isDown) {
-      const distancia = this.input.activePointer.x - this.jugador.x;
+      const distancia = this.input.activePointer.worldX - this.jugador.x;
       if (Math.abs(distancia) > 8) direccion = Math.sign(distancia);
     }
     this.jugador.setVelocityX(direccion * VELOCIDAD_JUGADOR);

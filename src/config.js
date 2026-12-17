@@ -7,6 +7,10 @@ export const ALTO = 675;
 // Cuánto hay que encoger una coordenada de la ilustración para llevarla al juego.
 export const ESCALA_ILUSTRACION = ANCHO / 1080;
 
+// El juego se pinta al doble de puntos (1080 x 1350) para verse nítido en
+// celulares; las cámaras hacen zoom x2, así todas las medidas siguen en 540 x 675.
+export const NITIDEZ = 2;
+
 // Marca de la artista: se muestra en el menú y en la pantalla final.
 export const MARCA = 'mayedecolores';
 
@@ -24,5 +28,5 @@ export const FUENTE = '"Patrick Hand", "Comic Sans MS", cursive';
 
 // Estilo base de los textos (letra parecida a los rótulos «Día 1»).
 export function estiloTexto(tamano = 22, color = '#7a4a2b') {
-  return { fontFamily: FUENTE, fontSize: `${tamano}px`, color };
+  return { fontFamily: FUENTE, fontSize: `${tamano}px`, color, resolution: NITIDEZ };
 }

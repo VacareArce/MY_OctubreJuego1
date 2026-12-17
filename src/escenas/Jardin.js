@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import { ANCHO, ALTO, COLORES, estiloTexto } from '../config.js';
 import { PLANTAS, PLANTA } from '../datos/plantas.js';
 import { POSTALES } from '../datos/postales.js';
-import { crearRotulo, crearBotonMenu } from '../utilidades/interfaz.js';
+import { crearBoton, crearRotulo, crearBotonMenu } from '../utilidades/interfaz.js';
 import { marcarCompletado } from '../utilidades/progreso.js';
 import * as jardin from '../utilidades/jardin.js';
 
@@ -19,6 +19,7 @@ const ARRIBA = 100;
 
 const TIERRA_SECA = 0xc29a6c;
 const TIERRA_MOJADA = 0x94683f;
+const LLAVE_INSTRUCTIVO = 'dias-de-gatos.jardin.instructivo';
 const ANCHO_PLANTA = 70; // ancho de una planta ya crecida
 const TAMANO_ETAPA = [0.42, 0.7, 1]; // brote, mediana, lista
 
@@ -42,12 +43,15 @@ export default class Jardin extends Phaser.Scene {
   }
 
   create() {
+    this.time.paused = false; // por si se salió con un cartel abierto
     this.estado = jardin.cargar();
     // Con ?rapido en la dirección el tiempo corre 10 veces más rápido (para probar).
     this.velocidad = new URLSearchParams(window.location.search).has('rapido') ? 10 : 1;
     this.seleccion = PLANTAS[0].clave;
     this.postales = jardin.postalesDesbloqueadas(this.estado.cosecha);
     this.sinGuardar = 0;
+    this.pausado = false;
+    this.capa = [];
 
     this.crearFondo();
     this.crearBarraSuperior();
@@ -56,14 +60,24 @@ export default class Jardin extends Phaser.Scene {
     this.crearGatos();
 
     this.aviso = this.add
-      .text(ANCHO / 2, ALTO - 20, 'Elige una semilla y toca una parcela', estiloTexto(18, '#5a3418'))
+      .text(ANCHO / 2 - 16, ALTO - 20, 'Elige una semilla y toca una parcela', estiloTexto(19, '#5a3418'))
       .setOrigin(0.5);
+
+    // Botón «?» para volver a ver las instrucciones.
+    const ayuda = crearRotulo(this, ANCHO - 30, ALTO - 24, ' ? ', 22);
+    ayuda.list[0].setInteractive({ useHandCursor: true });
+    ayuda.list[0].on('pointerdown', () => this.mostrarInstructivo());
 
     this.actualizarTextos();
     this.events.once('shutdown', () => jardin.guardar(this.estado));
+
+    // La primera vez se explica cómo se juega.
+    if (!this.instructivoVisto()) this.mostrarInstructivo();
   }
 
   update(tiempo, delta) {
+    if (this.pausado) return; // con un cartel abierto el tiempo no corre
+
     const segundos = (delta / 1000) * this.velocidad;
     jardin.avanzar(this.estado, segundos, this.parcelasBloqueadas());
 
@@ -285,25 +299,100 @@ export default class Jardin extends Phaser.Scene {
     if (ahora === POSTALES.length) marcarCompletado(4);
   }
 
-  // Muestra un momento la postal recién ganada.
+  // Muestra la postal recién ganada. El jardín queda en pausa hasta cerrarla.
   anunciarPostal(clave) {
-    const postal = this.add.image(0, 10, clave).setDisplaySize(150, 188);
-    const marco = this.add.rectangle(0, 10, 162, 200, 0xffffff).setStrokeStyle(3, COLORES.cafe);
-    const titulo = this.add.text(0, -110, '¡Nueva postal!', estiloTexto(28, '#5a3418')).setOrigin(0.5);
-    const papel = this.add.rectangle(0, 0, 230, 290, COLORES.crema).setStrokeStyle(3, COLORES.cafe);
-    const cartel = this.add
-      .container(ANCHO / 2, ALTO / 2, [papel, marco, postal, titulo])
-      .setDepth(40)
-      .setScale(0.2);
+    this.abrirCapa();
+    const cx = ANCHO / 2;
+    const numero = POSTALES.findIndex((postal) => postal.clave === clave) + 1;
 
-    this.tweens.add({ targets: cartel, scale: 1, duration: 300, ease: 'Back.easeOut' });
-    this.tweens.add({
-      targets: cartel,
-      alpha: 0,
-      delay: 2200,
-      duration: 400,
-      onComplete: () => cartel.destroy(),
+    const papel = this.add.rectangle(cx, 330, 330, 500, COLORES.crema).setStrokeStyle(4, COLORES.cafe);
+    const titulo = this.add.text(cx, 116, '¡Nueva postal!', estiloTexto(36, '#5a3418')).setOrigin(0.5);
+    const cuenta = this.add
+      .text(cx, 152, `${numero} de ${POSTALES.length}`, estiloTexto(20, '#d9737f'))
+      .setOrigin(0.5);
+    const marco = this.add.rectangle(cx, 322, 248, 308, 0xffffff).setStrokeStyle(3, COLORES.cafe);
+    const postal = this.add.image(cx, 322, clave).setDisplaySize(236, 295);
+    const seguir = crearBoton(this, cx - 78, 532, 'Seguir', () => this.cerrarCapa(), 140);
+    const album = crearBoton(this, cx + 78, 532, 'Ver álbum', () => this.scene.start('Album'), 140);
+
+    this.ponerEnCapa([papel, titulo, cuenta, marco, postal, seguir, album]);
+    // La postal entra con un pequeño rebote.
+    postal.setScale(postal.scaleX * 0.6, postal.scaleY * 0.6);
+    this.tweens.add({ targets: postal, displayWidth: 236, displayHeight: 295, duration: 350, ease: 'Back.easeOut' });
+  }
+
+  // ---------- Instructivo ----------
+
+  instructivoVisto() {
+    try {
+      return localStorage.getItem(LLAVE_INSTRUCTIVO) === 'si';
+    } catch {
+      return true;
+    }
+  }
+
+  mostrarInstructivo() {
+    if (this.pausado) return;
+    this.abrirCapa();
+    const cx = ANCHO / 2;
+
+    const papel = this.add.rectangle(cx, 330, 470, 560, COLORES.crema).setStrokeStyle(4, COLORES.cafe);
+    const titulo = this.add.text(cx, 84, 'Cómo cuidar el jardín', estiloTexto(34, '#5a3418')).setOrigin(0.5);
+    const piezas = [papel, titulo];
+
+    const pasos = [
+      ['flor', 'Elige una semilla abajo y toca\nuna parcela para sembrarla.'],
+      ['gota', 'Cuando salga la gotita, toca\nla planta para regarla.'],
+      ['ciruela', 'Cuando diga «¡lista!», tócala\npara cosechar.'],
+      ['luna', 'Unas plantas crecen de día\ny otras solo de noche.'],
+      ['gato-echado', 'Si un gato se duerme sobre una\nplanta, tócalo: mientras duerme,\nla planta no crece.'],
+      ['dia-01', 'Con la cosecha ganas postales\npara el álbum.'],
+    ];
+    pasos.forEach(([icono, texto], i) => {
+      const y = 144 + i * 68;
+      const imagen = this.add.image(84, y, icono);
+      this.ajustarAncho(imagen, icono === 'gota' ? 26 : 50);
+      piezas.push(imagen, this.add.text(128, y, texto, estiloTexto(19, '#5a3418')).setOrigin(0, 0.5).setLineSpacing(-4));
     });
+
+    piezas.push(
+      crearBoton(this, cx, 572, '¡A sembrar!', () => {
+        try {
+          localStorage.setItem(LLAVE_INSTRUCTIVO, 'si');
+        } catch {
+          // Sin permiso para guardar: se volverá a mostrar la próxima vez.
+        }
+        this.cerrarCapa();
+      })
+    );
+    this.ponerEnCapa(piezas);
+  }
+
+  // ---------- Carteles con pausa ----------
+
+  // Oscurece el jardín, detiene el tiempo y deja listo el sitio para un cartel.
+  abrirCapa() {
+    this.cerrarCapa();
+    this.pausado = true;
+    this.time.paused = true; // detiene los relojes de los gatos
+    this.gatos.forEach((gato) => gato.paseo?.pause());
+
+    const velo = this.add.rectangle(ANCHO / 2, ALTO / 2, ANCHO, ALTO, 0x3a2a1a, 0.55);
+    velo.setInteractive(); // tapa los toques para que no lleguen al jardín
+    this.ponerEnCapa([velo]);
+  }
+
+  ponerEnCapa(piezas) {
+    piezas.forEach((pieza) => pieza.setDepth(60 + this.capa.length + 1));
+    this.capa.push(...piezas);
+  }
+
+  cerrarCapa() {
+    this.capa.forEach((pieza) => pieza.destroy());
+    this.capa = [];
+    this.pausado = false;
+    this.time.paused = false;
+    this.gatos?.forEach((gato) => gato.paseo?.resume());
   }
 
   // ---------- Semillas ----------
@@ -319,7 +408,7 @@ export default class Jardin extends Phaser.Scene {
       this.ajustarAncho(icono, 44);
       const cantidad = this.add.text(30, -32, '0', estiloTexto(18, '#5a3418')).setOrigin(0.5);
       const hora = this.add
-        .text(0, 30, planta.cuando === 'dia' ? 'de día' : 'de noche', estiloTexto(15, '#8a6a4a'))
+        .text(0, 30, planta.cuando === 'dia' ? 'de día' : 'de noche', estiloTexto(16, '#8a6a4a'))
         .setOrigin(0.5);
       this.add.container(primerX + i * paso, 588, [fondo, icono, cantidad, hora]);
 
@@ -344,9 +433,29 @@ export default class Jardin extends Phaser.Scene {
       const { x, y } = this.centroDeParcela(parcela);
       const sprite = this.add.image(x, y - 22, camina).setDepth(10);
       this.ajustarAncho(sprite, datos.ancho);
-      const zzz = this.add.text(0, 0, 'z z z', estiloTexto(18, '#5a3418')).setDepth(11).setVisible(false);
 
-      const gato = { sprite, zzz, camina, duerme, ancho: datos.ancho, parcela, dormido: false };
+      // Señales de «gato dormido»: sombra de noche sobre la parcela con borde
+      // que late, un globo «Zzz» y un letrero.
+      const sombra = this.add
+        .rectangle(0, 0, CELDA, CELDA, 0x39406e, 0.45)
+        .setStrokeStyle(5, COLORES.rosa)
+        .setDepth(9)
+        .setVisible(false);
+      const globo = this.add
+        .container(0, 0, [
+          this.add.ellipse(0, 0, 58, 36, COLORES.crema).setStrokeStyle(2, COLORES.cafe),
+          this.add.text(0, -1, 'Zzz', estiloTexto(22, '#d9737f')).setOrigin(0.5),
+        ])
+        .setDepth(12)
+        .setVisible(false);
+      const letrero = this.add
+        .text(0, 0, '¡tócame!', estiloTexto(17, '#ffffff'))
+        .setOrigin(0.5)
+        .setStroke('#5a3418', 4)
+        .setDepth(12)
+        .setVisible(false);
+
+      const gato = { sprite, sombra, globo, letrero, camina, duerme, ancho: datos.ancho, parcela, dormido: false };
       this.programarPaseo(gato);
       return gato;
     });
@@ -372,13 +481,16 @@ export default class Jardin extends Phaser.Scene {
 
     gato.parcela = destino;
     gato.sprite.setFlipX(x > gato.sprite.x); // los recortes miran a la izquierda
-    this.tweens.add({
+    gato.paseo = this.tweens.add({
       targets: gato.sprite,
       x,
       y: y - 22,
       duration: Phaser.Math.Between(1400, 2200),
       ease: 'Sine.easeInOut',
-      onComplete: () => this.alLlegar(gato),
+      onComplete: () => {
+        gato.paseo = null;
+        this.alLlegar(gato);
+      },
     });
   }
 
@@ -403,8 +515,21 @@ export default class Jardin extends Phaser.Scene {
     gato.dormido = true;
     gato.sprite.setTexture(gato.duerme);
     this.ajustarAncho(gato.sprite, gato.ancho);
-    gato.zzz.setPosition(gato.sprite.x + 14, gato.sprite.y - 44).setVisible(true);
-    this.decir('Un gato se durmió sobre una planta. ¡Tócalo!');
+
+    const { x, y } = this.centroDeParcela(gato.parcela);
+    gato.sprite.setPosition(x, y + 6); // se acomoda en medio de la parcela
+    gato.sombra.setPosition(x, y).setVisible(true).setAlpha(1);
+    gato.globo.setPosition(x + 24, y - 36).setVisible(true).setScale(1);
+    gato.letrero.setPosition(x, y + 38).setVisible(true);
+
+    // Animaciones: el borde late, el globo se infla y el gato «respira».
+    const escala = gato.sprite.scaleX;
+    gato.sueno = [
+      this.tweens.add({ targets: gato.sombra, alpha: 0.55, duration: 700, yoyo: true, repeat: -1 }),
+      this.tweens.add({ targets: gato.globo, scale: 1.18, y: y - 42, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }),
+      this.tweens.add({ targets: gato.sprite, scaleY: escala * 0.9, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }),
+    ];
+    this.decir('¡Un gato se durmió! Tócalo para despertarlo');
     // Si nadie lo despierta, se levanta solo al rato.
     gato.despertador = this.time.delayedCall(20000, () => this.despertar(gato));
   }
@@ -413,7 +538,10 @@ export default class Jardin extends Phaser.Scene {
     if (!gato.dormido) return;
     gato.dormido = false;
     gato.despertador?.remove();
-    gato.zzz.setVisible(false);
+    gato.sueno?.forEach((animacion) => animacion.remove());
+    gato.sombra.setVisible(false);
+    gato.globo.setVisible(false);
+    gato.letrero.setVisible(false);
     gato.sprite.setTexture(gato.camina);
     this.ajustarAncho(gato.sprite, gato.ancho);
     this.flotar(gato.sprite.x, gato.sprite.y - 30, '¡miau!');

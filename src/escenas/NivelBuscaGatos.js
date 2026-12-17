@@ -25,7 +25,7 @@ export default class NivelBuscaGatos extends Phaser.Scene {
     // La ilustración ocupa toda la pantalla.
     const ilustracion = this.add.image(0, 0, dia.clave).setOrigin(0).setDisplaySize(ANCHO, ALTO);
     ilustracion.setInteractive();
-    ilustracion.on('pointerdown', (puntero) => this.fallo(puntero.x, puntero.y));
+    ilustracion.on('pointerdown', (puntero) => this.fallo(puntero.worldX, puntero.worldY));
 
     this.rotulo = crearRotulo(this, ANCHO / 2, 24, '');
     this.actualizarRotulo();
