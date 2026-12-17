@@ -56,7 +56,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
     crearBotonMenu(this, 52, 24);
     crearBotonVersiones(this);
-    crearBotonPausa(this, 114, 24, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true) }));
+    crearBotonPausa(this, 114, 24, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true), dibujo: this.ronda.escenario }));
     this.rotulo = crearRotulo(this, ANCHO / 2, 24, '');
     this.corazones = new Corazones(this, ANCHO - 10, 24, this.ronda.fallos);
 
@@ -250,8 +250,9 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
       this.perder();
       return;
     }
-    // Con dos vidas o menos, la protagonista ofrece algo para recuperarse (una vez por nivel).
-    if (this.vidas <= 2 && this.vida && !this.vida.ofrecida) this.vida.ofrecer();
+    // Con pocas vidas, la protagonista ofrece algo para recuperarse; y lo
+    // repite de vez en cuando mientras sigan faltando (ver OFERTA_DE_VIDA en rondas.js).
+    this.vida?.revisar();
   }
 
   // Devuelve una vida (la llama la opción de vida cuando el jugador la acepta).

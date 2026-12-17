@@ -38,7 +38,7 @@ export const ESCENARIOS = ['dia-01', 'dia-07', 'dia-06', 'dia-11', 'dia-13'].map
 // Las generan herramientas/imagenes/preparar_dia01.py y herramientas/imagenes/preparar_brazos.py.
 export const PIEZAS = [
   'dia-01-brazo', 'dia-01-mano', 'dia-01-manga', 'galleta',
-  'dia-07-brazo', 'burbuja',
+  'dia-07-brazo', 'dia-07-tapa', 'burbuja',
   'dia-06-brazo', 'dia-06-tapa', 'ciruela-suelta',
   'dia-11-brazo', 'dia-11-tapa', 'salvavidas-mini',
   'dia-13-brazo', 'dia-13-tapa', 'rehilete',

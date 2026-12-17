@@ -48,7 +48,7 @@ export function instalarLaboratorio(escena) {
     // La opción de vida vuelve a empezar, con el brazo quieto en reposo.
     const vida = escena.vida;
     vida.retirar();
-    vida.ofrecida = false;
+    vida.ocupada = false;
     if (vida.objeto && !vida.brazo.datos.objeto.enMano) vida.objeto = null;
     if (!vida.objeto && vida.brazo.datos.objeto.enMano) vida.objeto = vida.crearObjeto();
     escena.boca?.parar();

@@ -55,7 +55,7 @@ function referencia() {
     Object.entries(ESCONDITES).map(([dia, lista]) => [dia, lista.map((escondite) => escondite.clave).join(', ')])
   );
 
-  md += '\n### Opción de vida\n\nCon dos corazones o menos, la protagonista ofrece algo una vez por nivel.\n\n';
+  md += '\n### Opción de vida\n\nCon dos corazones o menos, la protagonista ofrece algo; si siguen faltando vidas, lo repite de vez en cuando.\n\n';
   md += tabla(
     ['Ilustración', 'Qué ofrece', 'Ya lo lleva en la mano', 'Si no lo toman', 'Largo del brazo'],
     Object.entries(ESQUELETOS).map(([dia, esqueleto]) => [

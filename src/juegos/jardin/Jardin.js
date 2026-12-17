@@ -114,7 +114,7 @@ export default class Jardin extends Phaser.Scene {
   crearBarraSuperior() {
     crearBotonMenu(this, 52, 28);
     crearBotonVersiones(this);
-    crearBotonPausa(this, 114, 28, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true) }));
+    crearBotonPausa(this, 114, 28, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true), dibujo: 'dia-15' }));
 
     const album = crearRotulo(this, ANCHO - 52, 28, 'Álbum →', 18);
     album.list[0].setInteractive({ useHandCursor: true });

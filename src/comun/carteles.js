@@ -98,13 +98,17 @@ export function mostrarInstructivo(carteles, opciones) {
 
 // Cartel de pausa: el juego se detiene hasta elegir.
 //   reglas = función que muestra las reglas (opcional).
-export function mostrarPausa(carteles, { reglas } = {}) {
+//   dibujo = clave de la ilustración original de esta pantalla (opcional):
+//            agrega «Ver el dibujo», para mirarla con calma y sin nada encima.
+export function mostrarPausa(carteles, opciones = {}) {
   if (carteles.abierto) return;
+  const { reglas, dibujo } = opciones;
   const escena = carteles.escena;
   const cx = ANCHO / 2;
   carteles.abrir();
 
   const botones = [['Seguir', () => carteles.cerrar()]];
+  if (dibujo) botones.push(['Ver el dibujo', () => mostrarDibujo(carteles, dibujo, opciones)]);
   if (reglas) botones.push(['Reglas', reglas]);
   botones.push(['Salir al menú', () => escena.scene.start('Menu')]);
 
@@ -116,4 +120,20 @@ export function mostrarPausa(carteles, { reglas } = {}) {
   ];
   botones.forEach(([texto, alPulsar], i) => piezas.push(crearBoton(escena, cx, arriba + 112 + i * 62, texto, alPulsar)));
   carteles.poner(piezas);
+}
+
+// La ilustración original a pantalla completa, con el juego detenido. Al tocarla
+// se vuelve al cartel de pausa.
+function mostrarDibujo(carteles, dibujo, opciones) {
+  const escena = carteles.escena;
+  carteles.abrir();
+  const imagen = escena.add.image(ANCHO / 2, ALTO / 2, dibujo).setDisplaySize(ANCHO, ALTO).setInteractive({ useHandCursor: true });
+  const aviso = escena.add.text(ANCHO / 2, ALTO - 16, 'toca para volver', estiloTexto(16, '#5a3418')).setOrigin(0.5).setStroke('#fff8e7', 5);
+  // El aviso se desvanece para dejar el dibujo limpio.
+  escena.tweens.add({ targets: aviso, alpha: 0, delay: 1800, duration: 700 });
+  imagen.on('pointerdown', () => {
+    carteles.cerrar();
+    mostrarPausa(carteles, opciones);
+  });
+  carteles.poner([imagen, aviso]);
 }

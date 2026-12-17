@@ -1,14 +1,18 @@
 // La opción de vida del nivel 1: cuando quedan pocas vidas, la protagonista
 // ofrece algo (galleta, burbuja, ciruela, salvavidas o rehilete) y, si el
-// jugador lo toca, recupera una vida.
+// jugador lo toca, recupera una vida. Mientras sigan quedando pocas vidas,
+// vuelve a ofrecerlo de vez en cuando.
 // Qué ofrece cada una y con qué poses está en esqueletos.js; aquí va la secuencia.
+import Phaser from 'phaser';
+import { OFERTA_DE_VIDA } from './rondas.js';
 
 export default class OpcionDeVida {
   // escena = el nivel; debe tener marcar(), estrellas(), corazones, jugando y recuperarVida().
   constructor(escena, brazo) {
     this.escena = escena;
     this.brazo = brazo;
-    this.ofrecida = false; // solo se ofrece una vez por pantalla
+    this.ocupada = false; // true mientras dura una oferta (desde que mueve el brazo hasta que lo baja)
+    this.proxima = null; // reloj que espera para volver a ofrecer
     this.relojes = [];
     // Algunas ya llevan en la mano lo que van a ofrecer (la burbuja, el rehilete).
     this.objeto = brazo.datos.objeto.enMano ? this.crearObjeto() : null;
@@ -38,10 +42,40 @@ export default class OpcionDeVida {
     return this.brazo.datos.poses[pose].pausa ?? 0;
   }
 
+  // La escena avisa cada vez que se pierde una vida: si quedan pocas y no hay
+  // una oferta en marcha ni en espera, se ofrece.
+  revisar() {
+    if (this.ocupada || this.proxima) return;
+    if (this.escena.vidas <= OFERTA_DE_VIDA.conVidas) this.ofrecer();
+  }
+
+  // La oferta terminó (la tomaron o no). Tras un rato, si aún quedan pocas
+  // vidas, se vuelve a ofrecer.
+  terminar() {
+    this.ocupada = false;
+    const espera = Phaser.Math.Between(OFERTA_DE_VIDA.esperaMinima, OFERTA_DE_VIDA.esperaMaxima);
+    this.proxima = this.escena.time.delayedCall(espera, () => {
+      this.proxima = null;
+      if (this.escena.jugando) this.revisar();
+    });
+  }
+
+  // Baja el brazo y, cuando llega, da la oferta por terminada.
+  bajarElBrazo() {
+    this.despues(this.brazo.irA('reposo'), () => this.terminar());
+  }
+
   ofrecer() {
-    this.ofrecida = true;
+    this.ocupada = true;
     const brazo = this.brazo;
     const { poses, objeto, letrero } = brazo.datos;
+
+    // Si ya llevaba el objeto en la mano y se lo tomaron antes, aparece otro.
+    if (objeto.enMano && !this.objeto) {
+      this.objeto = this.crearObjeto();
+      this.objeto.setScale(0.1);
+      this.escena.tweens.add({ targets: this.objeto, scale: this.objeto.escalaNormal, duration: 260, ease: 'Back.easeOut' });
+    }
 
     // Cada paso empieza cuando el anterior terminó: los tiempos salen de cuánto
     // tarda el brazo en llegar a cada pose (más la pausa que pida esa pose).
@@ -73,6 +107,7 @@ export default class OpcionDeVida {
   esperarRespuesta(objeto, letrero) {
     this.brazo.vaiven = 1;
     this.objeto.setInteractive({ useHandCursor: true });
+    this.objeto.off('pointerdown'); // (por si ya se había ofrecido antes este mismo objeto)
     this.objeto.on('pointerdown', () => this.aceptar());
     this.escena.marcar(this.objeto.x, this.objeto.y - objeto.ancho / 2 - 18, letrero);
     this.despues(4100, () => this.nadieLoTomo());
@@ -86,7 +121,7 @@ export default class OpcionDeVida {
     this.objeto = null;
     objeto.disableInteractive();
     this.brazo.vaiven = 0;
-    this.brazo.irA('reposo');
+    this.bajarElBrazo();
 
     // La vida se suma ya; el vuelo es solo el adorno.
     this.escena.recuperarVida();
@@ -114,7 +149,7 @@ export default class OpcionDeVida {
     if (this.brazo.datos.siNoLoToman !== 'comer') {
       if (this.brazo.datos.objeto.enMano) {
         // Ya era suyo: baja el brazo y se queda con él en la mano.
-        this.brazo.irA('reposo');
+        this.bajarElBrazo();
         return;
       }
       // Lo había sacado para ofrecerlo: lo devuelve a su sitio.
@@ -122,7 +157,7 @@ export default class OpcionDeVida {
         const objeto = this.brazo.soltar();
         this.objeto = null;
         this.escena.tweens.add({ targets: objeto, scale: 0, duration: 200, onComplete: () => objeto.destroy() });
-        this.brazo.irA('reposo');
+        this.bajarElBrazo();
       });
       return;
     }
@@ -134,7 +169,7 @@ export default class OpcionDeVida {
       this.escena.marcar(objeto.x, objeto.y - 26, '¡ñam!');
       this.escena.tweens.add({ targets: objeto, scale: 0, duration: 220, onComplete: () => objeto.destroy() });
       this.escena.boca?.masticar(1300);
-      this.despues(340 + this.pausa('boca'), () => this.brazo.irA('reposo'));
+      this.despues(340 + this.pausa('boca'), () => this.bajarElBrazo());
     });
   }
 
@@ -146,6 +181,9 @@ export default class OpcionDeVida {
   // Al terminar la pantalla, la oferta se retira.
   retirar() {
     this.cancelarRelojes();
+    this.proxima?.remove();
+    this.proxima = null;
+    this.ocupada = true; // ya no se ofrece más en esta partida
     this.escena.boca?.parar();
     this.brazo.vaiven = 0;
     this.brazo.irA('reposo');

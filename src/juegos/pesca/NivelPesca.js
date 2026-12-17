@@ -254,7 +254,7 @@ export default class NivelPesca extends Phaser.Scene {
   crearBarraSuperior() {
     crearBotonMenu(this, 52, 28);
     crearBotonVersiones(this);
-    crearBotonPausa(this, 114, 28, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true) }));
+    crearBotonPausa(this, 114, 28, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true), dibujo: 'dia-11' }));
 
     this.botonLibreta = crearRotulo(this, ANCHO - 76, 28, 'Libreta 0/9', 18);
     this.botonLibreta.list[0].setInteractive({ useHandCursor: true });

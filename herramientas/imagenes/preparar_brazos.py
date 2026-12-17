@@ -16,10 +16,12 @@ Cada ficha:
   huesos       puntos por donde pasa el brazo: hombro, codo (si está doblado) y punta de la mano
   grosor       alto de la tira, en píxeles
   contorno     polígono del brazo visible en el dibujo; o bien
+  piel         True: dentro del contorno solo se toma lo que tiene color de piel (dibujos sin borde)
+  curvo        True: la tira se endereza siguiendo la curva del codo, como la dibuja el juego
   anchos       grosor de cada tramo, y el contorno se traza alrededor de los huesos
   visible      cuántos píxeles desde el hombro tapa la manga (ese tramo se rellena con piel)
   suavizado    qué tan difuso es el borde (más alto para dibujos de aerógrafo)
-  tapa         caja y regla de color de la manga (opcional)
+  tapa         caja y regla de color de la manga; o «disco» de piel sobre el hombro (opcional)
   objeto       qué se recorta para ofrecer
   parches      cómo se rellena el fondo al quitar el brazo (mismos tipos que preparar_escenarios.py)
 """
@@ -83,17 +85,28 @@ BRAZOS = {
     },
     'dia-07': {
         'archivo': 'dia-07-banera.jpeg',
-        'huesos': [(748, 884), (641, 988), (500, 902)],
-        'grosor': 50,
-        'contorno': [(722, 862), (770, 890), (700, 975), (655, 1008), (628, 1004), (600, 980), (520, 922), (492, 912),
-                     (494, 892), (530, 890), (628, 958), (660, 940)],
+        'huesos': [(758, 886), (648, 984), (494, 908)],
+        'grosor': 110,
+        # El brazo es de aerógrafo, sin borde: se separa del fondo por su color
+        # (rosado) dentro de esta zona, y no con un polígono a mano.
+        'contorno': [(486, 890), (540, 880), (630, 934), (690, 884), (730, 850), (800, 900), (772, 940), (730, 1004),
+                     (670, 1038), (616, 1030), (580, 1004), (514, 946), (474, 930)],
+        'piel': True,
+        'curvo': True,
         'visible': 0,
-        'suavizado': 2.2,
-        'objeto': {'nombre': 'burbuja', 'tipo': 'elipse', 'forma': (478, 888, 37, 33), 'escala': 2, 'borde': 2.5},
+        'suavizado': 1.2,
+        'tapa': {'disco': (756, 888, 44)},
+        # La elipse va ajustada a la burbuja, para no llevarse espuma; y se le quita
+        # lo que tenga color de piel (los dedos que asoman por debajo).
+        'objeto': {'nombre': 'burbuja', 'tipo': 'elipse', 'forma': (496, 886, 34, 27), 'escala': 2, 'borde': 1.6,
+                   'sin_piel': True},
         'parches': [
-            {'tipo': 'difuminar', 'zona': [('poli', [(712, 846), (786, 888), (712, 992), (660, 1026), (618, 1020), (586, 994),
-                                                     (514, 938), (476, 924), (478, 878), (536, 872), (626, 938), (648, 922)]),
-                                           ('elipse', 478, 888, 48, 44)]},
+            # Donde estaba el brazo se repite una franja libre de la izquierda: así
+            # continúan la espuma, el borde de la bañera y la bañera, con su trazo real.
+            {'tipo': 'copiar', 'franja': (384, 416), 'suavizado': 3.5,
+             'zona': [('poli', [(486, 892), (540, 882), (630, 906), (690, 888), (722, 872), (772, 928), (730, 1002),
+                                (670, 1036), (616, 1028), (580, 1002), (514, 944), (474, 930)])]},
+            {'tipo': 'difuminar', 'zona': [('elipse', 494, 888, 44, 38)]},
         ],
     },
 }
@@ -109,6 +122,46 @@ def tramo_enderezado(con_alfa, a, b, grosor):
     return cv2.warpAffine(con_alfa, giro, (int(round(largo)), grosor), flags=cv2.INTER_CUBIC), largo
 
 
+def alfa_de_piel(imagen):
+    """Cuánto «es piel» cada punto (0 a 1), por su color: la piel es rosada;
+    la espuma tira a azul y la bañera a verde-amarillo."""
+    lab = cv2.cvtColor(imagen, cv2.COLOR_BGR2LAB).astype(np.float32)
+    rojizo = np.clip((lab[..., 1] - 130.5) / 6.0, 0, 1)
+    no_azul = np.clip((lab[..., 2] - 121.0) / 5.0, 0, 1)
+    claro = np.clip((lab[..., 0] - 140.0) / 20.0, 0, 1)  # fuera el pelo, que también es rojizo
+    piel = cv2.GaussianBlur(rojizo * no_azul * claro, (0, 0), 2.0)
+    # El borde se deja suave pero sin dientes: se aprieta alrededor de la mitad.
+    return np.clip((piel - 0.3) / 0.35, 0, 1)
+
+
+def curva_del_brazo(hombro, codo, mano, redondeo=0.6, pasos=200):
+    """La misma curva que usa el juego (curvaDelBrazo en esqueleto.js): recta,
+    codo redondeado y recta. Devuelve puntos repartidos a la misma distancia."""
+    hombro, codo, mano = (np.array(p, np.float64) for p in (hombro, codo, mano))
+    entra = codo + (hombro - codo) * redondeo
+    sale = codo + (mano - codo) * redondeo
+    t = np.linspace(0, 1, pasos)[:, None]
+    doblez = (1 - t) ** 2 * entra + 2 * (1 - t) * t * codo + t ** 2 * sale
+    fino = np.vstack([hombro + (entra - hombro) * t, doblez[1:], sale + (mano - sale) * t[1:]])
+    avance = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(fino, axis=0).T))])
+    total = avance[-1]
+    metas = np.arange(int(round(total))) * total / (int(round(total)) - 1)
+    return np.column_stack([np.interp(metas, avance, fino[:, 0]), np.interp(metas, avance, fino[:, 1])])
+
+
+def brazo_desenrollado(con_alfa, huesos, grosor):
+    """Endereza el brazo siguiendo su curva, codo incluido: cada columna de la
+    tira es un corte a través del brazo. Así el codo no queda con una costura."""
+    puntos = curva_del_brazo(*huesos)
+    direccion = np.gradient(puntos, axis=0)
+    direccion /= np.hypot(direccion[:, 0], direccion[:, 1])[:, None]
+    normal = np.column_stack([-direccion[:, 1], direccion[:, 0]])
+    a_traves = (np.arange(grosor) - grosor / 2)[:, None]
+    origen_x = (puntos[:, 0][None, :] + a_traves * normal[:, 0][None, :]).astype(np.float32)
+    origen_y = (puntos[:, 1][None, :] + a_traves * normal[:, 1][None, :]).astype(np.float32)
+    return cv2.remap(con_alfa, origen_x, origen_y, cv2.INTER_CUBIC)
+
+
 def recortar_brazo(clave, ficha, imagen):
     silueta = np.zeros(imagen.shape[:2], np.uint8)
     if 'contorno' in ficha:
@@ -119,6 +172,9 @@ def recortar_brazo(clave, ficha, imagen):
         for (a, b), ancho in zip(zip(puntos, puntos[1:]), ficha['anchos']):
             cv2.line(silueta, a, b, 255, ancho, cv2.LINE_AA)
     silueta = cv2.GaussianBlur(silueta, (0, 0), ficha['suavizado'])
+    if ficha.get('piel'):
+        # Dentro de la zona, solo lo que tiene color de piel.
+        silueta = (silueta * alfa_de_piel(imagen)).astype(np.uint8)
     con_alfa = np.dstack([imagen, silueta])
 
     # Un tramo por hueso (brazo y antebrazo), pegados uno tras otro.
@@ -129,6 +185,8 @@ def recortar_brazo(clave, ficha, imagen):
         tramos.append(tira)
         largos.append(largo)
     tira = np.hstack(tramos)
+    if ficha.get('curvo'):
+        tira = brazo_desenrollado(con_alfa, huesos, ficha['grosor'])
 
     # El trozo que tapa la manga se rellena repitiendo la primera columna con piel.
     if ficha['visible'] > 0:
@@ -139,6 +197,19 @@ def recortar_brazo(clave, ficha, imagen):
 
 
 def recortar_tapa(clave, tapa, imagen):
+    if 'disco' in tapa:
+        # Sin manga: la tapa es un disco de piel sobre el hombro, que oculta la
+        # unión cuando el brazo gira. Imprime dónde va, en píxeles del juego.
+        cx, cy, radio = tapa['disco']
+        x0, y0 = cx - radio - 4, cy - radio - 4
+        trozo = imagen[y0:cy + radio + 4, x0:cx + radio + 4]
+        disco = np.zeros(trozo.shape[:2], np.float32)
+        cv2.circle(disco, (cx - x0, cy - y0), radio - 6, 1.0, cv2.FILLED)
+        disco = cv2.GaussianBlur(disco, (0, 0), 4)
+        alfa = (disco * alfa_de_piel(trozo) * 255).astype(np.uint8)
+        cv2.imwrite(f'public/derivados/recortes/{clave}-tapa.png', np.dstack([trozo, alfa]))
+        print(clave, 'tapa en (px del juego):', x0 / 2, y0 / 2)
+        return
     x0, y0, x1, y1 = tapa['caja']
     trozo = imagen[y0:y1, x0:x1]
     hsv = cv2.cvtColor(trozo, cv2.COLOR_BGR2HSV).astype(int)
@@ -163,6 +234,8 @@ def recortar_objeto(objeto, imagen):
         if 'hueco' in objeto:  # un aro, como el salvavidas
             cv2.circle(alfa, (rx + m, ry + m), objeto['hueco'], 0, cv2.FILLED)
         alfa = cv2.GaussianBlur(alfa, (0, 0), objeto.get('borde', 1.0))
+        if objeto.get('sin_piel'):
+            alfa = (alfa * (1 - alfa_de_piel(trozo))).astype(np.uint8)
     else:
         # 'oscuro': se queda con los trazos más oscuros que el fondo (el rehilete).
         x0, y0, x1, y1 = objeto['caja']

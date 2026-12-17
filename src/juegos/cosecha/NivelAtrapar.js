@@ -74,7 +74,7 @@ export default class NivelAtrapar extends Phaser.Scene {
     crearBotonVersiones(this);
     const datosReglas = minijuego(this.scene.key).reglas;
     const reglas = () => mostrarInstructivo(this.carteles, { ...datosReglas, boton: 'Seguir' });
-    crearBotonPausa(this, 114, 24, () => mostrarPausa(this.carteles, { reglas }));
+    crearBotonPausa(this, 114, 24, () => mostrarPausa(this.carteles, { reglas, dibujo: o.fondo }));
     this.rotuloPuntos = crearRotulo(this, ANCHO / 2, 24, '');
     this.corazones = new Corazones(this, ANCHO - 10, 24, this.vidas);
 

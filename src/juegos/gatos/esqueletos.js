@@ -48,20 +48,24 @@ export const ESQUELETOS = {
     },
   },
 
-  // El baño: el brazo está dentro de la tina y ya sostiene una burbuja.
+  // El baño: el brazo descansa en el borde de la tina y ya sostiene una burbuja.
   'dia-07': {
     brazo: 'dia-07-brazo',
-    hombro: { x: 374, y: 442 },
-    largoBrazo: 74.6,
-    largoAntebrazo: 82.6,
+    hombro: { x: 379, y: 443 },
+    largoBrazo: 73.7,
+    largoAntebrazo: 85.9,
     lado: -1,
-    objeto: { imagen: 'burbuja', ancho: 38, agarre: { adelante: 13 }, enMano: true },
+    // No hay manga: un disco de piel sobre el hombro oculta la unión con el cuello.
+    tapa: { imagen: 'dia-07-tapa', x: 354, y: 420 },
+    objeto: { imagen: 'burbuja', ancho: 37, agarre: { adelante: 4, alLado: 10 }, enMano: true },
     siNoLoToman: 'guardar',
     letrero: '¿una burbuja?',
+    // El codo se queda apoyado en el borde de la bañera (cerca de 324, 492):
+    // las poses solo giran el antebrazo alrededor de él.
     poses: {
-      reposo: { x: 250, y: 451 },
-      anticipacion: { x: 256, y: 457 },
-      ofrecer: { x: 238, y: 392 },
+      reposo: { x: 247, y: 454 },
+      anticipacion: { x: 243, y: 463 },
+      ofrecer: { x: 263, y: 431 },
     },
   },
 

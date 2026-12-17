@@ -22,3 +22,10 @@ export const RONDAS = [
 
 // Cosas que salen en vez de un gato (calcomanías ya existentes).
 export const SENUELOS = ['patito', 'sombrero'];
+
+// La opción de vida: cuándo ofrece algo la protagonista para recuperar un corazón.
+export const OFERTA_DE_VIDA = {
+  conVidas: 2, // se ofrece cuando quedan estas vidas o menos
+  esperaMinima: 9000, // después de una oferta, espera al menos esto (ms) antes de repetir…
+  esperaMaxima: 15000, // …y como mucho esto
+};
