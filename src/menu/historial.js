@@ -60,3 +60,44 @@ export const HISTORIA = {
     antes: [],
   },
 };
+
+// Bitácora: qué trajo cada versión, en orden. De aquí sale docs/bitacora.md
+// (lo escribe herramientas/generar_docs.mjs). Al cerrar una versión nueva,
+// se agrega su entrada aquí.
+export const BITACORA = [
+  {
+    numero: 1,
+    titulo: 'El comienzo',
+    cambios: [
+      'Menú y tres niveles: buscar a los gatos, la cosecha y la poción.',
+      'Calcomanías: recortes ovalados de las ilustraciones, con su borde blanco.',
+    ],
+  },
+  {
+    numero: 2,
+    titulo: 'Llega el jardín',
+    cambios: ['Nivel 4: sembrar, regar y cosechar, con día y noche y gatos que pasean.', 'Álbum de 16 postales que se desbloquean con la cosecha.'],
+  },
+  {
+    numero: 3,
+    titulo: 'Lista para el celular',
+    cambios: ['Instructivo del jardín, gatos dormidos visibles y pausa al ganar una postal.', 'Pantalla nítida y página adaptada a teléfonos.'],
+  },
+  {
+    numero: 4,
+    titulo: 'Llega la pesca',
+    cambios: ['Nivel 5: lanzar, esperar el pique y luchar con el pez.', 'Nueve capturas distintas y libreta de pesca.'],
+  },
+  {
+    numero: 5,
+    titulo: 'Los gatos cobran vida',
+    cambios: [
+      'Nivel 1 animado: los gatos se asoman por escondites, se sorprenden o se burlan.',
+      'Cinco pantallas, una por ilustración, cada vez más difíciles.',
+      'Opción de vida: la protagonista ofrece algo con el brazo animado por esqueleto.',
+      'Versiones anteriores visibles desde cada juego.',
+      'Proyecto reordenado por juegos y con documentación viva.',
+    ],
+  },
+];
+

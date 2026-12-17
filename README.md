@@ -1,0 +1,56 @@
+# Días de gatos
+
+Un juego web hecho como regalo para **mayedecolores**, la autora de las 16 ilustraciones que lo protagonizan. Todo lo que se ve sale de sus dibujos: los personajes son recortes de las ilustraciones y los fondos son las ilustraciones mismas.
+
+**Jugar:** https://vacarearce.github.io/MY_OctubreJuego1/
+
+## Los juegos
+
+| Nivel | Juego | De qué trata |
+|---|---|---|
+| 1 | ¿Dónde están los gatos? | Atrapar a los gatos cuando se asoman, en cinco pantallas cada vez más rápidas |
+| 2 | La cosecha | Atrapar ciruelas con la canasta |
+| 3 | La poción | Echar al caldero solo el ingrediente que pide la receta |
+| 4 | El jardín | Sembrar, regar y cosechar para llenar un álbum de postales |
+| 5 | La pesca | Lanzar el anzuelo y no dejar escapar al pez |
+
+## Correrlo en tu computador
+
+Hace falta [Node.js](https://nodejs.org) (versión 20 o más reciente).
+
+```
+npm install
+npm run dev
+```
+
+Y abrir http://localhost:5173. Los cambios en el código se ven al instante.
+
+Trucos para probar, agregando al final de la dirección:
+
+- `?debug` muestra los escondites de los gatos y los huesos del brazo.
+- `?rapido` hace correr el tiempo del jardín diez veces más rápido.
+- `?nivel=Jardin` abre un juego directamente (`NivelAtrapaGatos`, `NivelCosecha`, `NivelPocion`, `Jardin`, `NivelPesca`).
+
+## Publicar
+
+```
+npm run publicar
+```
+
+Pone al día la documentación, compila la versión actual y las versiones antiguas, y lo sube a GitHub Pages. Con `npm run publicar -- --sin-subir` solo compila; se revisa con `npm run preview`.
+
+## Documentación
+
+| Documento | Qué tiene | Cómo se mantiene |
+|---|---|---|
+| [docs/mapa.md](docs/mapa.md) | Cada carpeta y archivo, con una frase | Se genera del código |
+| [docs/referencia.md](docs/referencia.md) | Tablas de dificultad, peces, plantas y postales | Se genera del código |
+| [docs/bitacora.md](docs/bitacora.md) | Qué trajo cada versión | Se genera de `src/menu/historial.js` |
+| [docs/guia.md](docs/guia.md) | Recetas: cómo agregar un pez, una pantalla, etc. | A mano |
+| [CLAUDE.md](CLAUDE.md) | Contexto y reglas para trabajar con una IA | A mano |
+
+Los tres primeros no se editan: se regeneran con `npm run docs`. Para saber si están al día, `npm run docs -- --comprobar`.
+
+## Con qué está hecho
+
+[Phaser 3](https://phaser.io) para el juego, [Vite](https://vite.dev) para correrlo y compilarlo, y Python con OpenCV para preparar los recortes de las ilustraciones.

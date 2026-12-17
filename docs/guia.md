@@ -1,0 +1,71 @@
+# Guía: cómo se hace cada cosa
+
+Recetas para los cambios más comunes. Los números y nombres actuales están en [referencia.md](referencia.md), y dónde vive cada archivo en [mapa.md](mapa.md).
+
+Después de cualquier cambio: probar en `npm run dev` y correr `npm run docs`.
+
+## Reglas de la casa
+
+- **Los datos van aparte de las escenas.** Lo que se puede ajustar (tiempos, tamaños, textos de la lista de peces o plantas) está en archivos de datos con cada número explicado. Las escenas solo dibujan.
+- **Las reglas no usan Phaser.** `reglas.js` (jardín, pesca) y `esqueleto.js` son JavaScript puro: se pueden probar con Node sin abrir el juego.
+- **Cada archivo empieza con un comentario que dice qué es.** De ahí sale el mapa del proyecto.
+- **Todo en español**, con comentarios pensados para quien está aprendiendo.
+- **Las ilustraciones originales no se tocan.** Lo que se derive de ellas va en `public/derivados/` y lo produce un script.
+
+## Ajustar la dificultad
+
+| Juego | Archivo | Qué mover |
+|---|---|---|
+| Nivel 1 | `src/juegos/gatos/rondas.js` | `asomado` (cuánto se quedan), `aLaVez`, `meta`, `fallos` |
+| Cosecha y poción | `src/juegos/cosecha/NivelCosecha.js`, `NivelPocion.js` | `meta` y las listas de lo que cae |
+| Jardín | `src/juegos/jardin/plantas.js`, `postales.js` | `segundos` de cada planta, costo de las postales |
+| Pesca | `src/juegos/pesca/peces.js` | `red` (más chica, más difícil), `rapidez`, `fuerza` |
+
+## Agregar un pez
+
+1. En `src/juegos/pesca/peces.js`, copiar una línea de `PECES` y cambiar `clave`, `nombre`, `zona` y sus números.
+2. Si no tiene `calcomania`, se dibuja solo con `color` y `forma` (`normal`, `larga`, `alta`, `redonda`).
+3. La libreta y el contador se actualizan solos.
+
+## Agregar una planta al jardín
+
+1. Si hace falta un recorte nuevo, agregarlo en `src/comun/listaCalcomanias.js` (centro y radios sobre la ilustración).
+2. En `src/juegos/jardin/plantas.js`, agregar la planta con su `calcomania`, `segundos`, `cuando` y `valor`.
+3. La barra de semillas tiene espacio para cinco; con una sexta hay que reducir el ancho de los botones en `Jardin.js` (`crearSemillas`).
+
+## Agregar una pantalla al nivel 1
+
+1. **Quitar los gatos pintados.** En `herramientas/imagenes/preparar_escenarios.py`, agregar la ilustración a `ESCENARIOS` con sus parches (`difuminar` para dibujos suaves, `copiar` o `color` para los de trazo marcado). Correr el script y mirar el resultado en `public/derivados/escenarios/`.
+2. **Cargarla.** Agregar el día a la lista `ESCENARIOS` de `src/juegos/gatos/piezas.js`.
+3. **Escondites.** En `src/juegos/gatos/escondites.js`, agregar seis escondites para ese día. Abrir el juego con `?debug` para ver las ventanas y ajustarlas.
+4. **Ronda.** En `src/juegos/gatos/rondas.js`, agregar la ronda con su `escenario` y `lugar`.
+5. **Opción de vida** (opcional): ver la receta siguiente.
+
+## Darle brazo animado a una protagonista
+
+1. Medir sobre la ilustración el hombro, el codo (si el brazo está doblado) y la punta de la mano.
+2. Agregar la ficha en `herramientas/imagenes/preparar_brazos.py`: huesos, contorno o anchos, la `tapa` (manga) si la hay, el objeto que ofrece y los parches para quitar el brazo del fondo.
+3. Correr, en este orden: `preparar_escenarios.py` y luego `preparar_brazos.py`.
+4. En `src/juegos/gatos/esqueletos.js`, agregar el esqueleto: `hombro`, largos (el script los imprime), `lado` del codo, el `objeto` y las poses.
+5. Agregar las piezas nuevas a `PIEZAS` en `src/juegos/gatos/piezas.js`.
+6. Probar con `?debug`: en reposo, el brazo debe coincidir con el dibujo original.
+
+Para regenerar todas las imágenes derivadas desde cero:
+
+```
+python herramientas/imagenes/preparar_dia01.py
+python herramientas/imagenes/preparar_escenarios.py
+python herramientas/imagenes/preparar_brazos.py
+```
+
+Necesitan Python con `opencv-python` y `numpy`.
+
+## Cerrar una versión nueva
+
+1. Poner una etiqueta de git en el commit (`git tag v6`) y subirla.
+2. En `src/menu/historial.js`: subir `VERSION_ACTUAL`, agregar la entrada a `BITACORA` y, si algún juego cambió mucho, agregar la versión anterior a su `HISTORIA` y a `VERSIONES_PUBLICADAS`.
+3. `npm run publicar`.
+
+## Usar una imagen generada con IA
+
+El juego puede usar imágenes que no son de mayedecolores para lo que no exista en sus dibujos, pero quedan separadas y los créditos lo dicen. Van en `public/generadas/` y se declaran en `src/comun/generadas.js`, donde están las claves que el juego reconoce.

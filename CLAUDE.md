@@ -1,0 +1,41 @@
+# Días de gatos — contexto para trabajar con una IA
+
+## Qué es
+
+Juego web (Phaser 3 + Vite, JavaScript) con cinco minijuegos. Es un **regalo para la autora de las ilustraciones**, que firma como «mayedecolores». Quien lo desarrolla está aprendiendo a hacer videojuegos.
+
+## Lo que no se negocia
+
+- **Se conserva su estilo y su marca.** Personajes y escenarios salen de sus 16 ilustraciones (`public/ilustraciones/`), que no se modifican. «mayedecolores» se mantiene visible en el juego.
+- **Lo derivado va aparte.** Recortes y escenarios sin gatos viven en `public/derivados/` y los produce un script de `herramientas/imagenes/`; no se retocan a mano.
+- **Imágenes generadas con IA:** permitidas solo para lo que no exista en sus dibujos, en `public/generadas/`, declaradas en `src/comun/generadas.js` y reconocidas en los créditos. El álbum de postales contiene solo originales.
+- **Español en todo:** nombres, comentarios y textos. Comentarios pensados para principiante.
+
+## Cómo está organizado
+
+- `src/comun/` — lo que comparten todos los juegos (configuración, botones, carteles, calcomanías).
+- `src/menu/` — arranque, menú, fin de nivel, versiones.
+- `src/juegos/<juego>/` — cada juego con su escena, sus datos y sus reglas: `gatos`, `cosecha`, `jardin`, `pesca`.
+- `herramientas/` — publicar, generar documentación y preparar imágenes.
+- `docs/` — documentación; `mapa.md`, `referencia.md` y `bitacora.md` se generan.
+
+El detalle archivo por archivo está en `docs/mapa.md`. Las recetas de cambios comunes, en `docs/guia.md`.
+
+## Convenciones
+
+- Los **datos** (listas, tiempos, coordenadas) van en archivos propios, con cada campo explicado en un comentario. Las escenas no llevan números mágicos de diseño.
+- Las **reglas** (`reglas.js`, `esqueleto.js`) no importan Phaser, para poder probarlas con Node.
+- Cada archivo **empieza con un comentario de una frase** que dice qué es: de ahí se genera el mapa.
+- El juego mide 540×675 (se pinta al doble con zoom de cámara). Las coordenadas de las ilustraciones originales son 1080×1350; las del juego, la mitad.
+- El progreso se guarda en `localStorage` con llaves `dias-de-gatos.*`.
+
+## Cómo se prueba
+
+- `npm run dev` y abrir `http://localhost:5173`. `window.juego` es la instancia de Phaser.
+- `?debug` (escondites y huesos), `?rapido` (jardín ×10), `?nivel=<Escena>` (abre un juego directo).
+- Las animaciones corren lento si la pestaña está en segundo plano: probar con la pestaña visible.
+- Tras cambiar datos: `npm run docs`. Antes de publicar no hace falta: `npm run publicar` lo hace.
+
+## Publicación
+
+`npm run publicar` compila la versión actual y las antiguas (desde las etiquetas `v1`, `v2`… de git) y sube `dist/` a la rama `gh-pages` del repositorio `VacareArce/MY_OctubreJuego1`. No hay publicación automática.

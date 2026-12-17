@@ -1,4 +1,5 @@
-// Los gatos del nivel 1, recortados por su contorno de la ilustración del día 1
+// Imágenes del nivel 1 que se cargan al arrancar: gatos recortados, escenarios sin gatos y piezas del brazo.
+// Los gatos están recortados por su contorno de la ilustración del día 1
 // (los archivos están en public/derivados/recortes/ y los genera herramientas/imagenes/preparar_dia01.py).
 //
 // Cada gato tiene tres caras: la original, la de burla y la de sorpresa.

@@ -35,6 +35,7 @@ export class Carteles {
   }
 
   cerrar() {
+    if (!this.abierto) return; // nada que cerrar: no se toca la pausa
     this.piezas.forEach((pieza) => pieza.destroy());
     this.piezas = [];
     this.escena.time.paused = false;

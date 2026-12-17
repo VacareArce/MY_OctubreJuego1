@@ -4,6 +4,7 @@
 //   npm run publicar -- --sin-subir   solo compila (para revisar con «npm run preview»)
 //
 // Qué hace:
+//   0. Pone al día la documentación generada (docs/).
 //   1. Compila la versión actual en dist/.
 //   2. Por cada versión antigua (src/menu/historial.js) saca su código del
 //      historial de git, lo compila y lo copia a dist/versiones/<carpeta>/.
@@ -15,6 +16,7 @@ import { execSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { VERSIONES_PUBLICADAS } from '../src/menu/historial.js';
+import { generarDocs } from './generar_docs.mjs';
 
 const subir = !process.argv.includes('--sin-subir');
 const ejecutar = (comando, opciones = {}) => execSync(comando, { stdio: 'inherit', ...opciones });
@@ -45,6 +47,12 @@ function anadidos(numero) {
       })();
     </script>
   `;
+}
+
+// La documentación generada se pone al día antes de compilar.
+const docsCambiados = generarDocs();
+if (docsCambiados.length > 0) {
+  console.log(`\nSe actualizó la documentación: ${docsCambiados.join(', ')}\nRecuerda guardarla en git junto con el código.`);
 }
 
 console.log('\n== Versión actual ==');

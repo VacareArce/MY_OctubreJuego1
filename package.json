@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "publicar": "node herramientas/publicar.mjs"
+    "publicar": "node herramientas/publicar.mjs",
+    "docs": "node herramientas/generar_docs.mjs"
   },
   "dependencies": {
     "@fontsource/patrick-hand": "^5.1.0",
