@@ -26,4 +26,8 @@ export const GATOS = [
 ];
 
 // Escenarios sin los gatos pintados (para que puedan salir por otros lados).
-export const ESCENARIOS = [{ clave: 'dia-01-sin-gatos', archivo: 'dia-01-sin-gatos.jpg' }];
+// Los generan scripts/preparar_dia01.py y scripts/preparar_escenarios.py.
+export const ESCENARIOS = ['dia-01', 'dia-07', 'dia-06', 'dia-11', 'dia-13'].map((dia) => ({
+  clave: `${dia}-sin-gatos`,
+  archivo: `${dia}-sin-gatos.jpg`,
+}));

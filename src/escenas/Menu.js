@@ -11,7 +11,7 @@ const NIVELES = [
     escena: 'NivelAtrapaGatos',
     miniatura: 'dia-01',
     titulo: '¿Dónde están los gatos?',
-    descripcion: 'Encuéntralos… y atrápalos cuando\nse escapen y se asomen.',
+    descripcion: 'Atrápalos cuando se asomen.\nCada pantalla es más difícil.',
   },
   {
     numero: 2,
@@ -49,6 +49,8 @@ export default class Menu extends Phaser.Scene {
   }
 
   create() {
+    // Al volver al menú, el nivel 1 empieza otra vez desde la primera pantalla.
+    this.registry.remove('atrapa.ronda');
     this.add.text(ANCHO / 2, 40, 'Días de gatos', estiloTexto(46)).setOrigin(0.5);
     this.add
       .text(ANCHO / 2, 77, `ilustraciones de ${MARCA}`, estiloTexto(24, '#d9737f'))

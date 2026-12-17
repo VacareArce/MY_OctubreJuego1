@@ -16,7 +16,7 @@ export const VERSIONES_PUBLICADAS = [
 export const HISTORIA = {
   NivelAtrapaGatos: {
     nombre: '¿Dónde están los gatos?',
-    actual: 'Los gatos se escapan, se asoman\npor los escondites y se burlan.',
+    actual: 'Cinco pantallas: los gatos se asoman\npor los escondites y se burlan.',
     antes: [
       {
         numero: 4, carpeta: 'v4', escena: 'NivelBuscaGatos', titulo: 'Gatos quietos',

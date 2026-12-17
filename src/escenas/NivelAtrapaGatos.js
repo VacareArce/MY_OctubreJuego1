@@ -1,18 +1,20 @@
 // Nivel 1 · ¿Dónde están los gatos? (versión animada)
 //
-// 1. Calentamiento: los dos gatos están quietos en la ilustración; hay que tocarlos.
-// 2. «¡Se escaparon!»: el escenario cambia a la copia sin gatos.
-// 3. Rondas: los gatos se asoman por los escondites. Si los tocas, se sorprenden;
-//    si se te escapan, se burlan. Cada ronda es más rápida (ver datos/rondas.js).
+// Cada ronda es una pantalla distinta: otra ilustración, con sus propios
+// escondites, y más difícil que la anterior (ver datos/rondas.js).
+// Los gatos se asoman por los escondites. Si los tocas, se sorprenden;
+// si se te escapan, se burlan y pierdes un corazón.
 import Phaser from 'phaser';
-import { ANCHO, ALTO, COLORES, ESCALA_ILUSTRACION, estiloTexto } from '../config.js';
-import { GATOS_ESCONDIDOS } from '../datos/gatosEscondidos.js';
+import { ANCHO, ALTO, COLORES, estiloTexto } from '../config.js';
 import { ESCONDITES } from '../datos/escondites.js';
 import { RONDAS, SENUELOS } from '../datos/rondas.js';
 import { crearBoton, crearRotulo, crearBotonMenu, crearBotonVersiones } from '../utilidades/interfaz.js';
 import { marcarCompletado } from '../utilidades/progreso.js';
 
-const DIA = 'dia-01';
+// En qué pantalla va la partida. Se guarda en el registro del juego (no en los
+// datos de la escena) para que «Reintentar» repita la misma pantalla. El menú
+// lo borra, así que entrar desde el menú siempre empieza en la primera.
+const LLAVE_RONDA = 'atrapa.ronda';
 const LLAVE_INSTRUCTIVO = 'dias-de-gatos.atrapa.instructivo';
 const VER_VENTANAS = new URLSearchParams(window.location.search).has('debug');
 
@@ -21,14 +23,22 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     super('NivelAtrapaGatos');
   }
 
+  init() {
+    this.numeroRonda = this.registry.get(LLAVE_RONDA) ?? 0;
+    this.ronda = RONDAS[this.numeroRonda];
+    this.dia = this.ronda.escenario;
+  }
+
   create() {
-    this.time.paused = false; // por si se salió con un cartel abierto
+    // Por si se salió con el instructivo abierto: relojes y animaciones en marcha.
+    this.time.paused = false;
+    this.tweens.resumeAll();
     this.capa = [];
     this.activos = []; // lo que está asomado ahora mismo
     this.pendientes = []; // relojes de las próximas apariciones
     this.jugando = false;
 
-    this.fondo = this.add.image(0, 0, DIA).setOrigin(0).setDisplaySize(ANCHO, ALTO);
+    this.fondo = this.add.image(0, 0, `${this.dia}-sin-gatos`).setOrigin(0).setDisplaySize(ANCHO, ALTO);
     this.fondo.setInteractive();
     this.fondo.on('pointerdown', (puntero) => this.marcar(puntero.worldX, puntero.worldY, '?'));
 
@@ -43,69 +53,28 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     ayuda.list[0].on('pointerdown', () => this.mostrarInstructivo());
 
     this.crearVentanas();
-    this.empezarCalentamiento();
+    this.empezarRonda();
 
     this.cameras.main.fadeIn(350, 247, 236, 214);
     if (!this.instructivoVisto()) this.mostrarInstructivo();
   }
 
-  // ---------- 1. Calentamiento: gatos quietos ----------
+  // ---------- Rondas ----------
 
-  empezarCalentamiento() {
-    const gatos = GATOS_ESCONDIDOS.find((dia) => dia.clave === DIA).gatos;
-    this.encontrados = 0;
-    this.adornos = [];
-    this.rotulo.cambiarTexto(`Encuentra a los gatos · 0/${gatos.length}`);
-
-    for (const gato of gatos) {
-      const x = gato.x * ESCALA_ILUSTRACION;
-      const y = gato.y * ESCALA_ILUSTRACION;
-      const r = gato.r * ESCALA_ILUSTRACION;
-
-      const zona = this.add.circle(x, y, r, 0xffffff, VER_VENTANAS ? 0.3 : 0);
-      zona.setInteractive(new Phaser.Geom.Circle(r, r, r), Phaser.Geom.Circle.Contains);
-      zona.once('pointerdown', () => {
-        zona.disableInteractive();
-        this.encontrados += 1;
-        this.rotulo.cambiarTexto(`Encuentra a los gatos · ${this.encontrados}/${gatos.length}`);
-
-        const aro = this.add.circle(x, y, r).setStrokeStyle(5, 0xfff8e7).setScale(0.3);
-        this.tweens.add({ targets: aro, scale: 1, duration: 350, ease: 'Back.easeOut' });
-        this.marcar(x, y - r, '¡miau!');
-        this.adornos.push(aro);
-
-        if (this.encontrados === gatos.length) this.time.delayedCall(900, () => this.seEscaparon());
-      });
-      this.adornos.push(zona);
-    }
-  }
-
-  // ---------- 2. Los gatos se escapan ----------
-
-  seEscaparon() {
-    this.adornos.forEach((adorno) => adorno.destroy());
-    this.cameras.main.flash(300, 255, 248, 231);
-    this.fondo.setTexture(`${DIA}-sin-gatos`).setDisplaySize(ANCHO, ALTO);
-    this.anunciar('¡Se escaparon!', 'Atrápalos cuando se asomen', () => this.empezarRonda(0));
-  }
-
-  // ---------- 3. Rondas ----------
-
-  empezarRonda(numero) {
-    this.numeroRonda = numero;
-    this.ronda = RONDAS[numero];
+  empezarRonda() {
     this.atrapados = 0;
     this.vidas = this.ronda.fallos;
     this.actualizarMarcador();
 
-    this.anunciar(`Ronda ${numero + 1} de ${RONDAS.length}`, `Atrapa ${this.ronda.meta} gatos`, () => {
+    const titulo = `Pantalla ${this.numeroRonda + 1} de ${RONDAS.length} · ${this.ronda.lugar}`;
+    this.anunciar(titulo, `Atrapa ${this.ronda.meta} gatos cuando se asomen`, () => {
       this.jugando = true;
       this.rellenar();
     });
   }
 
   actualizarMarcador() {
-    this.rotulo.cambiarTexto(`Ronda ${this.numeroRonda + 1} · Gatos ${this.atrapados}/${this.ronda.meta}`);
+    this.rotulo.cambiarTexto(`Pantalla ${this.numeroRonda + 1} · Gatos ${this.atrapados}/${this.ronda.meta}`);
     this.corazones.setText('♥'.repeat(Math.max(0, this.vidas)));
   }
 
@@ -126,7 +95,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     if (!this.jugando) return;
 
     // Un escondite libre entre los que usa la ronda.
-    const libres = ESCONDITES[DIA].slice(0, this.ronda.escondites).filter(
+    const libres = ESCONDITES[this.dia].slice(0, this.ronda.escondites).filter(
       (escondite) => !this.activos.some((activo) => activo.escondite === escondite)
     );
     if (libres.length === 0) return;
@@ -143,7 +112,9 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     const ancho = tipo === 'senuelo' ? 64 : escondite.ancho;
     sprite.setScale(ancho / sprite.width);
     sprite.setMask(this.ventanas[escondite.clave]);
+    // Los que salen de lado asoman la cabeza inclinada.
     if (escondite.tipo === 'izquierda') sprite.setAngle(-22);
+    if (escondite.tipo === 'derecha') sprite.setAngle(22);
 
     const activo = { escondite, tipo, sprite, textura, atendido: false };
     this.activos.push(activo);
@@ -275,10 +246,14 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     const siguiente = this.numeroRonda + 1;
     this.time.delayedCall(900, () => {
       if (siguiente < RONDAS.length) {
-        this.empezarRonda(siguiente);
+        // Siguiente pantalla: otra ilustración, más difícil.
+        this.cameras.main.fadeOut(300, 247, 236, 214);
+        this.registry.set(LLAVE_RONDA, siguiente);
+        this.cameras.main.once('camerafadeoutcomplete', () => this.scene.restart());
         return;
       }
       marcarCompletado(1);
+      this.registry.remove(LLAVE_RONDA); // «Jugar otra vez» empieza desde el principio
       this.scene.start('FinNivel', {
         gano: true,
         titulo: '¡Los atrapaste a todos!',
@@ -291,12 +266,12 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
   perder() {
     this.detener();
-    const ronda = this.numeroRonda + 1;
+    const pantalla = this.numeroRonda + 1; // «Reintentar» repetirá esta misma pantalla
     this.time.delayedCall(1100, () =>
       this.scene.start('FinNivel', {
         gano: false,
         titulo: '¡Se burlaron de ti!',
-        mensaje: `Llegaste a la ronda ${ronda} de ${RONDAS.length}.`,
+        mensaje: `Llegaste a la pantalla ${pantalla} de ${RONDAS.length}.`,
         repetir: 'NivelAtrapaGatos',
       })
     );
@@ -309,7 +284,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
   crearVentanas() {
     this.ventanas = {};
     const formas = [];
-    for (const escondite of ESCONDITES[DIA]) {
+    for (const escondite of ESCONDITES[this.dia]) {
       const forma = this.make.graphics({ add: false });
       forma.fillStyle(0xffffff);
       this.dibujarVentana(forma, escondite.ventana, true);
@@ -344,6 +319,9 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     const asoma = escondite.sobresale * cuanto - 4 * (1 - cuanto);
     if (escondite.tipo === 'izquierda') {
       return { x: escondite.x - asoma + sprite.displayWidth / 2, y: escondite.y };
+    }
+    if (escondite.tipo === 'derecha') {
+      return { x: escondite.x + asoma - sprite.displayWidth / 2, y: escondite.y };
     }
     return { x: escondite.x, y: escondite.y - asoma + sprite.displayHeight / 2 };
   }
@@ -426,8 +404,8 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     const piezas = [velo, papel, titulo];
 
     const pasos = [
-      ['recorte-banca', 'Primero encuéntralos: están\nquietos en el dibujo.'],
-      ['recorte-hueco', 'Luego se escapan y se asoman por\ndistintos lados. ¡Tócalos rápido!'],
+      ['recorte-hueco', 'Los gatos se asoman por distintos\nlados. ¡Tócalos rápido!'],
+      ['recorte-banca', 'Cada pantalla es un dibujo nuevo,\ny cada vez son más rápidos.'],
       ['recorte-hueco-sorpresa', 'Si lo tocas a tiempo, se sorprende\ny cuenta como atrapado.'],
       ['recorte-hueco-burla', 'Si se te escapa, se burla y pierdes\nun corazón.'],
       ['patito', 'Ojo: no todo lo que se asoma es un\ngato. Tocar otra cosa es un fallo.'],
