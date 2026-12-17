@@ -9,6 +9,7 @@ import { POSTALES } from './postales.js';
 import { crearBoton, crearRotulo, crearBotonMenu, crearBotonVersiones } from '../../comun/interfaz.js';
 import { marcarCompletado } from '../../comun/progreso.js';
 import * as jardin from './reglas.js';
+import { Carteles, instructivoVisto, mostrarInstructivo } from '../../comun/carteles.js';
 
 // Medidas de la cuadrícula.
 const CELDA = 100;
@@ -50,8 +51,12 @@ export default class Jardin extends Phaser.Scene {
     this.seleccion = PLANTAS[0].clave;
     this.postales = jardin.postalesDesbloqueadas(this.estado.cosecha);
     this.sinGuardar = 0;
-    this.pausado = false;
-    this.capa = [];
+    // Carteles con pausa (instructivo, postal ganada): mientras hay uno abierto,
+    // el tiempo no corre y los gatos se quedan quietos.
+    this.carteles = new Carteles(this, {
+      alAbrir: () => this.gatos.forEach((gato) => gato.paseo?.pause()),
+      alCerrar: () => this.gatos?.forEach((gato) => gato.paseo?.resume()),
+    });
 
     this.crearFondo();
     this.crearBarraSuperior();
@@ -72,7 +77,7 @@ export default class Jardin extends Phaser.Scene {
     this.events.once('shutdown', () => jardin.guardar(this.estado));
 
     // La primera vez se explica cómo se juega.
-    if (!this.instructivoVisto()) this.mostrarInstructivo();
+    if (!instructivoVisto(LLAVE_INSTRUCTIVO)) this.mostrarInstructivo();
   }
 
   update(tiempo, delta) {
@@ -322,78 +327,49 @@ export default class Jardin extends Phaser.Scene {
     this.tweens.add({ targets: postal, displayWidth: 236, displayHeight: 295, duration: 350, ease: 'Back.easeOut' });
   }
 
-  // ---------- Instructivo ----------
-
-  instructivoVisto() {
-    try {
-      return localStorage.getItem(LLAVE_INSTRUCTIVO) === 'si';
-    } catch {
-      return true;
-    }
-  }
+  // ---------- Instructivo y carteles ----------
 
   mostrarInstructivo() {
     if (this.pausado) return;
-    this.abrirCapa();
-    const cx = ANCHO / 2;
-
-    const papel = this.add.rectangle(cx, 330, 470, 560, COLORES.crema).setStrokeStyle(4, COLORES.cafe);
-    const titulo = this.add.text(cx, 84, 'Cómo cuidar el jardín', estiloTexto(34, '#5a3418')).setOrigin(0.5);
-    const piezas = [papel, titulo];
-
-    const pasos = [
-      ['flor', 'Elige una semilla abajo y toca\nuna parcela para sembrarla.'],
-      ['gota', 'Cuando salga la gotita, toca\nla planta para regarla.'],
-      ['ciruela', 'Cuando diga «¡lista!», tócala\npara cosechar.'],
-      ['luna', 'Unas plantas crecen de día\ny otras solo de noche.'],
-      ['gato-echado', 'Si un gato se duerme sobre una\nplanta, tócalo: mientras duerme,\nla planta no crece.'],
-      ['dia-01', 'Con la cosecha ganas postales\npara el álbum.'],
-    ];
-    pasos.forEach(([icono, texto], i) => {
-      const y = 144 + i * 68;
-      const imagen = this.add.image(84, y, icono);
-      this.ajustarAncho(imagen, icono === 'gota' ? 26 : 50);
-      piezas.push(imagen, this.add.text(128, y, texto, estiloTexto(19, '#5a3418')).setOrigin(0, 0.5).setLineSpacing(-4));
+    mostrarInstructivo(this.carteles, {
+      titulo: 'Cómo cuidar el jardín',
+      yTitulo: 84,
+      alto: 560,
+      primerPaso: 144,
+      separacion: 68,
+      pasos: [
+        ['flor', 'Elige una semilla abajo y toca\nuna parcela para sembrarla.'],
+        ['gota', 'Cuando salga la gotita, toca\nla planta para regarla.', 26],
+        ['ciruela', 'Cuando diga «¡lista!», tócala\npara cosechar.'],
+        ['luna', 'Unas plantas crecen de día\ny otras solo de noche.'],
+        ['gato-echado', 'Si un gato se duerme sobre una\nplanta, tócalo: mientras duerme,\nla planta no crece.'],
+        ['dia-01', 'Con la cosecha ganas postales\npara el álbum.'],
+      ],
+      boton: '¡A sembrar!',
+      yBoton: 572,
+      llave: LLAVE_INSTRUCTIVO,
     });
-
-    piezas.push(
-      crearBoton(this, cx, 572, '¡A sembrar!', () => {
-        try {
-          localStorage.setItem(LLAVE_INSTRUCTIVO, 'si');
-        } catch {
-          // Sin permiso para guardar: se volverá a mostrar la próxima vez.
-        }
-        this.cerrarCapa();
-      })
-    );
-    this.ponerEnCapa(piezas);
   }
 
-  // ---------- Carteles con pausa ----------
+  // Atajos al cartel de esta escena.
+  get pausado() {
+    return this.carteles.abierto;
+  }
 
-  // Oscurece el jardín, detiene el tiempo y deja listo el sitio para un cartel.
+  get capa() {
+    return this.carteles.piezas;
+  }
+
   abrirCapa() {
-    this.cerrarCapa();
-    this.pausado = true;
-    this.time.paused = true; // detiene los relojes de los gatos
-    this.gatos.forEach((gato) => gato.paseo?.pause());
-
-    const velo = this.add.rectangle(ANCHO / 2, ALTO / 2, ANCHO, ALTO, 0x3a2a1a, 0.55);
-    velo.setInteractive(); // tapa los toques para que no lleguen al jardín
-    this.ponerEnCapa([velo]);
+    this.carteles.abrir();
   }
 
   ponerEnCapa(piezas) {
-    piezas.forEach((pieza) => pieza.setDepth(60 + this.capa.length + 1));
-    this.capa.push(...piezas);
+    this.carteles.poner(piezas);
   }
 
   cerrarCapa() {
-    this.capa.forEach((pieza) => pieza.destroy());
-    this.capa = [];
-    this.pausado = false;
-    this.time.paused = false;
-    this.gatos?.forEach((gato) => gato.paseo?.resume());
+    this.carteles.cerrar();
   }
 
   // ---------- Semillas ----------

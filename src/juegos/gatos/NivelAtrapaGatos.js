@@ -10,7 +10,9 @@ import { ESCONDITES } from './escondites.js';
 import { RONDAS, SENUELOS } from './rondas.js';
 import { ESQUELETOS } from './esqueletos.js';
 import Brazo from './Brazo.js';
-import { crearBoton, crearRotulo, crearBotonMenu, crearBotonVersiones } from '../../comun/interfaz.js';
+import OpcionDeVida from './OpcionDeVida.js';
+import { Carteles, instructivoVisto, mostrarInstructivo } from '../../comun/carteles.js';
+import { crearRotulo, crearBotonMenu, crearBotonVersiones } from '../../comun/interfaz.js';
 import { marcarCompletado } from '../../comun/progreso.js';
 
 // En qué pantalla va la partida. Se guarda en el registro del juego (no en los
@@ -35,7 +37,11 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     // Por si se salió con el instructivo abierto: relojes y animaciones en marcha.
     this.time.paused = false;
     this.tweens.resumeAll();
-    this.capa = [];
+    // Cartel del instructivo: mientras está abierto, también se detienen las animaciones.
+    this.carteles = new Carteles(this, {
+      alAbrir: () => this.tweens.pauseAll(),
+      alCerrar: () => this.tweens.resumeAll(),
+    });
     this.activos = []; // lo que está asomado ahora mismo
     this.pendientes = []; // relojes de las próximas apariciones
     this.jugando = false;
@@ -56,16 +62,14 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
     // El brazo de la protagonista (si esta ilustración tiene esqueleto).
     this.brazo = ESQUELETOS[this.dia] ? new Brazo(this, ESQUELETOS[this.dia]) : null;
-    this.vidaOfrecida = false;
-    this.relojesVida = [];
-    // Algunas ya llevan en la mano lo que van a ofrecer (la burbuja, el rehilete).
-    this.objetoVida = this.brazo?.datos.objeto.enMano ? this.crearObjetoVida() : null;
+    // Lo que ofrece para recuperar una vida (ver OpcionDeVida.js).
+    this.vida = this.brazo ? new OpcionDeVida(this, this.brazo) : null;
 
     this.crearVentanas();
     this.empezarRonda();
 
     this.cameras.main.fadeIn(350, 247, 236, 214);
-    if (!this.instructivoVisto()) this.mostrarInstructivo();
+    if (!instructivoVisto(LLAVE_INSTRUCTIVO)) this.mostrarInstructivo();
   }
 
   update(tiempo, delta) {
@@ -235,143 +239,13 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
       return;
     }
     // Con dos vidas o menos, la protagonista ofrece algo para recuperarse (una vez por pantalla).
-    if (this.vidas <= 2 && this.brazo && !this.vidaOfrecida) this.ofrecerVida();
+    if (this.vidas <= 2 && this.vida && !this.vida.ofrecida) this.vida.ofrecer();
   }
 
-  // ---------- La opción de vida ----------
-  // Lo que ofrece la protagonista de cada pantalla (galleta, burbuja, ciruela…)
-  // está descrito en juegos/gatos/esqueletos.js; aquí solo se sigue la secuencia.
-
-  // Programa un paso de la secuencia y lo recuerda, para poder cancelarlo.
-  despuesVida(milisegundos, accion) {
-    this.relojesVida.push(this.time.delayedCall(milisegundos, accion));
-  }
-
-  // Crea el objeto que se ofrece y lo pone en la mano.
-  crearObjetoVida() {
-    const { objeto } = this.brazo.datos;
-    const imagen = this.add.image(0, 0, objeto.imagen).setDepth(3.15);
-    imagen.escalaNormal = objeto.ancho / imagen.width;
-    imagen.setScale(imagen.escalaNormal);
-    this.brazo.sostener(imagen);
-    return imagen;
-  }
-
-  ofrecerVida() {
-    this.vidaOfrecida = true;
-    const brazo = this.brazo;
-    const { poses, objeto, letrero } = brazo.datos;
-
-    // 1. Anticipación: recoge un poco el brazo antes de moverse.
-    brazo.irA('anticipacion', 160, 18);
-
-    let listo = 900; // cuándo se puede tocar
-    if (poses.tomar) {
-      // 2. Va por el objeto, lo saca y lo acerca al jugador.
-      this.despuesVida(170, () => brazo.irA('tomar', 95, 15));
-      this.despuesVida(820, () => {
-        this.objetoVida = this.crearObjetoVida();
-        this.objetoVida.setScale(0.1);
-        this.tweens.add({ targets: this.objetoVida, scale: this.objetoVida.escalaNormal, duration: 200, ease: 'Back.easeOut' });
-        brazo.irA('ofrecer', 70, 11);
-      });
-      listo = 1500;
-    } else {
-      // 2. Ya lo tiene en la mano: solo lo acerca.
-      this.despuesVida(170, () => brazo.irA('ofrecer', 70, 11));
-    }
-
-    // 3. Lo sostiene meciéndolo; ahora se puede tocar.
-    this.despuesVida(listo, () => {
-      brazo.vaiven = 3;
-      this.objetoVida.setInteractive({ useHandCursor: true });
-      this.objetoVida.once('pointerdown', () => this.aceptarVida());
-      this.marcar(this.objetoVida.x, this.objetoVida.y - objeto.ancho / 2 - 18, letrero);
-    });
-    // 4. Si nadie lo toma, se lo come o lo guarda.
-    this.despuesVida(listo + 4100, () => this.nadieLoTomo());
-  }
-
-  // El jugador lo tocó: vuela a los corazones y devuelve una vida.
-  aceptarVida() {
-    if (!this.objetoVida || !this.jugando) return;
-    this.cancelarRelojesVida();
-    const objeto = this.brazo.soltar();
-    this.objetoVida = null;
-    objeto.disableInteractive();
-    this.brazo.vaiven = 0;
-    this.brazo.irA('reposo', 60, 11);
-
-    // La vida se suma ya; el vuelo es solo el adorno.
+  // Devuelve una vida (la llama la opción de vida cuando el jugador la acepta).
+  recuperarVida() {
     this.vidas = Math.min(this.vidas + 1, this.ronda.fallos);
     this.actualizarMarcador();
-
-    this.tweens.add({
-      targets: objeto,
-      x: this.corazones.x - 40,
-      y: this.corazones.y,
-      scale: objeto.scale * 0.6,
-      angle: objeto.angle + 360,
-      duration: 480,
-      ease: 'Cubic.easeIn',
-      onComplete: () => {
-        this.estrellas(objeto.x, objeto.y);
-        objeto.destroy();
-      },
-    });
-  }
-
-  nadieLoTomo() {
-    if (!this.objetoVida) return;
-    this.objetoVida.disableInteractive();
-    this.brazo.vaiven = 0;
-
-    if (this.brazo.datos.siNoLoToman !== 'comer') {
-      if (this.brazo.datos.objeto.enMano) {
-        // Ya era suyo: baja el brazo y se queda con él en la mano.
-        this.brazo.irA('reposo', 60, 11);
-        return;
-      }
-      // Lo había sacado para ofrecerlo: lo devuelve a su sitio.
-      this.brazo.irA('tomar', 70, 12);
-      this.despuesVida(480, () => {
-        const objeto = this.brazo.soltar();
-        this.objetoVida = null;
-        this.tweens.add({ targets: objeto, scale: 0, duration: 200, onComplete: () => objeto.destroy() });
-        this.brazo.irA('reposo', 60, 11);
-      });
-      return;
-    }
-    // Se lo lleva a la boca.
-    this.brazo.irA('boca', 80, 13);
-    this.despuesVida(520, () => {
-      const objeto = this.brazo.soltar();
-      this.objetoVida = null;
-      this.marcar(objeto.x, objeto.y - 26, '¡ñam!');
-      this.tweens.add({ targets: objeto, scale: 0, duration: 220, onComplete: () => objeto.destroy() });
-      this.brazo.irA('reposo', 60, 11);
-    });
-  }
-
-  cancelarRelojesVida() {
-    this.relojesVida.forEach((reloj) => reloj.remove());
-    this.relojesVida = [];
-  }
-
-  // Al terminar la pantalla, la oferta se retira.
-  retirarVida() {
-    this.cancelarRelojesVida();
-    if (!this.brazo) return;
-    this.brazo.vaiven = 0;
-    this.brazo.irA('reposo', 60, 11);
-    if (!this.objetoVida) return;
-    this.objetoVida.disableInteractive();
-    // Lo que ya llevaba en la mano se queda ahí; lo que sacó para ofrecer desaparece.
-    if (!this.brazo.datos.objeto.enMano) {
-      this.brazo.soltar();
-      this.objetoVida.destroy();
-      this.objetoVida = null;
-    }
   }
 
   retirar(activo) {
@@ -383,7 +257,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
   // Detiene la ronda y quita todo lo que esté asomado o por salir.
   detener() {
     this.jugando = false;
-    this.retirarVida();
+    this.vida?.retirar();
     this.pendientes.forEach((reloj) => reloj.remove());
     this.pendientes = [];
     for (const activo of this.activos) {
@@ -540,54 +414,33 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
   // ---------- Instructivo ----------
 
-  instructivoVisto() {
-    try {
-      return localStorage.getItem(LLAVE_INSTRUCTIVO) === 'si';
-    } catch {
-      return true;
-    }
+  mostrarInstructivo() {
+    if (this.carteles.abierto) return;
+    mostrarInstructivo(this.carteles, {
+      titulo: 'Cómo atrapar a los gatos',
+      tamanoTitulo: 32,
+      yTitulo: 116,
+      alto: 500,
+      primerPaso: 170,
+      separacion: 61,
+      anchoIcono: 54,
+      xTexto: 126,
+      pasos: [
+        ['recorte-hueco', 'Los gatos se asoman por distintos\nlados. ¡Tócalos rápido!'],
+        ['recorte-banca', 'Cada pantalla es un dibujo nuevo,\ny cada vez son más rápidos.'],
+        ['recorte-hueco-sorpresa', 'Si lo tocas a tiempo, se sorprende\ny cuenta como atrapado.'],
+        ['recorte-hueco-burla', 'Si se te escapa, se burla y pierdes\nun corazón.'],
+        ['patito', 'Ojo: no todo lo que se asoma es un\ngato. Tocar otra cosa es un fallo.'],
+        ['galleta', 'Si te quedan pocas vidas, acepta\nlo que te ofrezcan y recupera una.'],
+      ],
+      boton: '¡A buscarlos!',
+      yBoton: 540,
+      llave: LLAVE_INSTRUCTIVO,
+    });
   }
 
-  mostrarInstructivo() {
-    if (this.capa.length > 0) return;
-    this.time.paused = true;
-    this.tweens.pauseAll();
-    const cx = ANCHO / 2;
-
-    const velo = this.add.rectangle(cx, ALTO / 2, ANCHO, ALTO, 0x3a2a1a, 0.55).setInteractive();
-    const papel = this.add.rectangle(cx, 330, 470, 500, COLORES.crema).setStrokeStyle(4, COLORES.cafe);
-    const titulo = this.add.text(cx, 116, 'Cómo atrapar a los gatos', estiloTexto(32, '#5a3418')).setOrigin(0.5);
-    const piezas = [velo, papel, titulo];
-
-    const pasos = [
-      ['recorte-hueco', 'Los gatos se asoman por distintos\nlados. ¡Tócalos rápido!'],
-      ['recorte-banca', 'Cada pantalla es un dibujo nuevo,\ny cada vez son más rápidos.'],
-      ['recorte-hueco-sorpresa', 'Si lo tocas a tiempo, se sorprende\ny cuenta como atrapado.'],
-      ['recorte-hueco-burla', 'Si se te escapa, se burla y pierdes\nun corazón.'],
-      ['patito', 'Ojo: no todo lo que se asoma es un\ngato. Tocar otra cosa es un fallo.'],
-      ['galleta', 'Si te quedan pocas vidas, acepta\nlo que te ofrezcan y recupera una.'],
-    ];
-    pasos.forEach(([icono, texto], i) => {
-      const y = 170 + i * 61;
-      const imagen = this.add.image(84, y, icono);
-      imagen.setScale(54 / imagen.width);
-      piezas.push(imagen, this.add.text(126, y, texto, estiloTexto(19, '#5a3418')).setOrigin(0, 0.5).setLineSpacing(-4));
-    });
-
-    piezas.push(
-      crearBoton(this, cx, 540, '¡A buscarlos!', () => {
-        try {
-          localStorage.setItem(LLAVE_INSTRUCTIVO, 'si');
-        } catch {
-          // Sin permiso para guardar: se volverá a mostrar la próxima vez.
-        }
-        this.capa.forEach((pieza) => pieza.destroy());
-        this.capa = [];
-        this.time.paused = false;
-        this.tweens.resumeAll();
-      })
-    );
-    piezas.forEach((pieza, i) => pieza.setDepth(60 + i));
-    this.capa = piezas;
+  // Piezas del cartel abierto (vacío si no hay ninguno).
+  get capa() {
+    return this.carteles.piezas;
   }
 }

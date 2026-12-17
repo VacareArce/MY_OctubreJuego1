@@ -13,6 +13,7 @@ import { PECES, ZONAS } from './peces.js';
 import { crearBoton, crearRotulo, crearBotonMenu, crearBotonVersiones } from '../../comun/interfaz.js';
 import { marcarCompletado } from '../../comun/progreso.js';
 import * as pesca from './reglas.js';
+import { Carteles, instructivoVisto, mostrarInstructivo } from '../../comun/carteles.js';
 
 const LLAVE_INSTRUCTIVO = 'dias-de-gatos.pesca.instructivo';
 
@@ -39,7 +40,8 @@ export default class NivelPesca extends Phaser.Scene {
     this.libreta = pesca.cargarLibreta();
     this.momento = 'listo';
     this.presionando = false;
-    this.capa = [];
+    // Carteles con pausa (instructivo, captura, libreta).
+    this.carteles = new Carteles(this, { alCerrar: () => (this.presionando = false) });
     this.medidor = 0;
     this.sentidoMedidor = 1;
     this.reloj = 0;
@@ -54,7 +56,7 @@ export default class NivelPesca extends Phaser.Scene {
 
     this.cambiarMomento('listo');
     this.cameras.main.fadeIn(350, 247, 236, 214);
-    if (!this.instructivoVisto()) this.mostrarInstructivo();
+    if (!instructivoVisto(LLAVE_INSTRUCTIVO)) this.mostrarInstructivo();
   }
 
   update(tiempo, delta) {
@@ -382,70 +384,43 @@ export default class NivelPesca extends Phaser.Scene {
     this.ponerEnCapa(piezas);
   }
 
-  instructivoVisto() {
-    try {
-      return localStorage.getItem(LLAVE_INSTRUCTIVO) === 'si';
-    } catch {
-      return true;
-    }
-  }
-
   mostrarInstructivo() {
     if (this.capa.length > 0 || this.momento === 'lucha' || this.momento === 'pica') return;
-    this.abrirCapa();
-    const cx = ANCHO / 2;
-
-    const papel = this.add.rectangle(cx, 330, 470, 540, COLORES.crema).setStrokeStyle(4, COLORES.cafe);
-    const titulo = this.add.text(cx, 96, 'Cómo pescar', estiloTexto(34, '#5a3418')).setOrigin(0.5);
-    const piezas = [papel, titulo];
-
-    const pasos = [
-      ['1', 'Toca para lanzar. Toca otra vez para\nelegir la zona: orilla, media u honda.'],
-      ['2', 'Espera quieto. Cuando salga el «!»,\n¡toca rápido!'],
-      ['3', 'Mantén presionado para subir la red\nverde y suelta para que baje.'],
-      ['4', 'Mantén al pez dentro de la red hasta\nllenar la barra amarilla.'],
-      ['5', 'En lo hondo viven los más difíciles.\n¡Completa la libreta!'],
-    ];
-    pasos.forEach(([numero, texto], i) => {
-      const y = 166 + i * 76;
-      piezas.push(
-        this.add.circle(78, y, 20, COLORES.mostaza).setStrokeStyle(2, COLORES.cafe),
-        this.add.text(78, y - 1, numero, estiloTexto(24, '#5a3418')).setOrigin(0.5),
-        this.add.text(112, y, texto, estiloTexto(19, '#5a3418')).setOrigin(0, 0.5).setLineSpacing(-4)
-      );
+    mostrarInstructivo(this.carteles, {
+      titulo: 'Cómo pescar',
+      yTitulo: 96,
+      alto: 540,
+      primerPaso: 166,
+      separacion: 76,
+      xTexto: 112,
+      pasos: [
+        ['1', 'Toca para lanzar. Toca otra vez para\nelegir la zona: orilla, media u honda.'],
+        ['2', 'Espera quieto. Cuando salga el «!»,\n¡toca rápido!'],
+        ['3', 'Mantén presionado para subir la red\nverde y suelta para que baje.'],
+        ['4', 'Mantén al pez dentro de la red hasta\nllenar la barra amarilla.'],
+        ['5', 'En lo hondo viven los más difíciles.\n¡Completa la libreta!'],
+      ],
+      boton: '¡A pescar!',
+      yBoton: 556,
+      llave: LLAVE_INSTRUCTIVO,
     });
-
-    piezas.push(
-      crearBoton(this, cx, 556, '¡A pescar!', () => {
-        try {
-          localStorage.setItem(LLAVE_INSTRUCTIVO, 'si');
-        } catch {
-          // Sin permiso para guardar: se volverá a mostrar la próxima vez.
-        }
-        this.cerrarCapa();
-      })
-    );
-    this.ponerEnCapa(piezas);
   }
 
-  // Oscurece la escena y pone el juego en espera mientras haya un cartel.
+  // Atajos al cartel de esta escena.
+  get capa() {
+    return this.carteles.piezas;
+  }
+
   abrirCapa() {
-    this.cerrarCapa();
-    this.time.paused = true;
-    const velo = this.add.rectangle(ANCHO / 2, ALTO / 2, ANCHO, ALTO, 0x3a2a1a, 0.55).setInteractive();
-    this.ponerEnCapa([velo]);
+    this.carteles.abrir();
   }
 
   ponerEnCapa(piezas) {
-    piezas.forEach((pieza) => pieza.setDepth(60 + this.capa.length + 1));
-    this.capa.push(...piezas);
+    this.carteles.poner(piezas);
   }
 
   cerrarCapa() {
-    this.capa.forEach((pieza) => pieza.destroy());
-    this.capa = [];
-    this.time.paused = false;
-    this.presionando = false;
+    this.carteles.cerrar();
   }
 
   // Pone una imagen a un ancho dado sin deformarla.
