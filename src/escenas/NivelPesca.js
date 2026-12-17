@@ -10,7 +10,7 @@
 import Phaser from 'phaser';
 import { ANCHO, ALTO, COLORES, estiloTexto } from '../config.js';
 import { PECES, ZONAS } from '../datos/peces.js';
-import { crearBoton, crearRotulo, crearBotonMenu } from '../utilidades/interfaz.js';
+import { crearBoton, crearRotulo, crearBotonMenu, crearBotonVersiones } from '../utilidades/interfaz.js';
 import { marcarCompletado } from '../utilidades/progreso.js';
 import * as pesca from '../utilidades/pesca.js';
 
@@ -250,6 +250,7 @@ export default class NivelPesca extends Phaser.Scene {
 
   crearBarraSuperior() {
     crearBotonMenu(this, 52, 28);
+    crearBotonVersiones(this);
 
     this.botonLibreta = crearRotulo(this, ANCHO - 76, 28, 'Libreta 0/9', 18);
     this.botonLibreta.list[0].setInteractive({ useHandCursor: true });

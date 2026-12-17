@@ -1,5 +1,6 @@
 // Piezas de interfaz que se repiten: botones y rótulos de papel.
-import { COLORES, estiloTexto } from '../config.js';
+import { ALTO, COLORES, estiloTexto } from '../config.js';
+import { VERSION_ACTUAL } from '../datos/versiones.js';
 
 // Botón con texto. alPulsar es la función que se ejecuta al hacer clic.
 export function crearBoton(escena, x, y, texto, alPulsar, ancho = 240) {
@@ -42,4 +43,21 @@ export function crearBotonMenu(escena, x, y) {
     escena.scene.start('Menu');
   });
   return rotulo;
+}
+
+// Botoncito disimulado «v5» en la esquina: abre las versiones antiguas del juego.
+export function crearBotonVersiones(escena) {
+  const boton = escena.add
+    .text(6, ALTO - 4, `v${VERSION_ACTUAL}`, estiloTexto(15, '#7a4a2b'))
+    .setOrigin(0, 1)
+    .setStroke('#fff8e7', 4)
+    .setAlpha(0.55)
+    .setDepth(20)
+    .setPadding(4, 8, 14, 2); // zona de toque un poco más grande que la letra
+  boton.setInteractive({ useHandCursor: true });
+  boton.on('pointerdown', (puntero, x, y, evento) => {
+    evento.stopPropagation();
+    escena.scene.start('Versiones', { nivel: escena.scene.key });
+  });
+  return boton;
 }

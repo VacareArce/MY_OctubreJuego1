@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import { ANCHO, ALTO, COLORES, estiloTexto } from '../config.js';
 import { PLANTAS, PLANTA } from '../datos/plantas.js';
 import { POSTALES } from '../datos/postales.js';
-import { crearBoton, crearRotulo, crearBotonMenu } from '../utilidades/interfaz.js';
+import { crearBoton, crearRotulo, crearBotonMenu, crearBotonVersiones } from '../utilidades/interfaz.js';
 import { marcarCompletado } from '../utilidades/progreso.js';
 import * as jardin from '../utilidades/jardin.js';
 
@@ -106,6 +106,7 @@ export default class Jardin extends Phaser.Scene {
 
   crearBarraSuperior() {
     crearBotonMenu(this, 52, 28);
+    crearBotonVersiones(this);
 
     const album = crearRotulo(this, ANCHO - 52, 28, 'Álbum →', 18);
     album.list[0].setInteractive({ useHandCursor: true });

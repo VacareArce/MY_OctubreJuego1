@@ -18,6 +18,11 @@
 // Claves que la pesca reconoce (peces mirando a la izquierda):
 //   'pez-sardina', 'pez-mojarra', 'pez-bagre', 'pez-trucha', 'pez-globo', 'pez-dorado'
 //
+// Claves que el nivel 1 reconoce:
+//   'recorte-hueco-burla', 'recorte-hueco-sorpresa'   caras del gato del árbol
+//   'recorte-banca-burla', 'recorte-banca-sorpresa'   caras del gato de la banca
+//   (deben tener el mismo tamaño que public/recortes/gato-hueco.png y gato-banca.png)
+//
 // Ejemplo:  { clave: 'brote', archivo: 'brote.png' },
 
 export const GENERADAS = [];

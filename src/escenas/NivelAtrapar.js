@@ -4,7 +4,7 @@
 import Phaser from 'phaser';
 import { ANCHO, ALTO, COLORES, estiloTexto } from '../config.js';
 import { ESCALA_CALCOMANIA } from '../utilidades/calcomanias.js';
-import { crearRotulo, crearBotonMenu } from '../utilidades/interfaz.js';
+import { crearRotulo, crearBotonMenu, crearBotonVersiones } from '../utilidades/interfaz.js';
 import { marcarCompletado } from '../utilidades/progreso.js';
 
 const VELOCIDAD_JUGADOR = 380;
@@ -53,6 +53,7 @@ export default class NivelAtrapar extends Phaser.Scene {
 
     // Marcadores.
     crearBotonMenu(this, 52, 24);
+    crearBotonVersiones(this);
     this.rotuloPuntos = crearRotulo(this, ANCHO / 2, 24, '');
     this.textoVidas = this.add.text(ANCHO - 14, 24, '', estiloTexto(26, '#d9737f')).setOrigin(1, 0.5).setDepth(20);
     this.textoVidas.setStroke('#fff8e7', 5);

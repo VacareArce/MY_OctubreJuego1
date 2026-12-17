@@ -8,10 +8,10 @@ import { crearRotulo } from '../utilidades/interfaz.js';
 const NIVELES = [
   {
     numero: 1,
-    escena: 'NivelBuscaGatos',
+    escena: 'NivelAtrapaGatos',
     miniatura: 'dia-01',
     titulo: '¿Dónde están los gatos?',
-    descripcion: 'Encuentra a los dos gatos\nescondidos en cada día.',
+    descripcion: 'Encuéntralos… y atrápalos cuando\nse escapen y se asomen.',
   },
   {
     numero: 2,
@@ -49,24 +49,24 @@ export default class Menu extends Phaser.Scene {
   }
 
   create() {
-    this.add.text(ANCHO / 2, 46, 'Días de gatos', estiloTexto(48)).setOrigin(0.5);
+    this.add.text(ANCHO / 2, 40, 'Días de gatos', estiloTexto(46)).setOrigin(0.5);
     this.add
-      .text(ANCHO / 2, 86, `ilustraciones de ${MARCA}`, estiloTexto(24, '#d9737f'))
+      .text(ANCHO / 2, 77, `ilustraciones de ${MARCA}`, estiloTexto(24, '#d9737f'))
       .setOrigin(0.5);
 
     // Dos gatos de adorno que se balancean.
-    const gatoIzq = this.add.image(52, 58, 'gato-banca').setScale(ESCALA_CALCOMANIA * 0.9).setAngle(-8);
-    const gatoDer = this.add.image(ANCHO - 52, 58, 'gato-mago').setScale(ESCALA_CALCOMANIA * 0.8).setAngle(8);
+    const gatoIzq = this.add.image(52, 52, 'gato-banca').setScale(ESCALA_CALCOMANIA * 0.9).setAngle(-8);
+    const gatoDer = this.add.image(ANCHO - 52, 52, 'gato-mago').setScale(ESCALA_CALCOMANIA * 0.8).setAngle(8);
     this.tweens.add({ targets: gatoIzq, angle: 6, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.tweens.add({ targets: gatoDer, angle: -6, duration: 1900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-    const album = crearRotulo(this, ANCHO / 2, 118, 'Álbum de postales', 18);
+    const album = crearRotulo(this, ANCHO / 2, 107, 'Álbum de postales', 18);
     album.list[0].setInteractive({ useHandCursor: true });
     album.list[0].on('pointerdown', () => this.scene.start('Album'));
 
     const completados = nivelesCompletados();
     NIVELES.forEach((nivel, i) => {
-      this.crearTarjeta(nivel, 188 + i * 106, completados.includes(nivel.numero));
+      this.crearTarjeta(nivel, 174 + i * 104, completados.includes(nivel.numero));
     });
   }
 
