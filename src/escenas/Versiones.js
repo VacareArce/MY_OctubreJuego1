@@ -1,5 +1,5 @@
 // Pantalla discreta con las versiones antiguas de un juego.
-// Se abre desde el botoncito «v5» que hay en la esquina de cada juego.
+// Se abre desde la etiqueta «versiones» que hay en la esquina de cada juego.
 import Phaser from 'phaser';
 import { ANCHO, ALTO, COLORES, estiloTexto } from '../config.js';
 import { VERSION_ACTUAL, HISTORIA } from '../datos/versiones.js';

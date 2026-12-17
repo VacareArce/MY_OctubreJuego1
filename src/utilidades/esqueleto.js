@@ -1,0 +1,112 @@
+// Matemática para mover un brazo con esqueleto. Aquí no hay nada de Phaser:
+// solo puntos { x, y } y funciones que los calculan.
+//
+// La idea: no se animan ángulos. Se dice a dónde debe ir la MANO y de ahí
+// sale todo lo demás:
+//   1. un resorte lleva la mano hacia su destino con inercia (avanzarResorte);
+//   2. con la mano y el hombro se calcula dónde queda el codo (resolverBrazo);
+//   3. por hombro, codo y mano se traza una curva suave (curvaDelBrazo),
+//      sobre la que después se estira el dibujo del brazo.
+
+// ---------- Resorte amortiguado ----------
+// rigidez       = qué tan fuerte tira hacia el destino (más alto, más rápido).
+// amortiguacion = qué tanto se frena (más bajo, más rebote al llegar).
+
+export function crearResorte(x, y, rigidez = 120, amortiguacion = 15) {
+  return { x, y, vx: 0, vy: 0, rigidez, amortiguacion };
+}
+
+export function avanzarResorte(resorte, destino, segundos) {
+  // Si la pestaña estuvo en segundo plano llega un salto de tiempo enorme:
+  // se recorta para que el brazo no salga disparado.
+  let restante = Math.min(segundos, 1 / 20);
+  const paso = 1 / 240; // pasos pequeños para que el resorte sea estable
+  while (restante > 0) {
+    const dt = Math.min(paso, restante);
+    restante -= dt;
+    const ax = (destino.x - resorte.x) * resorte.rigidez - resorte.vx * resorte.amortiguacion;
+    const ay = (destino.y - resorte.y) * resorte.rigidez - resorte.vy * resorte.amortiguacion;
+    resorte.vx += ax * dt;
+    resorte.vy += ay * dt;
+    resorte.x += resorte.vx * dt;
+    resorte.y += resorte.vy * dt;
+  }
+  return resorte;
+}
+
+// ---------- Cinemática inversa de dos huesos ----------
+// Dados el hombro y dónde se quiere la mano, devuelve { codo, mano }.
+// largoBrazo = hombro a codo; largoAntebrazo = codo a mano.
+// lado = 1 o -1: hacia qué lado se dobla el codo.
+// Si la mano queda más lejos de lo que alcanza el brazo, se estira hasta donde llega.
+
+export function resolverBrazo(hombro, mano, largoBrazo, largoAntebrazo, lado = 1) {
+  const dx = mano.x - hombro.x;
+  const dy = mano.y - hombro.y;
+  const pedida = Math.hypot(dx, dy) || 0.0001;
+  const maxima = (largoBrazo + largoAntebrazo) * 0.999;
+  const minima = Math.abs(largoBrazo - largoAntebrazo) + 0.5;
+  const distancia = Math.min(maxima, Math.max(minima, pedida));
+
+  // Dirección del hombro hacia la mano.
+  const direccion = Math.atan2(dy, dx);
+  // Ley de cosenos: ángulo en el hombro entre esa dirección y el brazo.
+  const coseno = (largoBrazo ** 2 + distancia ** 2 - largoAntebrazo ** 2) / (2 * largoBrazo * distancia);
+  const abertura = Math.acos(Math.min(1, Math.max(-1, coseno)));
+
+  const anguloBrazo = direccion + lado * abertura;
+  return {
+    codo: {
+      x: hombro.x + Math.cos(anguloBrazo) * largoBrazo,
+      y: hombro.y + Math.sin(anguloBrazo) * largoBrazo,
+    },
+    mano: {
+      x: hombro.x + Math.cos(direccion) * distancia,
+      y: hombro.y + Math.sin(direccion) * distancia,
+    },
+  };
+}
+
+// ---------- Curva suave por las tres articulaciones ----------
+// Devuelve «cantidad» puntos repartidos a distancias iguales desde el hombro
+// hasta la mano. El codo se redondea (redondeo = qué tanto, de 0 a 1) para que
+// el brazo se curve en vez de quebrarse.
+
+export function curvaDelBrazo(hombro, codo, mano, cantidad = 16, redondeo = 0.6) {
+  // Puntos donde empieza y termina la curva del codo.
+  const entra = mezclar(codo, hombro, redondeo);
+  const sale = mezclar(codo, mano, redondeo);
+
+  // Trazado fino: recta, curva (Bézier con el codo de control), recta.
+  const fino = [];
+  const PASOS = 24;
+  for (let i = 0; i <= PASOS; i++) fino.push(mezclar(hombro, entra, i / PASOS));
+  for (let i = 1; i <= PASOS; i++) {
+    const t = i / PASOS;
+    const a = mezclar(entra, codo, t);
+    const b = mezclar(codo, sale, t);
+    fino.push(mezclar(a, b, t));
+  }
+  for (let i = 1; i <= PASOS; i++) fino.push(mezclar(sale, mano, i / PASOS));
+
+  // Se reparte en puntos equidistantes, para que el dibujo no se estire a tramos.
+  const largos = [0];
+  for (let i = 1; i < fino.length; i++) {
+    largos.push(largos[i - 1] + Math.hypot(fino[i].x - fino[i - 1].x, fino[i].y - fino[i - 1].y));
+  }
+  const total = largos[largos.length - 1];
+  const puntos = [];
+  let tramo = 1;
+  for (let i = 0; i < cantidad; i++) {
+    const meta = (total * i) / (cantidad - 1);
+    while (tramo < fino.length - 1 && largos[tramo] < meta) tramo++;
+    const ancho = largos[tramo] - largos[tramo - 1] || 1;
+    puntos.push(mezclar(fino[tramo - 1], fino[tramo], (meta - largos[tramo - 1]) / ancho));
+  }
+  return puntos;
+}
+
+// Punto intermedio entre a y b (t = 0 es a, t = 1 es b).
+export function mezclar(a, b, t) {
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+}

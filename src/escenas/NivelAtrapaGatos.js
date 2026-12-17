@@ -8,6 +8,8 @@ import Phaser from 'phaser';
 import { ANCHO, ALTO, COLORES, estiloTexto } from '../config.js';
 import { ESCONDITES } from '../datos/escondites.js';
 import { RONDAS, SENUELOS } from '../datos/rondas.js';
+import { ESQUELETOS } from '../datos/esqueletos.js';
+import Brazo from '../utilidades/Brazo.js';
 import { crearBoton, crearRotulo, crearBotonMenu, crearBotonVersiones } from '../utilidades/interfaz.js';
 import { marcarCompletado } from '../utilidades/progreso.js';
 
@@ -52,11 +54,22 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     ayuda.list[0].setInteractive({ useHandCursor: true });
     ayuda.list[0].on('pointerdown', () => this.mostrarInstructivo());
 
+    // El brazo de la protagonista (si esta ilustración tiene esqueleto).
+    this.brazo = ESQUELETOS[this.dia] ? new Brazo(this, ESQUELETOS[this.dia]) : null;
+    this.galletaOfrecida = false;
+    this.relojesGalleta = [];
+    this.galleta = null;
+
     this.crearVentanas();
     this.empezarRonda();
 
     this.cameras.main.fadeIn(350, 247, 236, 214);
     if (!this.instructivoVisto()) this.mostrarInstructivo();
+  }
+
+  update(tiempo, delta) {
+    // Con el instructivo abierto, el brazo también se queda quieto.
+    if (this.capa.length === 0) this.brazo?.actualizar(delta);
   }
 
   // ---------- Rondas ----------
@@ -216,7 +229,109 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
   fallar() {
     this.vidas -= 1;
     this.actualizarMarcador();
-    if (this.vidas <= 0) this.perder();
+    if (this.vidas <= 0) {
+      this.perder();
+      return;
+    }
+    // Con dos vidas o menos, la protagonista ofrece una galleta (una vez por pantalla).
+    if (this.vidas <= 2 && this.brazo && !this.galletaOfrecida) this.ofrecerGalleta();
+  }
+
+  // ---------- La galleta ----------
+
+  // Programa un paso de la secuencia y lo recuerda, para poder cancelarlo.
+  despuesGalleta(milisegundos, accion) {
+    this.relojesGalleta.push(this.time.delayedCall(milisegundos, accion));
+  }
+
+  ofrecerGalleta() {
+    this.galletaOfrecida = true;
+    const brazo = this.brazo;
+
+    // 1. Anticipación: recoge un poco el brazo antes de moverse.
+    brazo.irA('anticipacion', 160, 18);
+    // 2. Va al frasco.
+    this.despuesGalleta(170, () => brazo.irA('frasco', 95, 15));
+    // 3. Saca la galleta y la acerca al jugador.
+    this.despuesGalleta(820, () => {
+      this.galleta = this.add.image(0, 0, 'galleta').setDepth(3.15);
+      this.galleta.setScale(0.1);
+      this.tweens.add({ targets: this.galleta, scale: 34 / this.galleta.width, duration: 200, ease: 'Back.easeOut' });
+      brazo.sostener(this.galleta);
+      brazo.irA('ofrecer', 70, 11);
+    });
+    // 4. La sostiene meciéndola; ahora se puede tocar.
+    this.despuesGalleta(1500, () => {
+      brazo.vaiven = 3;
+      this.galleta.setInteractive({ useHandCursor: true });
+      this.galleta.once('pointerdown', () => this.aceptarGalleta());
+      this.marcar(this.galleta.x, this.galleta.y - 34, '¿una galleta?');
+    });
+    // 5. Si nadie la toma, se la come.
+    this.despuesGalleta(5600, () => this.comerGalleta());
+  }
+
+  // El jugador tocó la galleta: vuela a los corazones y devuelve una vida.
+  aceptarGalleta() {
+    if (!this.galleta || !this.jugando) return;
+    this.cancelarRelojesGalleta();
+    const galleta = this.brazo.soltar();
+    this.galleta = null;
+    galleta.disableInteractive();
+    this.brazo.vaiven = 0;
+    this.brazo.irA('reposo', 60, 11);
+
+    // La vida se suma ya; el vuelo de la galleta es solo el adorno.
+    this.vidas = Math.min(this.vidas + 1, this.ronda.fallos);
+    this.actualizarMarcador();
+
+    this.tweens.add({
+      targets: galleta,
+      x: this.corazones.x - 40,
+      y: this.corazones.y,
+      scale: galleta.scale * 0.6,
+      angle: 360,
+      duration: 480,
+      ease: 'Cubic.easeIn',
+      onComplete: () => {
+        this.estrellas(galleta.x, galleta.y);
+        galleta.destroy();
+      },
+    });
+  }
+
+  // Nadie la quiso: se la lleva a la boca.
+  comerGalleta() {
+    if (!this.galleta) return;
+    this.galleta.disableInteractive();
+    this.brazo.vaiven = 0;
+    this.brazo.irA('boca', 80, 13);
+    this.despuesGalleta(520, () => {
+      const galleta = this.brazo.soltar();
+      this.galleta = null;
+      this.marcar(galleta.x, galleta.y - 26, '¡ñam!');
+      this.tweens.add({ targets: galleta, scale: 0, duration: 220, onComplete: () => galleta.destroy() });
+      this.brazo.irA('reposo', 60, 11);
+    });
+  }
+
+  cancelarRelojesGalleta() {
+    this.relojesGalleta.forEach((reloj) => reloj.remove());
+    this.relojesGalleta = [];
+  }
+
+  // Al terminar la pantalla, la oferta se retira.
+  retirarGalleta() {
+    this.cancelarRelojesGalleta();
+    if (this.galleta) {
+      this.brazo.soltar();
+      this.galleta.destroy();
+      this.galleta = null;
+    }
+    if (this.brazo) {
+      this.brazo.vaiven = 0;
+      this.brazo.irA('reposo', 60, 11);
+    }
   }
 
   retirar(activo) {
@@ -228,6 +343,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
   // Detiene la ronda y quita todo lo que esté asomado o por salir.
   detener() {
     this.jugando = false;
+    this.retirarGalleta();
     this.pendientes.forEach((reloj) => reloj.remove());
     this.pendientes = [];
     for (const activo of this.activos) {
@@ -409,9 +525,10 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
       ['recorte-hueco-sorpresa', 'Si lo tocas a tiempo, se sorprende\ny cuenta como atrapado.'],
       ['recorte-hueco-burla', 'Si se te escapa, se burla y pierdes\nun corazón.'],
       ['patito', 'Ojo: no todo lo que se asoma es un\ngato. Tocar otra cosa es un fallo.'],
+      ['galleta', 'Si te quedan pocas vidas, acepta\nla galleta para recuperar una.'],
     ];
     pasos.forEach(([icono, texto], i) => {
-      const y = 178 + i * 70;
+      const y = 170 + i * 61;
       const imagen = this.add.image(84, y, icono);
       imagen.setScale(54 / imagen.width);
       piezas.push(imagen, this.add.text(126, y, texto, estiloTexto(19, '#5a3418')).setOrigin(0, 0.5).setLineSpacing(-4));

@@ -31,3 +31,10 @@ export const ESCENARIOS = ['dia-01', 'dia-07', 'dia-06', 'dia-11', 'dia-13'].map
   clave: `${dia}-sin-gatos`,
   archivo: `${dia}-sin-gatos.jpg`,
 }));
+
+// Piezas sueltas recortadas de las ilustraciones (el brazo de la chica y la galleta).
+// Las genera scripts/preparar_dia01.py.
+export const PIEZAS = ['dia-01-brazo', 'dia-01-mano', 'dia-01-manga', 'galleta'].map((clave) => ({
+  clave,
+  archivo: `${clave}.png`,
+}));

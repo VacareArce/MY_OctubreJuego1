@@ -4,7 +4,7 @@ import { ANCHO, ALTO, MARCA, estiloTexto } from '../config.js';
 import { ILUSTRACIONES } from '../datos/ilustraciones.js';
 import { CALCOMANIAS } from '../datos/calcomanias.js';
 import { GENERADAS } from '../datos/generadas.js';
-import { GATOS, ESCENARIOS } from '../datos/gatos.js';
+import { GATOS, ESCENARIOS, PIEZAS } from '../datos/gatos.js';
 import { crearCaras } from '../utilidades/caras.js';
 import { crearCalcomania } from '../utilidades/calcomanias.js';
 
@@ -22,8 +22,8 @@ export default class Arranque extends Phaser.Scene {
       this.load.image(ilustracion.clave, `ilustraciones/${ilustracion.archivo}`);
     }
     // Gatos recortados por su contorno y escenarios sin gatos (nivel 1).
-    for (const gato of GATOS) {
-      this.load.image(gato.clave, `recortes/${gato.archivo}`);
+    for (const pieza of [...GATOS, ...PIEZAS]) {
+      this.load.image(pieza.clave, `recortes/${pieza.archivo}`);
     }
     for (const escenario of ESCENARIOS) {
       this.load.image(escenario.clave, `escenarios/${escenario.archivo}`);
