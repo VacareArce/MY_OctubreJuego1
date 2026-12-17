@@ -13,6 +13,7 @@ import Album from './juegos/jardin/Album.js';
 import NivelPesca from './juegos/pesca/NivelPesca.js';
 import NivelAtrapaGatos from './juegos/gatos/NivelAtrapaGatos.js';
 import Versiones from './menu/Versiones.js';
+import Portada from './menu/Portada.js';
 
 // Hace que la cámara de cada escena amplíe x2 desde la esquina, para que el
 // lienzo grande muestre el mismo mundo de 540 x 675.
@@ -42,7 +43,7 @@ const configuracion = {
     scene: [{ key: 'CamaraNitida', plugin: CamaraNitida, mapping: 'camaraNitida' }],
   },
   // La primera escena de la lista es la que arranca.
-  scene: [Arranque, Menu, NivelCosecha, NivelPocion, FinNivel, Jardin, Album, NivelPesca, NivelAtrapaGatos, Versiones],
+  scene: [Arranque, Menu, NivelCosecha, NivelPocion, FinNivel, Jardin, Album, NivelPesca, NivelAtrapaGatos, Versiones, Portada],
 };
 
 // Si la dirección trae ?nivel=Jardin (por ejemplo al volver de una versión

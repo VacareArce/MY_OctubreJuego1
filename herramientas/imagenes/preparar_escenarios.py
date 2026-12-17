@@ -6,10 +6,11 @@ y guarda el resultado en public/derivados/escenarios/<clave>-sin-gatos.jpg.
 Tipos de parche:
   difuminar  rellena con los colores de alrededor (para fondos suaves, de aerógrafo)
   copiar     copia trazo de otra parte del dibujo: desplazado (dx, dy), o repitiendo
-             en espejo una franja vertical libre ('franja': (x0, x1))
+             en espejo una franja vertical libre ('franja': (x0, x1)). Con 'fundir': True
+             iguala además el tono con lo que rodea al parche
   color      pinta con el color que hay en un rectángulo de muestra
-  radial     para algo redondo (una burbuja): repite alrededor del centro el aspecto
-             que tiene en un sector libre (ángulos en grados; -90 es hacia arriba)
+  radial     para algo redondo (una burbuja): rellena siguiendo su forma alrededor
+             del centro, mezclando lo que hay a un lado y al otro de lo tapado
 
 La zona de cada parche se describe con formas, en píxeles de la ilustración:
   ('elipse', cx, cy, rx, ry)   ('poli', [(x, y), ...])   ('rect', x0, y0, x1, y1)
@@ -23,17 +24,20 @@ import numpy as np
 
 ESCENARIOS = {
     'dia-07': ('dia-07-banera.jpeg', [
-        # Gato de la repisa, su gorro y las burbujitas de al lado: pared copiada de la franja libre.
-        {'tipo': 'copiar', 'zona': [('rect', 46, 84, 216, 298)], 'franja': (220, 296)},
-        # La tabla de la repisa se copia de su parte libre.
-        {'tipo': 'copiar', 'zona': [('rect', 72, 295, 182, 340)], 'dx': 88, 'dy': 0},
-        {'tipo': 'copiar', 'zona': [('rect', 62, 296, 82, 339)], 'dx': 30, 'dy': 0},
-        # La cola que cuelga bajo la repisa.
-        {'tipo': 'copiar', 'zona': [('poli', [(104, 340), (180, 340), (174, 362), (154, 390), (106, 392)])], 'franja': (224, 294)},
-        # Gato dentro de la burbuja: la burbuja se completa copiando, a cada distancia
-        # del centro, el color que tiene en su parte de arriba (que está libre).
-        {'tipo': 'radial', 'zona': [('elipse', 258, 536, 112, 78), ('elipse', 190, 488, 46, 50)],
-         'centro': (262, 494), 'radio': 126, 'sector': (-125, -55), 'suavizado': 6},
+        # 1. La tabla de la repisa se rehace primero, repitiendo su parte libre. Así los
+        #    parches de la pared, que se funden con su borde, ya no tocan al gato.
+        {'tipo': 'copiar', 'zona': [('rect', 56, 286, 188, 335)], 'franja': (218, 262)},
+        #    Justo debajo, solo entre los dos soportes (que no se tocan).
+        {'tipo': 'copiar', 'zona': [('rect', 96, 333, 184, 348)], 'franja': (218, 262)},
+        # 2. Gato de la repisa, su gorro y las burbujitas de al lado: pared copiada de la
+        #    franja libre que hay a su derecha, fundida con el tono de alrededor.
+        {'tipo': 'copiar', 'zona': [('rect', 44, 80, 216, 291)], 'franja': (222, 280), 'fundir': True},
+        # 3. La cola que cuelga bajo la repisa: pared lisa, basta con difuminar.
+        {'tipo': 'difuminar', 'zona': [('poli', [(98, 343), (184, 343), (180, 366), (162, 400), (98, 402)])]},
+        # Gato dentro de la burbuja: se rellena siguiendo la burbuja alrededor de su centro,
+        # para conservar sus brillos y su borde (ver rellenar_alrededor).
+        {'tipo': 'radial', 'zona': [('elipse', 258, 536, 114, 80), ('elipse', 190, 488, 48, 52)],
+         'centro': (262, 494), 'radio': 140},
     ]),
     'dia-11': ('dia-11-barco.jpeg', [
         # Gato de la canastilla y su sombrero: cielo por arriba, canasta por abajo.
@@ -78,6 +82,77 @@ def mascara(forma_imagen, zonas):
     return m
 
 
+def rellenar_alrededor(imagen, m, parche):
+    """Rellena algo redondo (una burbuja) siguiendo su forma alrededor del centro.
+
+    La burbuja se «desenrolla»: cada columna es una distancia al centro y cada
+    fila un ángulo. En cada distancia, el tramo tapado se rellena mezclando el
+    color que hay justo antes y justo después. Así el borde sigue siendo borde
+    y el interior pasa con suavidad de un lado al otro, como en el dibujo.
+    """
+    cx, cy = parche['centro']
+    radio = parche['radio']
+    alto, ancho = m.shape
+    columnas, filas = 2 * radio, 1080  # distancias y ángulos
+
+    def desenrollar(dato, modo):
+        return cv2.warpPolar(dato, (columnas, filas), (cx, cy), radio, cv2.WARP_POLAR_LINEAR | modo)
+
+    polar = desenrollar(imagen, cv2.INTER_CUBIC).astype(np.float32)
+    tapado = desenrollar(m * 255, cv2.INTER_NEAREST) > 0
+    # Se gira un cuarto de vuelta para que el tramo tapado no quede partido en dos.
+    giro = filas // 4
+    polar = np.roll(polar, giro, axis=0)
+    tapado = np.roll(tapado, giro, axis=0)
+
+    inicio = np.full(columnas, -1)
+    final = np.full(columnas, -1)
+    antes = np.zeros((columnas, 3), np.float32)
+    despues = np.zeros((columnas, 3), np.float32)
+    completas = []
+    for c in range(columnas):
+        fila = np.where(tapado[:, c])[0]
+        if len(fila) == 0:
+            continue
+        a0, a1 = fila.min() - 4, fila.max() + 4
+        if a0 < 6 or a1 > filas - 7:  # tapado en todos los ángulos (muy cerca del centro)
+            completas.append(c)
+            continue
+        inicio[c], final[c] = a0, a1
+        antes[c] = polar[a0 - 5:a0 + 1, c].mean(axis=0)
+        despues[c] = polar[a1:a1 + 6, c].mean(axis=0)
+    primera = np.where(inicio >= 0)[0].min()
+    for c in completas:  # usan los colores de la primera distancia que sí tiene bordes libres
+        inicio[c], final[c], antes[c], despues[c] = 6, filas - 7, antes[primera], despues[primera]
+
+    # Color «de base» de cada distancia: los dos extremos promediados y muy
+    # suavizados, para que los brillos de los bordes no se vuelvan anillos.
+    usadas = np.where(inicio >= 0)[0]
+    base = (antes + despues) / 2
+    base[usadas] = cv2.GaussianBlur(base[usadas].reshape(1, -1, 3), (61, 1), 0).reshape(-1, 3)
+
+    for c in usadas:
+        a0, a1 = inicio[c], final[c]
+        t = np.linspace(0, 1, a1 - a0 + 1)[:, None]
+        suave = t * t * (3 - 2 * t)
+        extremos = antes[c] * (1 - suave) + despues[c] * suave
+        centro = np.clip(np.sin(np.pi * t) * 1.6, 0, 1)  # lejos de los extremos manda el color de base
+        polar[a0:a1 + 1, c] = extremos * (1 - centro) + base[c] * centro
+
+    polar = np.clip(np.roll(polar, -giro, axis=0), 0, 255).astype(np.uint8)
+    relleno = cv2.warpPolar(polar, (ancho, alto), (cx, cy), radio,
+                            cv2.WARP_POLAR_LINEAR | cv2.WARP_INVERSE_MAP | cv2.INTER_CUBIC)
+    relleno = cv2.GaussianBlur(relleno, (0, 0), 1.5).astype(np.float32)
+
+    mezcla = cv2.GaussianBlur(cv2.dilate(m, np.ones((9, 9), np.uint8)).astype(np.float32), (0, 0), 3)
+    ys, xs = np.mgrid[0:alto, 0:ancho]
+    mezcla *= np.hypot(xs - cx, ys - cy) < radio - 3
+    mezcla = mezcla[..., None]
+    resultado = relleno * mezcla + imagen * (1 - mezcla)
+    resultado += np.random.default_rng(7).normal(0, 1.2, resultado.shape) * mezcla  # un poco de grano
+    return np.clip(resultado, 0, 255).astype(np.uint8)
+
+
 def aplicar(imagen, parche):
     m = mascara(imagen.shape, parche['zona'])
     alto, ancho = m.shape
@@ -98,30 +173,13 @@ def aplicar(imagen, parche):
             origen_x = np.minimum(xs + parche['dx'], parche.get('x_max', ancho - 1))
             origen_y = ys + parche['dy']
         relleno = cv2.remap(imagen, origen_x.astype(np.float32), origen_y.astype(np.float32), cv2.INTER_LINEAR)
+        if parche.get('fundir'):
+            # Funde el parche con lo que lo rodea: iguala el tono en todo su borde,
+            # para que no se note un recuadro donde el fondo cambia de color poco a poco.
+            x, y, w, h = cv2.boundingRect(m)
+            return cv2.seamlessClone(relleno, imagen, m * 255, (x + w // 2, y + h // 2), cv2.NORMAL_CLONE)
     elif parche['tipo'] == 'radial':
-        cx, cy = parche['centro']
-        radio = parche['radio']
-        desde, hasta = np.radians(parche['sector'])
-        # Color típico a cada distancia del centro, mirando solo el sector libre.
-        perfil = np.zeros((radio + 1, 3), np.float32)
-        angulos = np.linspace(desde, hasta, 90)
-        for r in range(radio + 1):
-            xs_ = np.clip(np.round(cx + r * np.cos(angulos)).astype(int), 0, ancho - 1)
-            ys_ = np.clip(np.round(cy + r * np.sin(angulos)).astype(int), 0, alto - 1)
-            perfil[r] = np.median(imagen[ys_, xs_].astype(np.float32), axis=0)
-        perfil = cv2.GaussianBlur(perfil.reshape(-1, 1, 3), (1, 13), 0).reshape(-1, 3)  # sin anillos marcados
-        ys, xs = np.mgrid[0:alto, 0:ancho]
-        distancia = np.hypot(xs - cx, ys - cy)
-        dentro = distancia <= radio
-        # Dentro del radio, el perfil; más lejos, se difumina como siempre.
-        relleno = cv2.inpaint(imagen, (m & ~dentro.astype(np.uint8)) * 255, 7, cv2.INPAINT_TELEA).astype(np.float32)
-        indice = np.clip(distancia, 0, radio)
-        abajo = np.floor(indice).astype(int)
-        arriba = np.minimum(abajo + 1, radio)
-        peso = (indice - abajo)[..., None]
-        anillo = perfil[abajo] * (1 - peso) + perfil[arriba] * peso
-        relleno[dentro] = anillo[dentro]
-        relleno = np.clip(relleno + np.random.default_rng(7).normal(0, 1.6, relleno.shape), 0, 255)
+        return rellenar_alrededor(imagen, m, parche)
     else:
         x0, y0, x1, y1 = parche['muestra']
         color = np.median(imagen[y0:y1, x0:x1].reshape(-1, 3), axis=0)

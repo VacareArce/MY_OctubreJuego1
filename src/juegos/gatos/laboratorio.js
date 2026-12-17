@@ -1,6 +1,7 @@
 // Laboratorio de animación: permite VER y MEDIR el movimiento del brazo.
 //
-// Solo se carga con ?laboratorio en la dirección (dentro del nivel 1).
+// Se enciende desde el engranaje de la portada de «¿Dónde están los gatos?»
+// (modo desarrollador) o con ?laboratorio en la dirección.
 // Reproduce la opción de vida cuadro por cuadro, con tiempo simulado, y la
 // convierte en cosas que se pueden mirar con calma:
 //   laboratorio.grabar({ aceptar: true })   reproduce la secuencia y la graba

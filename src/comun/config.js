@@ -13,6 +13,8 @@ export const NITIDEZ = 2;
 
 // Marca de la artista: se muestra en el menú y en la pantalla final.
 export const MARCA = 'mayedecolores';
+// Su cuenta de Instagram (sin la @). Se enlaza junto a los créditos.
+export const INSTAGRAM = 'mayedecolores';
 
 // Colores tomados de las paletas de las ilustraciones.
 export const COLORES = {

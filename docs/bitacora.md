@@ -11,6 +11,8 @@ Cómo fue creciendo el juego. La versión actual es la 5. Se edita en `src/menu/
 - Opción de vida: la protagonista ofrece algo con el brazo animado por esqueleto.
 - Versiones anteriores visibles desde cada juego.
 - Proyecto reordenado por juegos y con documentación viva.
+- Minijuegos con portada (empezar, reglas, niveles), pausa y modo desarrollador.
+- La cosecha y la poción, unidas como dos niveles. Corazones pintados a mano.
 
 ## Versión 4 · Llega la pesca
 

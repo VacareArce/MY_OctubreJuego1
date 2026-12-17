@@ -95,3 +95,25 @@ export function mostrarInstructivo(carteles, opciones) {
   );
   carteles.poner(piezas);
 }
+
+// Cartel de pausa: el juego se detiene hasta elegir.
+//   reglas = función que muestra las reglas (opcional).
+export function mostrarPausa(carteles, { reglas } = {}) {
+  if (carteles.abierto) return;
+  const escena = carteles.escena;
+  const cx = ANCHO / 2;
+  carteles.abrir();
+
+  const botones = [['Seguir', () => carteles.cerrar()]];
+  if (reglas) botones.push(['Reglas', reglas]);
+  botones.push(['Salir al menú', () => escena.scene.start('Menu')]);
+
+  const alto = 110 + botones.length * 62;
+  const arriba = ALTO / 2 - alto / 2;
+  const piezas = [
+    escena.add.rectangle(cx, ALTO / 2, 320, alto, COLORES.crema).setStrokeStyle(4, COLORES.cafe),
+    escena.add.text(cx, arriba + 44, 'Pausa', estiloTexto(38, '#5a3418')).setOrigin(0.5),
+  ];
+  botones.forEach(([texto, alPulsar], i) => piezas.push(crearBoton(escena, cx, arriba + 112 + i * 62, texto, alPulsar)));
+  carteles.poner(piezas);
+}

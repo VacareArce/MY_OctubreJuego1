@@ -2,7 +2,7 @@
 
 ## Qué es
 
-Juego web (Phaser 3 + Vite, JavaScript) con cinco minijuegos. Es un **regalo para la autora de las ilustraciones**, que firma como «mayedecolores». Quien lo desarrolla está aprendiendo a hacer videojuegos.
+Juego web (Phaser 3 + Vite, JavaScript) con cuatro minijuegos (gatos, cosecha, jardín y pesca). Los que tienen etapas las llaman **niveles**: gatos tiene 5; la cosecha, 2 (ciruelas y poción). Es un **regalo para la autora de las ilustraciones**, que firma como «mayedecolores». Quien lo desarrolla está aprendiendo a hacer videojuegos.
 
 ## Lo que no se negocia
 
@@ -32,7 +32,8 @@ El detalle archivo por archivo está en `docs/mapa.md`. Las recetas de cambios c
 ## Cómo se prueba
 
 - `npm run dev` y abrir `http://localhost:5173`. `window.juego` es la instancia de Phaser.
-- `?debug` (escondites y huesos), `?rapido` (jardín ×10), `?nivel=<Escena>` (abre un juego directo).
+- `?debug` (escondites y huesos), `?rapido` (jardín ×10), `?laboratorio` (animación del brazo), `?nivel=<Escena>` (abre un juego directo). Las tres primeras también se encienden con el engranaje de la portada (modo desarrollador, `src/comun/desarrollo.js`).
+- Cada minijuego se declara en `src/menu/minijuegos.js` (título, reglas, niveles, opciones de desarrollo); su portada es `src/menu/Portada.js`.
 - Las animaciones corren lento si la pestaña está en segundo plano: probar con la pestaña visible.
 - Tras cambiar datos: `npm run docs`. Antes de publicar no hace falta: `npm run publicar` lo hace.
 

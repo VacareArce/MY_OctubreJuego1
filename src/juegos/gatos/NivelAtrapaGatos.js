@@ -1,7 +1,7 @@
-// Nivel 1 · ¿Dónde están los gatos? (versión animada)
+// Minijuego · ¿Dónde están los gatos?
 //
-// Cada ronda es una pantalla distinta: otra ilustración, con sus propios
-// escondites, y más difícil que la anterior (ver juegos/gatos/rondas.js).
+// Cada nivel es una ilustración distinta, con sus propios escondites, y más
+// difícil que el anterior (ver rondas.js).
 // Los gatos se asoman por los escondites. Si los tocas, se sorprenden;
 // si se te escapan, se burlan y pierdes un corazón.
 import Phaser from 'phaser';
@@ -9,19 +9,21 @@ import { ANCHO, ALTO, COLORES, estiloTexto } from '../../comun/config.js';
 import { ESCONDITES } from './escondites.js';
 import { RONDAS, SENUELOS } from './rondas.js';
 import { ESQUELETOS } from './esqueletos.js';
+import { Corazones } from '../../comun/corazones.js';
 import Brazo from './Brazo.js';
 import OpcionDeVida from './OpcionDeVida.js';
 import Boca from './Boca.js';
-import { Carteles, instructivoVisto, mostrarInstructivo } from '../../comun/carteles.js';
-import { crearRotulo, crearBotonMenu, crearBotonVersiones } from '../../comun/interfaz.js';
-import { marcarCompletado } from '../../comun/progreso.js';
+import { Carteles, instructivoVisto, mostrarInstructivo, mostrarPausa } from '../../comun/carteles.js';
+import { crearRotulo, crearBotonMenu, crearBotonPausa, crearBotonVersiones } from '../../comun/interfaz.js';
+import { marcarCompletado, guardarNivelAlcanzado } from '../../comun/progreso.js';
+import { activa } from '../../comun/desarrollo.js';
+import { minijuego } from '../../menu/minijuegos.js';
 
-// En qué pantalla va la partida. Se guarda en el registro del juego (no en los
-// datos de la escena) para que «Reintentar» repita la misma pantalla. El menú
-// lo borra, así que entrar desde el menú siempre empieza en la primera.
+const REGLAS = minijuego('NivelAtrapaGatos').reglas;
+// En qué nivel va la partida. Se guarda en el registro del juego (no en los
+// datos de la escena) para que «Reintentar» repita el mismo nivel. El menú
+// lo borra, así que entrar desde el menú siempre empieza en el primero.
 const LLAVE_RONDA = 'atrapa.ronda';
-const LLAVE_INSTRUCTIVO = 'dias-de-gatos.atrapa.instructivo';
-const VER_VENTANAS = new URLSearchParams(window.location.search).has('debug');
 
 export default class NivelAtrapaGatos extends Phaser.Scene {
   constructor() {
@@ -30,6 +32,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
   init() {
     this.numeroRonda = this.registry.get(LLAVE_RONDA) ?? 0;
+    guardarNivelAlcanzado('NivelAtrapaGatos', this.numeroRonda); // queda abierto en la portada
     this.ronda = RONDAS[this.numeroRonda];
     this.dia = this.ronda.escenario;
   }
@@ -53,9 +56,9 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
     crearBotonMenu(this, 52, 24);
     crearBotonVersiones(this);
+    crearBotonPausa(this, 114, 24, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true) }));
     this.rotulo = crearRotulo(this, ANCHO / 2, 24, '');
-    this.corazones = this.add.text(ANCHO - 12, 24, '', estiloTexto(24, '#d9737f')).setOrigin(1, 0.5).setDepth(20);
-    this.corazones.setStroke('#fff8e7', 5);
+    this.corazones = new Corazones(this, ANCHO - 10, 24, this.ronda.fallos);
 
     const ayuda = crearRotulo(this, ANCHO - 30, ALTO - 24, ' ? ', 22);
     ayuda.list[0].setInteractive({ useHandCursor: true });
@@ -69,8 +72,8 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     // Lo que ofrece para recuperar una vida (ver OpcionDeVida.js).
     this.vida = this.brazo ? new OpcionDeVida(this, this.brazo) : null;
 
-    // Laboratorio de animación: solo con ?laboratorio en la dirección.
-    if (this.brazo && new URLSearchParams(window.location.search).has('laboratorio')) {
+    // Laboratorio de animación: se enciende en el modo desarrollador (o con ?laboratorio).
+    if (this.brazo && activa('laboratorio')) {
       import('./laboratorio.js').then((modulo) => modulo.instalarLaboratorio(this));
     }
 
@@ -78,7 +81,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     this.empezarRonda();
 
     this.cameras.main.fadeIn(350, 247, 236, 214);
-    if (!instructivoVisto(LLAVE_INSTRUCTIVO)) this.mostrarInstructivo();
+    if (!instructivoVisto(REGLAS.llave)) this.mostrarInstructivo();
   }
 
   update(tiempo, delta) {
@@ -93,7 +96,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     this.vidas = this.ronda.fallos;
     this.actualizarMarcador();
 
-    const titulo = `Pantalla ${this.numeroRonda + 1} de ${RONDAS.length} · ${this.ronda.lugar}`;
+    const titulo = `Nivel ${this.numeroRonda + 1} de ${RONDAS.length} · ${this.ronda.lugar}`;
     this.anunciar(titulo, `Atrapa ${this.ronda.meta} gatos cuando se asomen`, () => {
       this.jugando = true;
       this.rellenar();
@@ -101,8 +104,8 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
   }
 
   actualizarMarcador() {
-    this.rotulo.cambiarTexto(`Pantalla ${this.numeroRonda + 1} · Gatos ${this.atrapados}/${this.ronda.meta}`);
-    this.corazones.setText('♥'.repeat(Math.max(0, this.vidas)));
+    this.rotulo.cambiarTexto(`Nivel ${this.numeroRonda + 1} · Gatos ${this.atrapados}/${this.ronda.meta}`);
+    this.corazones.mostrar(Math.max(0, this.vidas));
   }
 
   // Programa apariciones hasta tener tantas como permite la ronda.
@@ -247,7 +250,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
       this.perder();
       return;
     }
-    // Con dos vidas o menos, la protagonista ofrece algo para recuperarse (una vez por pantalla).
+    // Con dos vidas o menos, la protagonista ofrece algo para recuperarse (una vez por nivel).
     if (this.vidas <= 2 && this.vida && !this.vida.ofrecida) this.vida.ofrecer();
   }
 
@@ -285,7 +288,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     const siguiente = this.numeroRonda + 1;
     this.time.delayedCall(900, () => {
       if (siguiente < RONDAS.length) {
-        // Siguiente pantalla: otra ilustración, más difícil.
+        // Siguiente nivel: otra ilustración, más difícil.
         this.cameras.main.fadeOut(300, 247, 236, 214);
         this.registry.set(LLAVE_RONDA, siguiente);
         this.cameras.main.once('camerafadeoutcomplete', () => this.scene.restart());
@@ -305,12 +308,12 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
   perder() {
     this.detener();
-    const pantalla = this.numeroRonda + 1; // «Reintentar» repetirá esta misma pantalla
+    const nivel = this.numeroRonda + 1; // «Reintentar» repetirá este mismo nivel
     this.time.delayedCall(1100, () =>
       this.scene.start('FinNivel', {
         gano: false,
         titulo: '¡Se burlaron de ti!',
-        mensaje: `Llegaste a la pantalla ${pantalla} de ${RONDAS.length}.`,
+        mensaje: `Llegaste al nivel ${nivel} de ${RONDAS.length}.`,
         repetir: 'NivelAtrapaGatos',
       })
     );
@@ -330,13 +333,13 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
       this.ventanas[escondite.clave] = forma.createGeometryMask();
       formas.push(forma);
 
-      if (VER_VENTANAS) {
+      if (activa('debug')) {
         const guia = this.add.graphics().setDepth(30);
         guia.lineStyle(2, 0xff00ff);
         this.dibujarVentana(guia, escondite.ventana, false);
       }
     }
-    // Al salir del nivel se sueltan las formas de las ventanas.
+    // Al salir se sueltan las formas de las ventanas.
     this.events.once('shutdown', () => formas.forEach((forma) => forma.destroy()));
   }
 
@@ -423,29 +426,10 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
   // ---------- Instructivo ----------
 
-  mostrarInstructivo() {
-    if (this.carteles.abierto) return;
-    mostrarInstructivo(this.carteles, {
-      titulo: 'Cómo atrapar a los gatos',
-      tamanoTitulo: 32,
-      yTitulo: 116,
-      alto: 500,
-      primerPaso: 170,
-      separacion: 61,
-      anchoIcono: 54,
-      xTexto: 126,
-      pasos: [
-        ['recorte-hueco', 'Los gatos se asoman por distintos\nlados. ¡Tócalos rápido!'],
-        ['recorte-banca', 'Cada pantalla es un dibujo nuevo,\ny cada vez son más rápidos.'],
-        ['recorte-hueco-sorpresa', 'Si lo tocas a tiempo, se sorprende\ny cuenta como atrapado.'],
-        ['recorte-hueco-burla', 'Si se te escapa, se burla y pierdes\nun corazón.'],
-        ['patito', 'Ojo: no todo lo que se asoma es un\ngato. Tocar otra cosa es un fallo.'],
-        ['galleta', 'Si te quedan pocas vidas, acepta\nlo que te ofrezcan y recupera una.'],
-      ],
-      boton: '¡A buscarlos!',
-      yBoton: 540,
-      llave: LLAVE_INSTRUCTIVO,
-    });
+  // enPausa = true cuando se abre desde el cartel de pausa (lo reemplaza).
+  mostrarInstructivo(enPausa = false) {
+    if (this.carteles.abierto && !enPausa) return;
+    mostrarInstructivo(this.carteles, enPausa ? { ...REGLAS, boton: 'Seguir' } : REGLAS);
   }
 
   // Piezas del cartel abierto (vacío si no hay ninguno).

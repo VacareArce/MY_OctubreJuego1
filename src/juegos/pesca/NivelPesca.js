@@ -1,4 +1,4 @@
-// Nivel 5 · La pesca, sobre la ilustración del barco (día 11).
+// Minijuego · La pesca, sobre la ilustración del barco (día 11).
 //
 // Cada intento tiene cuatro momentos (this.momento):
 //   'listo'     → toca para empezar a lanzar
@@ -10,12 +10,13 @@
 import Phaser from 'phaser';
 import { ANCHO, ALTO, COLORES, estiloTexto } from '../../comun/config.js';
 import { PECES, ZONAS } from './peces.js';
-import { crearBoton, crearRotulo, crearBotonMenu, crearBotonVersiones } from '../../comun/interfaz.js';
+import { crearBoton, crearRotulo, crearBotonMenu, crearBotonPausa, crearBotonVersiones } from '../../comun/interfaz.js';
 import { marcarCompletado } from '../../comun/progreso.js';
 import * as pesca from './reglas.js';
-import { Carteles, instructivoVisto, mostrarInstructivo } from '../../comun/carteles.js';
+import { Carteles, instructivoVisto, mostrarInstructivo, mostrarPausa } from '../../comun/carteles.js';
+import { minijuego } from '../../menu/minijuegos.js';
 
-const LLAVE_INSTRUCTIVO = 'dias-de-gatos.pesca.instructivo';
+const REGLAS = minijuego('NivelPesca').reglas;
 
 // Caña y corcho (la mano de la chica está en la borda derecha del barco).
 const MANO = { x: 407, y: 452 };
@@ -56,7 +57,7 @@ export default class NivelPesca extends Phaser.Scene {
 
     this.cambiarMomento('listo');
     this.cameras.main.fadeIn(350, 247, 236, 214);
-    if (!instructivoVisto(LLAVE_INSTRUCTIVO)) this.mostrarInstructivo();
+    if (!instructivoVisto(REGLAS.llave)) this.mostrarInstructivo();
   }
 
   update(tiempo, delta) {
@@ -253,6 +254,7 @@ export default class NivelPesca extends Phaser.Scene {
   crearBarraSuperior() {
     crearBotonMenu(this, 52, 28);
     crearBotonVersiones(this);
+    crearBotonPausa(this, 114, 28, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true) }));
 
     this.botonLibreta = crearRotulo(this, ANCHO - 76, 28, 'Libreta 0/9', 18);
     this.botonLibreta.list[0].setInteractive({ useHandCursor: true });
@@ -384,26 +386,10 @@ export default class NivelPesca extends Phaser.Scene {
     this.ponerEnCapa(piezas);
   }
 
-  mostrarInstructivo() {
-    if (this.capa.length > 0 || this.momento === 'lucha' || this.momento === 'pica') return;
-    mostrarInstructivo(this.carteles, {
-      titulo: 'Cómo pescar',
-      yTitulo: 96,
-      alto: 540,
-      primerPaso: 166,
-      separacion: 76,
-      xTexto: 112,
-      pasos: [
-        ['1', 'Toca para lanzar. Toca otra vez para\nelegir la zona: orilla, media u honda.'],
-        ['2', 'Espera quieto. Cuando salga el «!»,\n¡toca rápido!'],
-        ['3', 'Mantén presionado para subir la red\nverde y suelta para que baje.'],
-        ['4', 'Mantén al pez dentro de la red hasta\nllenar la barra amarilla.'],
-        ['5', 'En lo hondo viven los más difíciles.\n¡Completa la libreta!'],
-      ],
-      boton: '¡A pescar!',
-      yBoton: 556,
-      llave: LLAVE_INSTRUCTIVO,
-    });
+  // enPausa = true cuando se abre desde el cartel de pausa (lo reemplaza).
+  mostrarInstructivo(enPausa = false) {
+    if (!enPausa && (this.capa.length > 0 || this.momento === 'lucha' || this.momento === 'pica')) return;
+    mostrarInstructivo(this.carteles, enPausa ? { ...REGLAS, boton: 'Seguir' } : REGLAS);
   }
 
   // Atajos al cartel de esta escena.

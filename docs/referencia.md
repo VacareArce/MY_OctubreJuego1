@@ -4,13 +4,13 @@
 
 Todos los números de esta página salen de los archivos de datos. Para cambiarlos, edita el archivo indicado en cada sección.
 
-## Nivel 1 · ¿Dónde están los gatos?
+## ¿Dónde están los gatos?
 
 Datos: `src/juegos/gatos/rondas.js`, `escondites.js` y `esqueletos.js`.
 
 ### Dificultad por pantalla
 
-| Pantalla | Lugar | Ilustración | Asomado | Gatos a la vez | Escondites | Amagues | Señuelos | Meta | Fallos permitidos |
+| Nivel | Lugar | Ilustración | Asomado | Gatos a la vez | Escondites | Amagues | Señuelos | Meta | Fallos permitidos |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | El árbol | dia-01 | 2.2 s | 1 | 3 | — | — | 5 gatos | 4 |
 | 2 | El baño | dia-07 | 1.7 s | 1 | 4 | — | — | 6 gatos | 4 |
@@ -20,9 +20,9 @@ Datos: `src/juegos/gatos/rondas.js`, `escondites.js` y `esqueletos.js`.
 
 Señuelos (lo que sale en vez de un gato): patito, sombrero.
 
-### Escondites de cada pantalla
+### Escondites de cada nivel
 
-Están ordenados del más fácil al más difícil; cada pantalla usa los primeros.
+Están ordenados del más fácil al más difícil; cada nivel usa los primeros.
 
 | Ilustración | Escondites |
 | --- | --- |
@@ -34,7 +34,7 @@ Están ordenados del más fácil al más difícil; cada pantalla usa los primero
 
 ### Opción de vida
 
-Con dos corazones o menos, la protagonista ofrece algo una vez por pantalla.
+Con dos corazones o menos, la protagonista ofrece algo una vez por nivel.
 
 | Ilustración | Qué ofrece | Ya lo lleva en la mano | Si no lo toman | Largo del brazo |
 | --- | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ Con dos corazones o menos, la protagonista ofrece algo una vez por pantalla.
 | dia-11 | un salvavidas | no | lo guarda | 74 px |
 | dia-13 | un rehilete | sí | lo guarda | 91 px |
 
-## Nivel 4 · El jardín
+## El jardín
 
 Datos: `src/juegos/jardin/plantas.js`, `postales.js` y `reglas.js`.
 
@@ -81,7 +81,7 @@ Cosecha acumulada que desbloquea cada una.
 | 15 | dia-15 | 480 |
 | 16 | dia-16 | 544 |
 
-## Nivel 5 · La pesca
+## La pesca
 
 Datos: `src/juegos/pesca/peces.js`.
 

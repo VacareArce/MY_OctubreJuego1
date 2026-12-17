@@ -44,6 +44,21 @@ export function crearBotonMenu(escena, x, y) {
   return rotulo;
 }
 
+// Botón de pausa: un papelito con dos barras. alPulsar abre el cartel de pausa.
+export function crearBotonPausa(escena, x, y, alPulsar) {
+  const fondo = escena.add.rectangle(0, 0, 36, 32, COLORES.crema).setStrokeStyle(2, COLORES.cafe);
+  const barras = [escena.add.rectangle(-5, 0, 5, 15, COLORES.cafe), escena.add.rectangle(5, 0, 5, 15, COLORES.cafe)];
+  const boton = escena.add.container(x, y, [fondo, ...barras]).setDepth(20);
+  fondo.setInteractive({ useHandCursor: true });
+  fondo.on('pointerover', () => boton.setScale(1.08));
+  fondo.on('pointerout', () => boton.setScale(1));
+  fondo.on('pointerdown', (puntero, lx, ly, evento) => {
+    evento.stopPropagation();
+    alPulsar();
+  });
+  return boton;
+}
+
 // Etiqueta pequeña «versiones» en la esquina de abajo a la izquierda: abre las
 // versiones antiguas del juego. Es discreta, pero se alcanza a leer.
 export function crearBotonVersiones(escena) {

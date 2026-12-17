@@ -1,4 +1,4 @@
-// Nivel 4 · El jardín de los gatos.
+// Minijuego · El jardín de los gatos.
 // Siembra, riega y cosecha. Los gatos pasean y a veces se duermen sobre una
 // planta. Con la cosecha se desbloquean las postales del álbum.
 // Las reglas están en juegos/jardin/reglas.js; aquí solo se dibujan.
@@ -6,10 +6,12 @@ import Phaser from 'phaser';
 import { ANCHO, ALTO, COLORES, estiloTexto } from '../../comun/config.js';
 import { PLANTAS, PLANTA } from './plantas.js';
 import { POSTALES } from './postales.js';
-import { crearBoton, crearRotulo, crearBotonMenu, crearBotonVersiones } from '../../comun/interfaz.js';
+import { crearBoton, crearRotulo, crearBotonMenu, crearBotonPausa, crearBotonVersiones } from '../../comun/interfaz.js';
 import { marcarCompletado } from '../../comun/progreso.js';
 import * as jardin from './reglas.js';
-import { Carteles, instructivoVisto, mostrarInstructivo } from '../../comun/carteles.js';
+import { Carteles, instructivoVisto, mostrarInstructivo, mostrarPausa } from '../../comun/carteles.js';
+import { activa } from '../../comun/desarrollo.js';
+import { minijuego } from '../../menu/minijuegos.js';
 
 // Medidas de la cuadrícula.
 const CELDA = 100;
@@ -20,7 +22,7 @@ const ARRIBA = 100;
 
 const TIERRA_SECA = 0xc29a6c;
 const TIERRA_MOJADA = 0x94683f;
-const LLAVE_INSTRUCTIVO = 'dias-de-gatos.jardin.instructivo';
+const REGLAS = minijuego('Jardin').reglas;
 const ANCHO_PLANTA = 70; // ancho de una planta ya crecida
 const TAMANO_ETAPA = [0.42, 0.7, 1]; // brote, mediana, lista
 
@@ -46,8 +48,8 @@ export default class Jardin extends Phaser.Scene {
   create() {
     this.time.paused = false; // por si se salió con un cartel abierto
     this.estado = jardin.cargar();
-    // Con ?rapido en la dirección el tiempo corre 10 veces más rápido (para probar).
-    this.velocidad = new URLSearchParams(window.location.search).has('rapido') ? 10 : 1;
+    // En el modo desarrollador (o con ?rapido) el tiempo corre 10 veces más rápido.
+    this.velocidad = activa('rapido') ? 10 : 1;
     this.seleccion = PLANTAS[0].clave;
     this.postales = jardin.postalesDesbloqueadas(this.estado.cosecha);
     this.sinGuardar = 0;
@@ -77,7 +79,7 @@ export default class Jardin extends Phaser.Scene {
     this.events.once('shutdown', () => jardin.guardar(this.estado));
 
     // La primera vez se explica cómo se juega.
-    if (!instructivoVisto(LLAVE_INSTRUCTIVO)) this.mostrarInstructivo();
+    if (!instructivoVisto(REGLAS.llave)) this.mostrarInstructivo();
   }
 
   update(tiempo, delta) {
@@ -112,6 +114,7 @@ export default class Jardin extends Phaser.Scene {
   crearBarraSuperior() {
     crearBotonMenu(this, 52, 28);
     crearBotonVersiones(this);
+    crearBotonPausa(this, 114, 28, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true) }));
 
     const album = crearRotulo(this, ANCHO - 52, 28, 'Álbum →', 18);
     album.list[0].setInteractive({ useHandCursor: true });
@@ -329,26 +332,10 @@ export default class Jardin extends Phaser.Scene {
 
   // ---------- Instructivo y carteles ----------
 
-  mostrarInstructivo() {
-    if (this.pausado) return;
-    mostrarInstructivo(this.carteles, {
-      titulo: 'Cómo cuidar el jardín',
-      yTitulo: 84,
-      alto: 560,
-      primerPaso: 144,
-      separacion: 68,
-      pasos: [
-        ['flor', 'Elige una semilla abajo y toca\nuna parcela para sembrarla.'],
-        ['gota', 'Cuando salga la gotita, toca\nla planta para regarla.', 26],
-        ['ciruela', 'Cuando diga «¡lista!», tócala\npara cosechar.'],
-        ['luna', 'Unas plantas crecen de día\ny otras solo de noche.'],
-        ['gato-echado', 'Si un gato se duerme sobre una\nplanta, tócalo: mientras duerme,\nla planta no crece.'],
-        ['dia-01', 'Con la cosecha ganas postales\npara el álbum.'],
-      ],
-      boton: '¡A sembrar!',
-      yBoton: 572,
-      llave: LLAVE_INSTRUCTIVO,
-    });
+  // enPausa = true cuando se abre desde el cartel de pausa (lo reemplaza).
+  mostrarInstructivo(enPausa = false) {
+    if (this.pausado && !enPausa) return;
+    mostrarInstructivo(this.carteles, enPausa ? { ...REGLAS, boton: 'Seguir' } : REGLAS);
   }
 
   // Atajos al cartel de esta escena.

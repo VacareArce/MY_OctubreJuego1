@@ -16,7 +16,7 @@ Después de cualquier cambio: probar en `npm run dev` y correr `npm run docs`.
 
 | Juego | Archivo | Qué mover |
 |---|---|---|
-| Nivel 1 | `src/juegos/gatos/rondas.js` | `asomado` (cuánto se quedan), `aLaVez`, `meta`, `fallos` |
+| Gatos | `src/juegos/gatos/rondas.js` | `asomado` (cuánto se quedan), `aLaVez`, `meta`, `fallos` |
 | Cosecha y poción | `src/juegos/cosecha/NivelCosecha.js`, `NivelPocion.js` | `meta` y las listas de lo que cae |
 | Jardín | `src/juegos/jardin/plantas.js`, `postales.js` | `segundos` de cada planta, costo de las postales |
 | Pesca | `src/juegos/pesca/peces.js` | `red` (más chica, más difícil), `rapidez`, `fuerza` |
@@ -33,7 +33,7 @@ Después de cualquier cambio: probar en `npm run dev` y correr `npm run docs`.
 2. En `src/juegos/jardin/plantas.js`, agregar la planta con su `calcomania`, `segundos`, `cuando` y `valor`.
 3. La barra de semillas tiene espacio para cinco; con una sexta hay que reducir el ancho de los botones en `Jardin.js` (`crearSemillas`).
 
-## Agregar una pantalla al nivel 1
+## Agregar un nivel al minijuego de los gatos
 
 1. **Quitar los gatos pintados.** En `herramientas/imagenes/preparar_escenarios.py`, agregar la ilustración a `ESCENARIOS` con sus parches (`difuminar` para dibujos suaves, `copiar` o `color` para los de trazo marcado). Correr el script y mirar el resultado en `public/derivados/escenarios/`.
 2. **Cargarla.** Agregar el día a la lista `ESCENARIOS` de `src/juegos/gatos/piezas.js`.
@@ -62,7 +62,7 @@ Necesitan Python con `opencv-python` y `numpy`.
 
 ## Ajustar una animación del brazo (laboratorio)
 
-El movimiento no se puede juzgar con una captura fija. Para verlo y medirlo, abre el nivel 1 con `?laboratorio`:
+El movimiento no se puede juzgar con una captura fija. Para verlo y medirlo, enciende «Laboratorio del brazo» en el engranaje ⚙ de la portada de «¿Dónde están los gatos?» y pulsa Empezar. También sirve la dirección:
 
 ```
 http://localhost:5173/?laboratorio&nivel=NivelAtrapaGatos
@@ -95,3 +95,16 @@ Lo que se ajusta en cada sitio:
 ## Usar una imagen generada con IA
 
 El juego puede usar imágenes que no son de mayedecolores para lo que no exista en sus dibujos, pero quedan separadas y los créditos lo dicen. Van en `public/generadas/` y se declaran en `src/comun/generadas.js`, donde están las claves que el juego reconoce.
+
+## Agregar una ayuda al modo desarrollador
+
+El engranaje ⚙ de la portada de cada minijuego abre el modo desarrollador.
+
+1. En `src/menu/minijuegos.js`, agregar a `desarrollo.interruptores` del minijuego un par `['clave', 'Texto que se lee']`.
+2. En el código del juego, preguntar con `activa('clave')` (de `src/comun/desarrollo.js`) y hacer lo que corresponda.
+
+Los interruptores se apagan al cerrar la pestaña. La misma clave funciona en la dirección: `?clave`.
+
+## Cambiar las reglas de un minijuego
+
+Los pasos que muestra el botón «Reglas» (y el «?» o la pausa dentro del juego) están en `reglas.pasos` de cada minijuego, en `src/menu/minijuegos.js`. Cada paso es `[icono, texto]`.

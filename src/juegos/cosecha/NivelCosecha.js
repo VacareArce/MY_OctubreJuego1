@@ -1,10 +1,11 @@
-// Nivel 2: atrapar ciruelas con la canasta. El gato tumba hojas y bellotas.
+// La cosecha, nivel 1: atrapar ciruelas con la canasta. El gato tumba hojas y bellotas.
 import NivelAtrapar from './NivelAtrapar.js';
 
 export default class NivelCosecha extends NivelAtrapar {
   constructor() {
     super('NivelCosecha', {
-      numero: 2,
+      numero: 2, // con qué número se guarda que ya se completó
+      nivel: 0,
       fondo: 'dia-06',
       jugador: 'canasta',
       gato: 'gato-banca',

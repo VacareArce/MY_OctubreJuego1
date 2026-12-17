@@ -1,11 +1,14 @@
-// Base compartida por los niveles 2 y 3: caen cosas y se atrapan moviéndose
-// de lado a lado. Cada nivel solo indica sus dibujos y sus reglas (ver
-// NivelCosecha.js y NivelPocion.js).
+// Minijuego «La cosecha»: caen cosas y se atrapan moviéndose de lado a lado.
+// Esta es la base de sus dos niveles; cada uno solo indica sus dibujos y sus
+// reglas (ver NivelCosecha.js y NivelPocion.js).
 import Phaser from 'phaser';
 import { ANCHO, ALTO, COLORES, estiloTexto } from '../../comun/config.js';
 import { ESCALA_CALCOMANIA } from '../../comun/calcomanias.js';
-import { crearRotulo, crearBotonMenu, crearBotonVersiones } from '../../comun/interfaz.js';
-import { marcarCompletado } from '../../comun/progreso.js';
+import { Corazones } from '../../comun/corazones.js';
+import { crearRotulo, crearBotonMenu, crearBotonPausa, crearBotonVersiones } from '../../comun/interfaz.js';
+import { Carteles, instructivoVisto, mostrarInstructivo, mostrarPausa } from '../../comun/carteles.js';
+import { marcarCompletado, guardarNivelAlcanzado } from '../../comun/progreso.js';
+import { minijuego } from '../../menu/minijuegos.js';
 
 const VELOCIDAD_JUGADOR = 380;
 const ALTURA_GATO = 124;
@@ -21,6 +24,21 @@ export default class NivelAtrapar extends Phaser.Scene {
     this.puntos = 0;
     this.vidas = 3;
     this.terminado = false;
+
+    // Carteles con pausa: mientras hay uno abierto se detienen las caídas y el gato.
+    this.time.paused = false;
+    this.physics.resume();
+    this.tweens.resumeAll();
+    this.carteles = new Carteles(this, {
+      alAbrir: () => {
+        this.physics.pause();
+        this.tweens.pauseAll();
+      },
+      alCerrar: () => {
+        this.physics.resume();
+        this.tweens.resumeAll();
+      },
+    });
 
     // Fondo: la ilustración original con un velo claro para que lo que cae resalte.
     this.add.image(0, 0, o.fondo).setOrigin(0).setDisplaySize(ANCHO, ALTO);
@@ -54,9 +72,11 @@ export default class NivelAtrapar extends Phaser.Scene {
     // Marcadores.
     crearBotonMenu(this, 52, 24);
     crearBotonVersiones(this);
+    const datosReglas = minijuego(this.scene.key).reglas;
+    const reglas = () => mostrarInstructivo(this.carteles, { ...datosReglas, boton: 'Seguir' });
+    crearBotonPausa(this, 114, 24, () => mostrarPausa(this.carteles, { reglas }));
     this.rotuloPuntos = crearRotulo(this, ANCHO / 2, 24, '');
-    this.textoVidas = this.add.text(ANCHO - 14, 24, '', estiloTexto(26, '#d9737f')).setOrigin(1, 0.5).setDepth(20);
-    this.textoVidas.setStroke('#fff8e7', 5);
+    this.corazones = new Corazones(this, ANCHO - 10, 24, this.vidas);
 
     if (o.conReceta) {
       this.objetivo = Phaser.Utils.Array.GetRandom(o.buenos);
@@ -69,12 +89,14 @@ export default class NivelAtrapar extends Phaser.Scene {
     this.tweens.add({ targets: ayuda, alpha: 0, delay: 2500, duration: 600, onComplete: () => ayuda.destroy() });
 
     this.programarCaida();
+    // La primera vez se explican las reglas antes de empezar.
+    if (!instructivoVisto(datosReglas.llave)) mostrarInstructivo(this.carteles, datosReglas);
     this.cameras.main.fadeIn(350, 247, 236, 214);
   }
 
   // Se ejecuta en cada cuadro (unas 60 veces por segundo).
   update() {
-    if (this.terminado) return;
+    if (this.terminado || this.carteles.abierto) return;
 
     let direccion = 0;
     if (this.flechas.left.isDown || this.teclas.A.isDown) direccion = -1;
@@ -168,7 +190,7 @@ export default class NivelAtrapar extends Phaser.Scene {
   actualizarMarcadores() {
     const o = this.opciones;
     this.rotuloPuntos.cambiarTexto(`${o.nombreMeta}: ${this.puntos}/${o.meta}`);
-    this.textoVidas.setText('♥'.repeat(Math.max(0, this.vidas)));
+    this.corazones.mostrar(Math.max(0, this.vidas));
   }
 
   terminar(gano) {
@@ -176,7 +198,11 @@ export default class NivelAtrapar extends Phaser.Scene {
     this.terminado = true;
     this.jugador.setVelocityX(0);
     this.objetos.clear(true, true);
-    if (gano) marcarCompletado(o.numero);
+    if (gano) {
+      marcarCompletado(o.numero);
+      // Al ganar un nivel se abre el siguiente en la portada.
+      if (o.siguiente) guardarNivelAlcanzado(minijuego(this.scene.key).clave, o.nivel + 1);
+    }
 
     this.time.delayedCall(700, () => {
       this.scene.start('FinNivel', {

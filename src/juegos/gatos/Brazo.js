@@ -9,6 +9,7 @@
 // La mano queda donde la dejen los ángulos; por eso describe arcos y no rectas.
 // La matemática está en esqueleto.js.
 import Phaser from 'phaser';
+import { activa } from '../../comun/desarrollo.js';
 import {
   angulosDelBrazo,
   brazoDesdeAngulos,
@@ -21,7 +22,6 @@ import {
 
 const PUNTOS = 16; // en cuántos tramos se dobla el dibujo del brazo
 const ESCALA = 0.5; // las piezas están al doble de tamaño, para verse nítidas
-const VER_HUESOS = new URLSearchParams(window.location.search).has('debug');
 
 // Ajustes de la animación. Están en un objeto para poder cambiarlos en vivo
 // desde el laboratorio (?laboratorio) mientras se mira el resultado.
@@ -103,7 +103,7 @@ export default class Brazo {
       }
     }
 
-    if (VER_HUESOS) this.guia = escena.add.graphics().setDepth(31);
+    if (activa('debug')) this.guia = escena.add.graphics().setDepth(31); // huesos a la vista
     this.actualizar(0);
   }
 

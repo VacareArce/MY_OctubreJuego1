@@ -38,10 +38,10 @@ const segundos = (milisegundos) => `${(milisegundos / 1000).toFixed(2).replace(/
 function referencia() {
   let md = AVISO + '# Referencia del juego\n\nTodos los números de esta página salen de los archivos de datos. Para cambiarlos, edita el archivo indicado en cada sección.\n';
 
-  // Nivel 1
-  md += '\n## Nivel 1 · ¿Dónde están los gatos?\n\nDatos: `src/juegos/gatos/rondas.js`, `escondites.js` y `esqueletos.js`.\n\n### Dificultad por pantalla\n\n';
+  // Minijuego de los gatos
+  md += '\n## ¿Dónde están los gatos?\n\nDatos: `src/juegos/gatos/rondas.js`, `escondites.js` y `esqueletos.js`.\n\n### Dificultad por pantalla\n\n';
   md += tabla(
-    ['Pantalla', 'Lugar', 'Ilustración', 'Asomado', 'Gatos a la vez', 'Escondites', 'Amagues', 'Señuelos', 'Meta', 'Fallos permitidos'],
+    ['Nivel', 'Lugar', 'Ilustración', 'Asomado', 'Gatos a la vez', 'Escondites', 'Amagues', 'Señuelos', 'Meta', 'Fallos permitidos'],
     RONDAS.map((ronda, i) => [
       i + 1, ronda.lugar, ronda.escenario, segundos(ronda.asomado), ronda.aLaVez, ronda.escondites,
       porciento(ronda.amague), porciento(ronda.senuelo), `${ronda.meta} gatos`, ronda.fallos,
@@ -49,13 +49,13 @@ function referencia() {
   );
   md += `\nSeñuelos (lo que sale en vez de un gato): ${SENUELOS.join(', ')}.\n`;
 
-  md += '\n### Escondites de cada pantalla\n\nEstán ordenados del más fácil al más difícil; cada pantalla usa los primeros.\n\n';
+  md += '\n### Escondites de cada nivel\n\nEstán ordenados del más fácil al más difícil; cada nivel usa los primeros.\n\n';
   md += tabla(
     ['Ilustración', 'Escondites'],
     Object.entries(ESCONDITES).map(([dia, lista]) => [dia, lista.map((escondite) => escondite.clave).join(', ')])
   );
 
-  md += '\n### Opción de vida\n\nCon dos corazones o menos, la protagonista ofrece algo una vez por pantalla.\n\n';
+  md += '\n### Opción de vida\n\nCon dos corazones o menos, la protagonista ofrece algo una vez por nivel.\n\n';
   md += tabla(
     ['Ilustración', 'Qué ofrece', 'Ya lo lleva en la mano', 'Si no lo toman', 'Largo del brazo'],
     Object.entries(ESQUELETOS).map(([dia, esqueleto]) => [
@@ -66,7 +66,7 @@ function referencia() {
   );
 
   // Jardín
-  md += `\n## Nivel 4 · El jardín\n\nDatos: \`src/juegos/jardin/plantas.js\`, \`postales.js\` y \`reglas.js\`.\n\nEl jardín tiene ${COLUMNAS * COLUMNAS} parcelas. El día dura ${DURACION_DIA} s y la noche ${DURACION_NOCHE} s.\n\n`;
+  md += `\n## El jardín\n\nDatos: \`src/juegos/jardin/plantas.js\`, \`postales.js\` y \`reglas.js\`.\n\nEl jardín tiene ${COLUMNAS * COLUMNAS} parcelas. El día dura ${DURACION_DIA} s y la noche ${DURACION_NOCHE} s.\n\n`;
   md += tabla(
     ['Planta', 'Tarda en crecer', 'Crece de', 'Cosecha que da', 'Semillas al empezar'],
     PLANTAS.map((planta) => [planta.nombre, `${planta.segundos} s`, planta.cuando === 'dia' ? 'día' : 'noche', planta.valor, planta.semillas])
@@ -75,7 +75,7 @@ function referencia() {
   md += tabla(['Postal', 'Ilustración', 'Cosecha'], POSTALES.map((postal, i) => [i + 1, postal.clave, postal.costo]));
 
   // Pesca
-  md += '\n## Nivel 5 · La pesca\n\nDatos: `src/juegos/pesca/peces.js`.\n\nLa red y el pez se mueven en una columna de alto 1: «red» es qué parte de la columna cubre tu red (más pequeña, más difícil).\n\n';
+  md += '\n## La pesca\n\nDatos: `src/juegos/pesca/peces.js`.\n\nLa red y el pez se mueven en una columna de alto 1: «red» es qué parte de la columna cubre tu red (más pequeña, más difícil).\n\n';
   for (const zona of ZONAS) {
     md += `### Zona ${zona.nombre.toLowerCase()}\n\n`;
     md += tabla(
@@ -135,7 +135,7 @@ function mapa() {
   md += '\n## `public/` — imágenes\n\n';
   md += '- **ilustraciones/** — las 16 ilustraciones originales de mayedecolores. No se modifican.\n';
   md += '- **derivados/recortes/** — gatos, brazos y objetos recortados de las ilustraciones (los generan los scripts de `herramientas/imagenes/`).\n';
-  md += '- **derivados/escenarios/** — ilustraciones sin gatos ni brazo, para el nivel 1 (también generadas).\n';
+  md += '- **derivados/escenarios/** — ilustraciones sin gatos ni brazo, para el minijuego de los gatos (también generadas).\n';
   md += '- **generadas/** — imágenes hechas con IA, si algún día se agregan (ver `src/comun/generadas.js`).\n';
   return md;
 }

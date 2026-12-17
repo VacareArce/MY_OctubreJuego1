@@ -6,13 +6,14 @@ Un juego web hecho como regalo para **mayedecolores**, la autora de las 16 ilust
 
 ## Los juegos
 
-| Nivel | Juego | De qué trata |
+Son cuatro minijuegos. Al elegir uno se abre su portada, con «Empezar», «Reglas» y, si tiene varios, «Niveles».
+
+| Minijuego | De qué trata | Niveles |
 |---|---|---|
-| 1 | ¿Dónde están los gatos? | Atrapar a los gatos cuando se asoman, en cinco pantallas cada vez más rápidas |
-| 2 | La cosecha | Atrapar ciruelas con la canasta |
-| 3 | La poción | Echar al caldero solo el ingrediente que pide la receta |
-| 4 | El jardín | Sembrar, regar y cosechar para llenar un álbum de postales |
-| 5 | La pesca | Lanzar el anzuelo y no dejar escapar al pez |
+| ¿Dónde están los gatos? | Atrapar a los gatos cuando se asoman | 5, cada uno en un dibujo distinto y más rápido |
+| La cosecha | Atrapar lo que cae sin equivocarse | 2: las ciruelas y la poción |
+| El jardín | Sembrar, regar y cosechar para llenar un álbum de postales | — |
+| La pesca | Lanzar el anzuelo y no dejar escapar al pez | — |
 
 ## Correrlo en tu computador
 
@@ -26,6 +27,8 @@ npm run dev
 Y abrir http://localhost:5173. Los cambios en el código se ven al instante.
 
 Trucos para probar, agregando al final de la dirección:
+
+Estas ayudas también se encienden con el engranaje ⚙ de la portada de cada minijuego (modo desarrollador).
 
 - `?debug` muestra los escondites de los gatos y los huesos del brazo.
 - `?rapido` hace correr el tiempo del jardín diez veces más rápido.
@@ -46,7 +49,7 @@ Pone al día la documentación, compila la versión actual y las versiones antig
 | [docs/mapa.md](docs/mapa.md) | Cada carpeta y archivo, con una frase | Se genera del código |
 | [docs/referencia.md](docs/referencia.md) | Tablas de dificultad, peces, plantas y postales | Se genera del código |
 | [docs/bitacora.md](docs/bitacora.md) | Qué trajo cada versión | Se genera de `src/menu/historial.js` |
-| [docs/guia.md](docs/guia.md) | Recetas: cómo agregar un pez, una pantalla, etc. | A mano |
+| [docs/guia.md](docs/guia.md) | Recetas: cómo agregar un pez, un nivel, etc. | A mano |
 | [CLAUDE.md](CLAUDE.md) | Contexto y reglas para trabajar con una IA | A mano |
 
 Los tres primeros no se editan: se regeneran con `npm run docs`. Para saber si están al día, `npm run docs -- --comprobar`.

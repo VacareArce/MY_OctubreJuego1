@@ -1,6 +1,7 @@
 // Álbum: las 16 ilustraciones originales, que se desbloquean con la cosecha del jardín.
 import Phaser from 'phaser';
-import { ANCHO, ALTO, COLORES, MARCA, estiloTexto } from '../../comun/config.js';
+import { ANCHO, ALTO, COLORES, estiloTexto } from '../../comun/config.js';
+import { crearCredito } from '../../comun/creditos.js';
 import { POSTALES } from './postales.js';
 import { GENERADAS } from '../../comun/generadas.js';
 import { crearRotulo, crearBotonMenu } from '../../comun/interfaz.js';
@@ -39,14 +40,13 @@ export default class Album extends Phaser.Scene {
       else this.crearCandado(postal, x, y);
     });
 
-    // Créditos: se distingue la obra original de lo añadido.
-    const creditos =
-      GENERADAS.length > 0
-        ? `Ilustraciones originales de ${MARCA}.\nAlgunos elementos del jardín se generaron con IA a partir de su estilo.`
-        : `Ilustraciones originales de ${MARCA}.`;
-    this.add
-      .text(ANCHO / 2, ALTO - 30, creditos, { ...estiloTexto(16, '#d9737f'), align: 'center' })
-      .setOrigin(0.5);
+    // Créditos: la obra original y su Instagram; y, si las hay, lo añadido con IA.
+    crearCredito(this, ANCHO / 2, ALTO - (GENERADAS.length > 0 ? 38 : 28), 17);
+    if (GENERADAS.length > 0) {
+      this.add
+        .text(ANCHO / 2, ALTO - 14, 'Algunos elementos del jardín se generaron con IA a partir de su estilo.', estiloTexto(14, '#8a6a4a'))
+        .setOrigin(0.5);
+    }
   }
 
   crearPostal(postal, x, y) {

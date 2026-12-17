@@ -16,7 +16,7 @@ export const VERSIONES_PUBLICADAS = [
 export const HISTORIA = {
   NivelAtrapaGatos: {
     nombre: '¿Dónde están los gatos?',
-    actual: 'Cinco pantallas: los gatos se asoman\npor los escondites y se burlan.',
+    actual: 'Cinco niveles: los gatos se asoman\npor los escondites y se burlan.',
     antes: [
       {
         numero: 4, carpeta: 'v4', escena: 'NivelBuscaGatos', titulo: 'Gatos quietos',
@@ -97,6 +97,8 @@ export const BITACORA = [
       'Opción de vida: la protagonista ofrece algo con el brazo animado por esqueleto.',
       'Versiones anteriores visibles desde cada juego.',
       'Proyecto reordenado por juegos y con documentación viva.',
+      'Minijuegos con portada (empezar, reglas, niveles), pausa y modo desarrollador.',
+      'La cosecha y la poción, unidas como dos niveles. Corazones pintados a mano.',
     ],
   },
 ];
