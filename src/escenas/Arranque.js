@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { ANCHO, ALTO, MARCA, estiloTexto } from '../config.js';
 import { ILUSTRACIONES } from '../datos/ilustraciones.js';
 import { CALCOMANIAS } from '../datos/calcomanias.js';
+import { GENERADAS } from '../datos/generadas.js';
 import { crearCalcomania } from '../utilidades/calcomanias.js';
 
 export default class Arranque extends Phaser.Scene {
@@ -17,6 +18,10 @@ export default class Arranque extends Phaser.Scene {
 
     for (const ilustracion of ILUSTRACIONES) {
       this.load.image(ilustracion.clave, `ilustraciones/${ilustracion.archivo}`);
+    }
+    // Imágenes adicionales del jardín (pueden no existir todavía).
+    for (const imagen of GENERADAS) {
+      this.load.image(imagen.clave, `generadas/${imagen.archivo}`);
     }
   }
 

@@ -9,6 +9,8 @@ import NivelBuscaGatos from './escenas/NivelBuscaGatos.js';
 import NivelCosecha from './escenas/NivelCosecha.js';
 import NivelPocion from './escenas/NivelPocion.js';
 import FinNivel from './escenas/FinNivel.js';
+import Jardin from './escenas/Jardin.js';
+import Album from './escenas/Album.js';
 
 const configuracion = {
   type: Phaser.AUTO,
@@ -25,7 +27,7 @@ const configuracion = {
     arcade: { debug: false },
   },
   // La primera escena de la lista es la que arranca.
-  scene: [Arranque, Menu, NivelBuscaGatos, NivelCosecha, NivelPocion, FinNivel],
+  scene: [Arranque, Menu, NivelBuscaGatos, NivelCosecha, NivelPocion, FinNivel, Jardin, Album],
 };
 
 // Esperamos a que la letra esté lista para que los textos no salgan con otra.

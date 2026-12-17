@@ -1,8 +1,9 @@
-// Menú principal: título, marca de la artista y las tres tarjetas de nivel.
+// Menú principal: título, marca de la artista y las tarjetas de nivel.
 import Phaser from 'phaser';
 import { ANCHO, ALTO, COLORES, MARCA, estiloTexto } from '../config.js';
 import { ESCALA_CALCOMANIA } from '../utilidades/calcomanias.js';
 import { nivelesCompletados } from '../utilidades/progreso.js';
+import { crearRotulo } from '../utilidades/interfaz.js';
 
 const NIVELES = [
   {
@@ -26,6 +27,13 @@ const NIVELES = [
     titulo: 'La poción',
     descripcion: 'Echa al caldero solo el\ningrediente que pide la receta.',
   },
+  {
+    numero: 4,
+    escena: 'Jardin',
+    miniatura: 'dia-09',
+    titulo: 'El jardín',
+    descripcion: 'Siembra, riega y cosecha para\nllenar el álbum de postales.',
+  },
 ];
 
 export default class Menu extends Phaser.Scene {
@@ -45,25 +53,29 @@ export default class Menu extends Phaser.Scene {
     this.tweens.add({ targets: gatoIzq, angle: 6, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.tweens.add({ targets: gatoDer, angle: -6, duration: 1900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
+    const album = crearRotulo(this, ANCHO / 2, 136, 'Álbum de postales', 18);
+    album.list[0].setInteractive({ useHandCursor: true });
+    album.list[0].on('pointerdown', () => this.scene.start('Album'));
+
     const completados = nivelesCompletados();
     NIVELES.forEach((nivel, i) => {
-      this.crearTarjeta(nivel, 220 + i * 158, completados.includes(nivel.numero));
+      this.crearTarjeta(nivel, 214 + i * 127, completados.includes(nivel.numero));
     });
   }
 
   crearTarjeta(nivel, y, completado) {
     const fondo = this.add
-      .rectangle(0, 0, 480, 140, COLORES.crema)
+      .rectangle(0, 0, 480, 116, COLORES.crema)
       .setStrokeStyle(3, COLORES.cafe);
-    const miniatura = this.add.image(-178, 0, nivel.miniatura).setDisplaySize(96, 120);
-    const marco = this.add.rectangle(-178, 0, 96, 120).setStrokeStyle(2, COLORES.cafe);
-    const numero = this.add.text(-112, -58, `Nivel ${nivel.numero}`, estiloTexto(18, '#d9737f'));
-    const titulo = this.add.text(-112, -38, nivel.titulo, estiloTexto(27));
-    const descripcion = this.add.text(-112, 0, nivel.descripcion, estiloTexto(18, '#8a6a4a'));
+    const miniatura = this.add.image(-182, 0, nivel.miniatura).setDisplaySize(80, 100);
+    const marco = this.add.rectangle(-182, 0, 80, 100).setStrokeStyle(2, COLORES.cafe);
+    const numero = this.add.text(-126, -54, `Nivel ${nivel.numero}`, estiloTexto(18, '#d9737f'));
+    const titulo = this.add.text(-126, -38, nivel.titulo, estiloTexto(26));
+    const descripcion = this.add.text(-126, -4, nivel.descripcion, estiloTexto(18, '#8a6a4a'));
 
     const piezas = [fondo, miniatura, marco, numero, titulo, descripcion];
     if (completado) {
-      piezas.push(this.add.text(206, -56, '★', estiloTexto(30, '#e0a93b')).setOrigin(0.5));
+      piezas.push(this.add.text(212, -38, '★', estiloTexto(30, '#e0a93b')).setOrigin(0.5));
     }
     const tarjeta = this.add.container(ANCHO / 2, y, piezas);
 

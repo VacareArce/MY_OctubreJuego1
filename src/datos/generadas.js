@@ -1,0 +1,20 @@
+// Imágenes adicionales (no son ilustraciones originales de mayedecolores):
+// elementos generados a partir de su estilo para lo que no existe en sus dibujos.
+// Los archivos van en public/generadas/ como PNG con fondo transparente.
+//
+// El juego funciona sin ellas. Cuando tengas una imagen, guárdala en la carpeta
+// y agrega su línea aquí; el jardín la usará en vez del dibujo de respaldo.
+//
+// Claves que el jardín reconoce:
+//   'brote'              planta recién sembrada
+//   'planta-mediana'     planta a medio crecer
+//   'parcela'            cuadro de tierra seca
+//   'parcela-regada'     cuadro de tierra mojada
+//   'gato-gris-camina'   gato gris caminando de lado (mirando a la izquierda)
+//   'gato-gris-duerme'   gato gris dormido
+//   'gato-negro-camina'  gato negro caminando de lado (mirando a la izquierda)
+//   'gato-negro-duerme'  gato negro dormido
+//
+// Ejemplo:  { clave: 'brote', archivo: 'brote.png' },
+
+export const GENERADAS = [];

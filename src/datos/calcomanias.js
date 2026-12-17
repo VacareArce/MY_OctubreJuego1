@@ -1,5 +1,5 @@
 // Calcomanías: recortes ovalados de las ilustraciones, con borde blanco,
-// que se usan como personajes y objetos en los niveles 2 y 3.
+// que se usan como personajes y objetos en los niveles 2, 3 y 4.
 // origen = ilustración de la que se recorta.
 // x, y   = centro del recorte; rx, ry = medio ancho y medio alto.
 // (Medidas en píxeles de la ilustración original, 1080 x 1350.)
@@ -20,4 +20,14 @@ export const CALCOMANIAS = [
   { clave: 'estrella', origen: 'dia-16', x: 123, y: 413, rx: 55, ry: 55, ancho: 48 },
   { clave: 'manzana', origen: 'dia-03', x: 545, y: 885, rx: 48, ry: 48, ancho: 48 },
   { clave: 'patito', origen: 'dia-07', x: 760, y: 515, rx: 42, ry: 42, ancho: 48 },
+
+  // Nivel 4 · El jardín
+  { clave: 'flor', origen: 'dia-09', x: 360, y: 275, rx: 150, ry: 105, ancho: 80 },
+  { clave: 'mora', origen: 'dia-12', x: 735, y: 435, rx: 62, ry: 62, ancho: 60 },
+  { clave: 'regadera', origen: 'dia-09', x: 545, y: 990, rx: 115, ry: 80, ancho: 70 },
+  { clave: 'gato-tejado', origen: 'dia-09', x: 232, y: 768, rx: 88, ry: 78, ancho: 66 },
+  { clave: 'gato-echado', origen: 'dia-09', x: 792, y: 805, rx: 88, ry: 72, ancho: 66 },
+  { clave: 'gato-rama', origen: 'dia-12', x: 815, y: 640, rx: 78, ry: 112, ancho: 52 },
+  { clave: 'sol', origen: 'dia-15', x: 540, y: 390, rx: 310, ry: 310, ancho: 60 },
+  { clave: 'luna', origen: 'dia-16', x: 560, y: 690, rx: 480, ry: 580, ancho: 50 },
 ];
