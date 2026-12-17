@@ -2,18 +2,17 @@
 import Phaser from 'phaser';
 import '@fontsource/patrick-hand';
 
-import { ANCHO, ALTO, NITIDEZ } from './config.js';
-import Arranque from './escenas/Arranque.js';
-import Menu from './escenas/Menu.js';
-import NivelBuscaGatos from './escenas/NivelBuscaGatos.js';
-import NivelCosecha from './escenas/NivelCosecha.js';
-import NivelPocion from './escenas/NivelPocion.js';
-import FinNivel from './escenas/FinNivel.js';
-import Jardin from './escenas/Jardin.js';
-import Album from './escenas/Album.js';
-import NivelPesca from './escenas/NivelPesca.js';
-import NivelAtrapaGatos from './escenas/NivelAtrapaGatos.js';
-import Versiones from './escenas/Versiones.js';
+import { ANCHO, ALTO, NITIDEZ } from './comun/config.js';
+import Arranque from './menu/Arranque.js';
+import Menu from './menu/Menu.js';
+import NivelCosecha from './juegos/cosecha/NivelCosecha.js';
+import NivelPocion from './juegos/cosecha/NivelPocion.js';
+import FinNivel from './menu/FinNivel.js';
+import Jardin from './juegos/jardin/Jardin.js';
+import Album from './juegos/jardin/Album.js';
+import NivelPesca from './juegos/pesca/NivelPesca.js';
+import NivelAtrapaGatos from './juegos/gatos/NivelAtrapaGatos.js';
+import Versiones from './menu/Versiones.js';
 
 // Hace que la cámara de cada escena amplíe x2 desde la esquina, para que el
 // lienzo grande muestre el mismo mundo de 540 x 675.
@@ -43,7 +42,7 @@ const configuracion = {
     scene: [{ key: 'CamaraNitida', plugin: CamaraNitida, mapping: 'camaraNitida' }],
   },
   // La primera escena de la lista es la que arranca.
-  scene: [Arranque, Menu, NivelBuscaGatos, NivelCosecha, NivelPocion, FinNivel, Jardin, Album, NivelPesca, NivelAtrapaGatos, Versiones],
+  scene: [Arranque, Menu, NivelCosecha, NivelPocion, FinNivel, Jardin, Album, NivelPesca, NivelAtrapaGatos, Versiones],
 };
 
 // Si la dirección trae ?nivel=Jardin (por ejemplo al volver de una versión
