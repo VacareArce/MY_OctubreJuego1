@@ -1,5 +1,5 @@
 // Calcomanías: recortes ovalados de las ilustraciones, con borde blanco,
-// que se usan como personajes y objetos en los niveles 2, 3 y 4.
+// que se usan como personajes y objetos en los niveles 2 a 5.
 // origen = ilustración de la que se recorta.
 // x, y   = centro del recorte; rx, ry = medio ancho y medio alto.
 // (Medidas en píxeles de la ilustración original, 1080 x 1350.)
@@ -30,4 +30,7 @@ export const CALCOMANIAS = [
   { clave: 'gato-rama', origen: 'dia-12', x: 815, y: 640, rx: 78, ry: 112, ancho: 52 },
   { clave: 'sol', origen: 'dia-15', x: 540, y: 390, rx: 310, ry: 310, ancho: 60 },
   { clave: 'luna', origen: 'dia-16', x: 560, y: 690, rx: 480, ry: 580, ancho: 50 },
+
+  // Nivel 5 · La pesca
+  { clave: 'salvavidas', origen: 'dia-11', x: 262, y: 975, rx: 54, ry: 54, ancho: 48 },
 ];

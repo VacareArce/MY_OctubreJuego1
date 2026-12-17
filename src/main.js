@@ -11,6 +11,7 @@ import NivelPocion from './escenas/NivelPocion.js';
 import FinNivel from './escenas/FinNivel.js';
 import Jardin from './escenas/Jardin.js';
 import Album from './escenas/Album.js';
+import NivelPesca from './escenas/NivelPesca.js';
 
 // Hace que la cámara de cada escena amplíe x2 desde la esquina, para que el
 // lienzo grande muestre el mismo mundo de 540 x 675.
@@ -40,7 +41,7 @@ const configuracion = {
     scene: [{ key: 'CamaraNitida', plugin: CamaraNitida, mapping: 'camaraNitida' }],
   },
   // La primera escena de la lista es la que arranca.
-  scene: [Arranque, Menu, NivelBuscaGatos, NivelCosecha, NivelPocion, FinNivel, Jardin, Album],
+  scene: [Arranque, Menu, NivelBuscaGatos, NivelCosecha, NivelPocion, FinNivel, Jardin, Album, NivelPesca],
 };
 
 // Esperamos a que la letra esté lista para que los textos no salgan con otra.

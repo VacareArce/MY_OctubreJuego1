@@ -15,6 +15,9 @@
 //   'gato-negro-camina'  gato negro caminando de lado (mirando a la izquierda)
 //   'gato-negro-duerme'  gato negro dormido
 //
+// Claves que la pesca reconoce (peces mirando a la izquierda):
+//   'pez-sardina', 'pez-mojarra', 'pez-bagre', 'pez-trucha', 'pez-globo', 'pez-dorado'
+//
 // Ejemplo:  { clave: 'brote', archivo: 'brote.png' },
 
 export const GENERADAS = [];
