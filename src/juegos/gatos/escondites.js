@@ -53,8 +53,8 @@ export const ESCONDITES = {
       ventana: { puntos: [[183, 72], [281, 72], [281, 148], [183, 148]] },
     },
     {
-      clave: 'burbuja', tipo: 'arriba', x: 134, y: 264, sobresale: 64, gato: 'recorte-hueco', ancho: 80,
-      ventana: { elipse: [134, 228, 41, 37] },
+      clave: 'burbuja', tipo: 'arriba', x: 131, y: 290, sobresale: 76, gato: 'recorte-hueco', ancho: 88,
+      ventana: { elipse: [131, 247, 46, 45] },
     },
     {
       clave: 'toalla', tipo: 'arriba', x: 488, y: 368, sobresale: 62, gato: 'recorte-hueco', ancho: 96,

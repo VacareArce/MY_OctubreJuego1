@@ -60,6 +60,32 @@ python herramientas/imagenes/preparar_brazos.py
 
 Necesitan Python con `opencv-python` y `numpy`.
 
+## Ajustar una animación del brazo (laboratorio)
+
+El movimiento no se puede juzgar con una captura fija. Para verlo y medirlo, abre el nivel 1 con `?laboratorio`:
+
+```
+http://localhost:5173/?laboratorio&nivel=NivelAtrapaGatos
+```
+
+Aparece un panel con deslizadores (ritmo, retrasos, firmeza, freno, vaivén…) y botones:
+
+- **Repetir** y **Repetir aceptando**: vuelven a correr la secuencia en tiempo real.
+- **Trazo**: el camino de la mano, el codo y el hombro, con un punto por cuadro. Puntos juntos es lento; separados, rápido.
+- **Curvas**: velocidad y ángulos en el tiempo. Un alcance natural se ve como una sola joroba suave.
+- **Tira**: la secuencia en cuadros fijos, para revisar cada pose.
+- **Copiar ajustes**: deja los valores listos para pegarlos en `AJUSTES`, al inicio de `src/juegos/gatos/Brazo.js`.
+
+Las grabaciones usan tiempo simulado, así que dan lo mismo cada vez, sin importar la velocidad del equipo. Desde la consola, `laboratorio.resumen()` da los números de cada tramo (duración, velocidad máxima, rebote, quién arranca primero).
+
+Lo que se ajusta en cada sitio:
+
+| Qué | Dónde |
+|---|---|
+| El carácter general del movimiento | `AJUSTES` en `Brazo.js` |
+| Cuánto tarda en llegar a una pose y cuánto espera ahí | `dura` y `pausa` de la pose, en `esqueletos.js` |
+| Dónde queda la mano y cómo gira | `x`, `y` y `giroMano` de la pose |
+
 ## Cerrar una versión nueva
 
 1. Poner una etiqueta de git en el commit (`git tag v6`) y subirla.

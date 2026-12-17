@@ -33,39 +33,49 @@ export default class OpcionDeVida {
     return imagen;
   }
 
+  // Pausa (en milisegundos) que se hace al llegar a una pose, antes de seguir.
+  pausa(pose) {
+    return this.brazo.datos.poses[pose].pausa ?? 0;
+  }
+
   ofrecer() {
     this.ofrecida = true;
     const brazo = this.brazo;
     const { poses, objeto, letrero } = brazo.datos;
 
-    // 1. Anticipación: recoge un poco el brazo antes de moverse.
-    brazo.irA('anticipacion', 160, 18);
+    // Cada paso empieza cuando el anterior terminó: los tiempos salen de cuánto
+    // tarda el brazo en llegar a cada pose (más la pausa que pida esa pose).
+    let cuando = 0;
 
-    let listo = 900; // cuándo se puede tocar
+    // 1. Anticipación: recoge un poco el brazo antes de moverse.
+    cuando += brazo.irA('anticipacion') * 0.8 + this.pausa('anticipacion');
+
     if (poses.tomar) {
       // 2. Va por el objeto, lo saca y lo acerca al jugador.
-      this.despues(170, () => brazo.irA('tomar', 95, 15));
-      this.despues(820, () => {
-        this.objeto = this.crearObjeto();
-        this.objeto.setScale(0.1);
-        this.escena.tweens.add({ targets: this.objeto, scale: this.objeto.escalaNormal, duration: 200, ease: 'Back.easeOut' });
-        brazo.irA('ofrecer', 70, 11);
+      this.despues(cuando, () => {
+        const tarda = brazo.irA('tomar') + this.pausa('tomar');
+        this.despues(tarda, () => {
+          this.objeto = this.crearObjeto();
+          this.objeto.setScale(0.1);
+          this.escena.tweens.add({ targets: this.objeto, scale: this.objeto.escalaNormal, duration: 200, ease: 'Back.easeOut' });
+          this.despues(brazo.irA('ofrecer') + this.pausa('ofrecer'), () => this.esperarRespuesta(objeto, letrero));
+        });
       });
-      listo = 1500;
     } else {
       // 2. Ya lo tiene en la mano: solo lo acerca.
-      this.despues(170, () => brazo.irA('ofrecer', 70, 11));
+      this.despues(cuando, () => {
+        this.despues(brazo.irA('ofrecer') + this.pausa('ofrecer'), () => this.esperarRespuesta(objeto, letrero));
+      });
     }
+  }
 
-    // 3. Lo sostiene meciéndolo; ahora se puede tocar.
-    this.despues(listo, () => {
-      brazo.vaiven = 3;
-      this.objeto.setInteractive({ useHandCursor: true });
-      this.objeto.once('pointerdown', () => this.aceptar());
-      this.escena.marcar(this.objeto.x, this.objeto.y - objeto.ancho / 2 - 18, letrero);
-    });
-    // 4. Si nadie lo toma, se lo come o lo guarda.
-    this.despues(listo + 4100, () => this.nadieLoTomo());
+  // 3. Lo sostiene meciéndolo; ahora se puede tocar. Si nadie lo toma, se lo come o lo guarda.
+  esperarRespuesta(objeto, letrero) {
+    this.brazo.vaiven = 1;
+    this.objeto.setInteractive({ useHandCursor: true });
+    this.objeto.on('pointerdown', () => this.aceptar());
+    this.escena.marcar(this.objeto.x, this.objeto.y - objeto.ancho / 2 - 18, letrero);
+    this.despues(4100, () => this.nadieLoTomo());
   }
 
   // El jugador lo tocó: vuela a los corazones y devuelve una vida.
@@ -76,7 +86,7 @@ export default class OpcionDeVida {
     this.objeto = null;
     objeto.disableInteractive();
     this.brazo.vaiven = 0;
-    this.brazo.irA('reposo', 60, 11);
+    this.brazo.irA('reposo');
 
     // La vida se suma ya; el vuelo es solo el adorno.
     this.escena.recuperarVida();
@@ -104,27 +114,27 @@ export default class OpcionDeVida {
     if (this.brazo.datos.siNoLoToman !== 'comer') {
       if (this.brazo.datos.objeto.enMano) {
         // Ya era suyo: baja el brazo y se queda con él en la mano.
-        this.brazo.irA('reposo', 60, 11);
+        this.brazo.irA('reposo');
         return;
       }
       // Lo había sacado para ofrecerlo: lo devuelve a su sitio.
-      this.brazo.irA('tomar', 70, 12);
-      this.despues(480, () => {
+      this.despues(this.brazo.irA('tomar'), () => {
         const objeto = this.brazo.soltar();
         this.objeto = null;
         this.escena.tweens.add({ targets: objeto, scale: 0, duration: 200, onComplete: () => objeto.destroy() });
-        this.brazo.irA('reposo', 60, 11);
+        this.brazo.irA('reposo');
       });
       return;
     }
-    // Se lo lleva a la boca.
-    this.brazo.irA('boca', 80, 13);
-    this.despues(520, () => {
+
+    // Se lo lleva a la boca, lo muerde y mastica un momento antes de bajar el brazo.
+    this.despues(this.brazo.irA('boca'), () => {
       const objeto = this.brazo.soltar();
       this.objeto = null;
       this.escena.marcar(objeto.x, objeto.y - 26, '¡ñam!');
       this.escena.tweens.add({ targets: objeto, scale: 0, duration: 220, onComplete: () => objeto.destroy() });
-      this.brazo.irA('reposo', 60, 11);
+      this.escena.boca?.masticar(1300);
+      this.despues(340 + this.pausa('boca'), () => this.brazo.irA('reposo'));
     });
   }
 
@@ -136,13 +146,15 @@ export default class OpcionDeVida {
   // Al terminar la pantalla, la oferta se retira.
   retirar() {
     this.cancelarRelojes();
+    this.escena.boca?.parar();
     this.brazo.vaiven = 0;
-    this.brazo.irA('reposo', 60, 11);
+    this.brazo.irA('reposo');
     if (!this.objeto) return;
     this.objeto.disableInteractive();
     // Lo que ya llevaba en la mano se queda ahí; lo que sacó para ofrecer desaparece.
     if (!this.brazo.datos.objeto.enMano) {
       this.brazo.soltar();
+      this.escena.tweens.killTweensOf(this.objeto);
       this.objeto.destroy();
       this.objeto = null;
     }

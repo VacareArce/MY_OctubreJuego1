@@ -22,11 +22,13 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
     - `NivelCosecha.js` — Nivel 2: atrapar ciruelas con la canasta.
     - `NivelPocion.js` — Nivel 3: al caldero solo entra el ingrediente que pide la receta, y la receta cambia cada cuatro aciertos.
   - **gatos/**
+    - `Boca.js` — La boca de la protagonista cuando mastica.
     - `Brazo.js` — Un brazo con esqueleto y piel deformable.
     - `caras.js` — Crea las caras de burla y de sorpresa de un gato pintando encima de su recorte.
     - `escondites.js` — Escondites del nivel 1: por dónde se asoman los gatos en cada escenario.
     - `esqueleto.js` — Matemática para mover un brazo con esqueleto.
     - `esqueletos.js` — Esqueletos: el brazo de la protagonista en cada ilustración que lo tenga.
+    - `laboratorio.js` — Laboratorio de animación: permite VER y MEDIR el movimiento del brazo.
     - `NivelAtrapaGatos.js` — Nivel 1 · ¿Dónde están los gatos? (versión animada)
     - `OpcionDeVida.js` — La opción de vida del nivel 1: cuando quedan pocas vidas, la protagonista ofrece algo (galleta, burbuja, ciruela, salvavidas o rehilete) y, si el jugador lo toca, recupera una vida.
     - `piezas.js` — Imágenes del nivel 1 que se cargan al arrancar: gatos recortados, escenarios sin gatos y piezas del brazo.

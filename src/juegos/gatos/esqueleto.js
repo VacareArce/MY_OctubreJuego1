@@ -110,3 +110,68 @@ export function curvaDelBrazo(hombro, codo, mano, cantidad = 16, redondeo = 0.6)
 export function mezclar(a, b, t) {
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
 }
+
+// ---------- Ángulos: mover el brazo desde las articulaciones ----------
+// En vez de llevar la mano y calcular el codo, se puede hacer al revés: cada
+// articulación gira hasta su ángulo y la mano queda donde le toque. Así el
+// hombro puede arrancar antes que el codo, como en un brazo de verdad.
+//   hombro = hacia dónde apunta el brazo (ángulo absoluto, en radianes);
+//   codo   = cuánto se dobla el antebrazo respecto al brazo.
+
+// De una posición de la mano a los dos ángulos (usa la cinemática inversa de arriba).
+export function angulosDelBrazo(hombro, mano, largoBrazo, largoAntebrazo, lado = 1) {
+  const resuelto = resolverBrazo(hombro, mano, largoBrazo, largoAntebrazo, lado);
+  const anguloHombro = Math.atan2(resuelto.codo.y - hombro.y, resuelto.codo.x - hombro.x);
+  const anguloAntebrazo = Math.atan2(resuelto.mano.y - resuelto.codo.y, resuelto.mano.x - resuelto.codo.x);
+  return { hombro: anguloHombro, codo: diferenciaDeAngulos(anguloHombro, anguloAntebrazo) };
+}
+
+// De los dos ángulos a dónde quedan el codo y la mano.
+export function brazoDesdeAngulos(hombro, anguloHombro, anguloCodo, largoBrazo, largoAntebrazo) {
+  const codo = {
+    x: hombro.x + Math.cos(anguloHombro) * largoBrazo,
+    y: hombro.y + Math.sin(anguloHombro) * largoBrazo,
+  };
+  const anguloAntebrazo = anguloHombro + anguloCodo;
+  return {
+    codo,
+    mano: {
+      x: codo.x + Math.cos(anguloAntebrazo) * largoAntebrazo,
+      y: codo.y + Math.sin(anguloAntebrazo) * largoAntebrazo,
+    },
+    anguloAntebrazo,
+  };
+}
+
+// Cuánto hay que girar para ir de un ángulo a otro por el camino corto (entre -π y π).
+export function diferenciaDeAngulos(desde, hasta) {
+  let giro = (hasta - desde) % (Math.PI * 2);
+  if (giro > Math.PI) giro -= Math.PI * 2;
+  if (giro < -Math.PI) giro += Math.PI * 2;
+  return giro;
+}
+
+// Curva de «mínimo tirón»: cómo avanza un alcance humano entre 0 y 1.
+// Arranca y termina con velocidad y aceleración nulas, sin sacudidas.
+export function minimoTiron(t) {
+  const u = Math.min(1, Math.max(0, t));
+  return u * u * u * (10 - 15 * u + 6 * u * u);
+}
+
+// Resorte de un solo valor (un ángulo). Igual que el de arriba, pero en una dimensión.
+export function crearResorteAngular(valor, rigidez = 260, amortiguacion = 24) {
+  return { valor, velocidad: 0, rigidez, amortiguacion };
+}
+
+export function avanzarResorteAngular(resorte, meta, segundos) {
+  let restante = Math.min(segundos, 1 / 20);
+  const paso = 1 / 240;
+  while (restante > 0) {
+    const dt = Math.min(paso, restante);
+    restante -= dt;
+    const aceleracion = (meta - resorte.valor) * resorte.rigidez - resorte.velocidad * resorte.amortiguacion;
+    resorte.velocidad += aceleracion * dt;
+    resorte.valor += resorte.velocidad * dt;
+  }
+  return resorte;
+}

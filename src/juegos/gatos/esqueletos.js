@@ -8,6 +8,9 @@
 // mano       = imagen de la mano, si es una pieza aparte (si no, viene en la punta del brazo).
 // muneca     = punto de la imagen de la mano que va pegado al brazo (en píxeles de esa imagen).
 // tapa       = pieza que se dibuja encima para ocultar la unión del hombro (la manga). Opcional.
+//                Con «pivote», gira alrededor de ese punto acompañando al brazo;
+//                «sigue» es qué parte del giro del brazo copia (0.45 = casi la mitad).
+// boca       = dónde está la boca y qué tan ancha es, para que mastique. Opcional.
 // objeto     = lo que ofrece para recuperar una vida:
 //                imagen, ancho con que se ve,
 //                agarre: dónde va respecto a la muñeca (adelante = a lo largo de la mano),
@@ -16,6 +19,9 @@
 // siNoLoToman = 'comer' (se lo lleva a la boca) o 'guardar' (baja el brazo y lo conserva).
 // letrero    = lo que dice al ofrecerlo.
 // poses      = a dónde va la muñeca en cada pose. El brazo se acomoda solo.
+//                Cada pose puede traer «giroMano» (grados que gira la mano por su cuenta)
+//                «dura» (milisegundos que tarda en llegar; si falta, sale de cuánto gira)
+//                y «pausa» (milisegundos que espera al llegar, antes de seguir).
 //                reposo, anticipacion, ofrecer; tomar (si hay que ir por el objeto);
 //                boca (si se lo come).
 
@@ -28,16 +34,17 @@ export const ESQUELETOS = {
     largoAntebrazo: 50,
     lado: -1,
     muneca: { x: 36, y: 6 },
-    tapa: { imagen: 'dia-01-manga', x: 212, y: 338 },
+    tapa: { imagen: 'dia-01-manga', x: 212, y: 328, pivote: { x: 239.5, y: 358 }, sigue: 0.45 },
+    boca: { x: 294, y: 269.5, ancho: 16 },
     objeto: { imagen: 'galleta', ancho: 34, agarre: { adelante: 20 } },
     siNoLoToman: 'comer',
     letrero: '¿una galleta?',
     poses: {
-      reposo: { x: 225, y: 457 },
-      anticipacion: { x: 234, y: 447 }, // lo recoge un poco antes de moverse
-      tomar: { x: 176, y: 364 }, // el frasco de galletas
-      ofrecer: { x: 190, y: 302 },
-      boca: { x: 272, y: 305 },
+      reposo: { x: 225, y: 457, dura: 880 }, // baja sin prisa
+      anticipacion: { x: 236, y: 444, dura: 240 }, // lo recoge un poco antes de moverse
+      tomar: { x: 176, y: 364, giroMano: 18, dura: 430, pausa: 160 }, // el frasco de galletas: llega rápido y agarra
+      ofrecer: { x: 190, y: 302, giroMano: -14, dura: 620 }, // la sube despacio
+      boca: { x: 270, y: 300, giroMano: 16, dura: 520 },
     },
   },
 

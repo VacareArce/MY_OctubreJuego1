@@ -110,7 +110,8 @@ BRAZO = [(458, 750), (453, 780), (445, 800), (436, 840), (433, 880), (434, 900),
 # Contorno amplio de la mano; los huecos entre los dedos se quitan por color.
 MANO = [(432, 910), (468, 910), (481, 924), (488, 938), (485, 962), (480, 979), (428, 979), (416, 966), (417, 942)]
 CAJA_MANO = (414, 908, 488, 996)
-CAJA_MANGA = (424, 676, 524, 760)
+CAJA_MANGA = (424, 656, 512, 764)
+MANGA_HASTA = 488  # a la derecha de aquí la manga se funde con la blusa
 GALLETA = (273, 855, 22, 17)  # centro y radios de una galleta del frasco
 # Todo lo que hay que tapar en el fondo: brazo y mano.
 SILUETA = [(438, 750), (485, 750), (487, 792), (478, 860), (474, 912), (486, 938), (486, 994),
@@ -197,6 +198,31 @@ def guardar_recorte(trozo, forma, nombre):
     return alfa
 
 
+def recortar_manga(imagen, limpia):
+    """Recorta la manga abombada como pieza suelta (gira con el brazo) y la quita del fondo."""
+    rojo = lambda t, s, v: ((t <= 8) | (t >= 168)) & (s >= 70)
+    no_rojo = lambda t, s, v: (t > 12) & (t < 160)
+    alfa = recortar_por_color(imagen, CAJA_MANGA, rojo, no_rojo, None).astype(np.float32)
+
+    x0, y0, x1, y1 = CAJA_MANGA
+    alto, ancho = alfa.shape
+    # Hacia la blusa y hacia arriba se desvanece, para que al girar no se vea un corte.
+    xs = np.arange(ancho) + x0
+    alfa *= np.clip((x1 - 2 - xs) / (x1 - 2 - MANGA_HASTA), 0, 1)[None, :]
+    alfa *= np.clip((np.arange(alto) - 2) / 14, 0, 1)[:, None]
+    cv2.imwrite('public/derivados/recortes/dia-01-manga.png', np.dstack([imagen[y0:y1, x0:x1], alfa.astype(np.uint8)]))
+
+    # En el fondo, donde estaba la manga: corteza por fuera del cuerpo y blusa por dentro.
+    silueta = np.zeros(imagen.shape[:2], np.float32)
+    silueta[y0:y1, x0:x1] = cv2.dilate((alfa > 40).astype(np.uint8), np.ones((7, 7), np.uint8))
+    silueta[:, MANGA_HASTA + 14:] = 0
+    ys, xs2 = np.mgrid[0:imagen.shape[0], 0:imagen.shape[1]].astype(np.float32)
+    corrimiento = np.where(xs2 < 462, -60, 46).astype(np.float32)  # corteza a la izquierda, blusa a la derecha
+    relleno = cv2.remap(imagen, xs2 + corrimiento, ys, cv2.INTER_LINEAR)
+    mezcla = cv2.GaussianBlur(silueta, (0, 0), 2.0)[..., None]
+    limpia[:] = (relleno * mezcla + limpia * (1 - mezcla)).astype(np.uint8)
+
+
 def recortar_galleta(imagen):
     cx, cy, rx, ry = GALLETA
     m = 2
@@ -250,9 +276,7 @@ def main():
     # Piezas del brazo y fondo sin brazo (lo dibuja el esqueleto en el juego).
     largo = recortar_brazo(imagen)
     recortar_mano(imagen)
-    rojo = lambda t, s, v: ((t <= 8) | (t >= 168)) & (s >= 70)
-    no_rojo = lambda t, s, v: (t > 12) & (t < 160)
-    recortar_por_color(imagen, CAJA_MANGA, rojo, no_rojo, 'dia-01-manga')
+    recortar_manga(imagen, limpia)
     recortar_galleta(imagen)
     quitar_brazo(imagen, limpia)
     print(f'brazo: {largo:.1f} px de largo')

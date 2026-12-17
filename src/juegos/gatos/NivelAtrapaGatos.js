@@ -11,6 +11,7 @@ import { RONDAS, SENUELOS } from './rondas.js';
 import { ESQUELETOS } from './esqueletos.js';
 import Brazo from './Brazo.js';
 import OpcionDeVida from './OpcionDeVida.js';
+import Boca from './Boca.js';
 import { Carteles, instructivoVisto, mostrarInstructivo } from '../../comun/carteles.js';
 import { crearRotulo, crearBotonMenu, crearBotonVersiones } from '../../comun/interfaz.js';
 import { marcarCompletado } from '../../comun/progreso.js';
@@ -62,8 +63,16 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
     // El brazo de la protagonista (si esta ilustración tiene esqueleto).
     this.brazo = ESQUELETOS[this.dia] ? new Brazo(this, ESQUELETOS[this.dia]) : null;
+    // La boca, para cuando mastica (si esta protagonista la tiene definida).
+    const boca = this.brazo?.datos.boca;
+    this.boca = boca ? new Boca(this, boca, `${this.dia}-sin-gatos`) : null;
     // Lo que ofrece para recuperar una vida (ver OpcionDeVida.js).
     this.vida = this.brazo ? new OpcionDeVida(this, this.brazo) : null;
+
+    // Laboratorio de animación: solo con ?laboratorio en la dirección.
+    if (this.brazo && new URLSearchParams(window.location.search).has('laboratorio')) {
+      import('./laboratorio.js').then((modulo) => modulo.instalarLaboratorio(this));
+    }
 
     this.crearVentanas();
     this.empezarRonda();
