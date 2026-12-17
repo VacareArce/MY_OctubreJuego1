@@ -34,7 +34,14 @@ export const ESCENARIOS = ['dia-01', 'dia-07', 'dia-06', 'dia-11', 'dia-13'].map
 
 // Piezas sueltas recortadas de las ilustraciones (el brazo de la chica y la galleta).
 // Las genera scripts/preparar_dia01.py.
-export const PIEZAS = ['dia-01-brazo', 'dia-01-mano', 'dia-01-manga', 'galleta'].map((clave) => ({
+// Las generan scripts/preparar_dia01.py y scripts/preparar_brazos.py.
+export const PIEZAS = [
+  'dia-01-brazo', 'dia-01-mano', 'dia-01-manga', 'galleta',
+  'dia-07-brazo', 'burbuja',
+  'dia-06-brazo', 'dia-06-tapa', 'ciruela-suelta',
+  'dia-11-brazo', 'dia-11-tapa', 'salvavidas-mini',
+  'dia-13-brazo', 'dia-13-tapa', 'rehilete',
+].map((clave) => ({
   clave,
   archivo: `${clave}.png`,
 }));

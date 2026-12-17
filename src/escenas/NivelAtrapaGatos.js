@@ -56,9 +56,10 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
     // El brazo de la protagonista (si esta ilustración tiene esqueleto).
     this.brazo = ESQUELETOS[this.dia] ? new Brazo(this, ESQUELETOS[this.dia]) : null;
-    this.galletaOfrecida = false;
-    this.relojesGalleta = [];
-    this.galleta = null;
+    this.vidaOfrecida = false;
+    this.relojesVida = [];
+    // Algunas ya llevan en la mano lo que van a ofrecer (la burbuja, el rehilete).
+    this.objetoVida = this.brazo?.datos.objeto.enMano ? this.crearObjetoVida() : null;
 
     this.crearVentanas();
     this.empezarRonda();
@@ -233,104 +234,143 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
       this.perder();
       return;
     }
-    // Con dos vidas o menos, la protagonista ofrece una galleta (una vez por pantalla).
-    if (this.vidas <= 2 && this.brazo && !this.galletaOfrecida) this.ofrecerGalleta();
+    // Con dos vidas o menos, la protagonista ofrece algo para recuperarse (una vez por pantalla).
+    if (this.vidas <= 2 && this.brazo && !this.vidaOfrecida) this.ofrecerVida();
   }
 
-  // ---------- La galleta ----------
+  // ---------- La opción de vida ----------
+  // Lo que ofrece la protagonista de cada pantalla (galleta, burbuja, ciruela…)
+  // está descrito en datos/esqueletos.js; aquí solo se sigue la secuencia.
 
   // Programa un paso de la secuencia y lo recuerda, para poder cancelarlo.
-  despuesGalleta(milisegundos, accion) {
-    this.relojesGalleta.push(this.time.delayedCall(milisegundos, accion));
+  despuesVida(milisegundos, accion) {
+    this.relojesVida.push(this.time.delayedCall(milisegundos, accion));
   }
 
-  ofrecerGalleta() {
-    this.galletaOfrecida = true;
+  // Crea el objeto que se ofrece y lo pone en la mano.
+  crearObjetoVida() {
+    const { objeto } = this.brazo.datos;
+    const imagen = this.add.image(0, 0, objeto.imagen).setDepth(3.15);
+    imagen.escalaNormal = objeto.ancho / imagen.width;
+    imagen.setScale(imagen.escalaNormal);
+    this.brazo.sostener(imagen);
+    return imagen;
+  }
+
+  ofrecerVida() {
+    this.vidaOfrecida = true;
     const brazo = this.brazo;
+    const { poses, objeto, letrero } = brazo.datos;
 
     // 1. Anticipación: recoge un poco el brazo antes de moverse.
     brazo.irA('anticipacion', 160, 18);
-    // 2. Va al frasco.
-    this.despuesGalleta(170, () => brazo.irA('frasco', 95, 15));
-    // 3. Saca la galleta y la acerca al jugador.
-    this.despuesGalleta(820, () => {
-      this.galleta = this.add.image(0, 0, 'galleta').setDepth(3.15);
-      this.galleta.setScale(0.1);
-      this.tweens.add({ targets: this.galleta, scale: 34 / this.galleta.width, duration: 200, ease: 'Back.easeOut' });
-      brazo.sostener(this.galleta);
-      brazo.irA('ofrecer', 70, 11);
-    });
-    // 4. La sostiene meciéndola; ahora se puede tocar.
-    this.despuesGalleta(1500, () => {
+
+    let listo = 900; // cuándo se puede tocar
+    if (poses.tomar) {
+      // 2. Va por el objeto, lo saca y lo acerca al jugador.
+      this.despuesVida(170, () => brazo.irA('tomar', 95, 15));
+      this.despuesVida(820, () => {
+        this.objetoVida = this.crearObjetoVida();
+        this.objetoVida.setScale(0.1);
+        this.tweens.add({ targets: this.objetoVida, scale: this.objetoVida.escalaNormal, duration: 200, ease: 'Back.easeOut' });
+        brazo.irA('ofrecer', 70, 11);
+      });
+      listo = 1500;
+    } else {
+      // 2. Ya lo tiene en la mano: solo lo acerca.
+      this.despuesVida(170, () => brazo.irA('ofrecer', 70, 11));
+    }
+
+    // 3. Lo sostiene meciéndolo; ahora se puede tocar.
+    this.despuesVida(listo, () => {
       brazo.vaiven = 3;
-      this.galleta.setInteractive({ useHandCursor: true });
-      this.galleta.once('pointerdown', () => this.aceptarGalleta());
-      this.marcar(this.galleta.x, this.galleta.y - 34, '¿una galleta?');
+      this.objetoVida.setInteractive({ useHandCursor: true });
+      this.objetoVida.once('pointerdown', () => this.aceptarVida());
+      this.marcar(this.objetoVida.x, this.objetoVida.y - objeto.ancho / 2 - 18, letrero);
     });
-    // 5. Si nadie la toma, se la come.
-    this.despuesGalleta(5600, () => this.comerGalleta());
+    // 4. Si nadie lo toma, se lo come o lo guarda.
+    this.despuesVida(listo + 4100, () => this.nadieLoTomo());
   }
 
-  // El jugador tocó la galleta: vuela a los corazones y devuelve una vida.
-  aceptarGalleta() {
-    if (!this.galleta || !this.jugando) return;
-    this.cancelarRelojesGalleta();
-    const galleta = this.brazo.soltar();
-    this.galleta = null;
-    galleta.disableInteractive();
+  // El jugador lo tocó: vuela a los corazones y devuelve una vida.
+  aceptarVida() {
+    if (!this.objetoVida || !this.jugando) return;
+    this.cancelarRelojesVida();
+    const objeto = this.brazo.soltar();
+    this.objetoVida = null;
+    objeto.disableInteractive();
     this.brazo.vaiven = 0;
     this.brazo.irA('reposo', 60, 11);
 
-    // La vida se suma ya; el vuelo de la galleta es solo el adorno.
+    // La vida se suma ya; el vuelo es solo el adorno.
     this.vidas = Math.min(this.vidas + 1, this.ronda.fallos);
     this.actualizarMarcador();
 
     this.tweens.add({
-      targets: galleta,
+      targets: objeto,
       x: this.corazones.x - 40,
       y: this.corazones.y,
-      scale: galleta.scale * 0.6,
-      angle: 360,
+      scale: objeto.scale * 0.6,
+      angle: objeto.angle + 360,
       duration: 480,
       ease: 'Cubic.easeIn',
       onComplete: () => {
-        this.estrellas(galleta.x, galleta.y);
-        galleta.destroy();
+        this.estrellas(objeto.x, objeto.y);
+        objeto.destroy();
       },
     });
   }
 
-  // Nadie la quiso: se la lleva a la boca.
-  comerGalleta() {
-    if (!this.galleta) return;
-    this.galleta.disableInteractive();
+  nadieLoTomo() {
+    if (!this.objetoVida) return;
+    this.objetoVida.disableInteractive();
     this.brazo.vaiven = 0;
+
+    if (this.brazo.datos.siNoLoToman !== 'comer') {
+      if (this.brazo.datos.objeto.enMano) {
+        // Ya era suyo: baja el brazo y se queda con él en la mano.
+        this.brazo.irA('reposo', 60, 11);
+        return;
+      }
+      // Lo había sacado para ofrecerlo: lo devuelve a su sitio.
+      this.brazo.irA('tomar', 70, 12);
+      this.despuesVida(480, () => {
+        const objeto = this.brazo.soltar();
+        this.objetoVida = null;
+        this.tweens.add({ targets: objeto, scale: 0, duration: 200, onComplete: () => objeto.destroy() });
+        this.brazo.irA('reposo', 60, 11);
+      });
+      return;
+    }
+    // Se lo lleva a la boca.
     this.brazo.irA('boca', 80, 13);
-    this.despuesGalleta(520, () => {
-      const galleta = this.brazo.soltar();
-      this.galleta = null;
-      this.marcar(galleta.x, galleta.y - 26, '¡ñam!');
-      this.tweens.add({ targets: galleta, scale: 0, duration: 220, onComplete: () => galleta.destroy() });
+    this.despuesVida(520, () => {
+      const objeto = this.brazo.soltar();
+      this.objetoVida = null;
+      this.marcar(objeto.x, objeto.y - 26, '¡ñam!');
+      this.tweens.add({ targets: objeto, scale: 0, duration: 220, onComplete: () => objeto.destroy() });
       this.brazo.irA('reposo', 60, 11);
     });
   }
 
-  cancelarRelojesGalleta() {
-    this.relojesGalleta.forEach((reloj) => reloj.remove());
-    this.relojesGalleta = [];
+  cancelarRelojesVida() {
+    this.relojesVida.forEach((reloj) => reloj.remove());
+    this.relojesVida = [];
   }
 
   // Al terminar la pantalla, la oferta se retira.
-  retirarGalleta() {
-    this.cancelarRelojesGalleta();
-    if (this.galleta) {
+  retirarVida() {
+    this.cancelarRelojesVida();
+    if (!this.brazo) return;
+    this.brazo.vaiven = 0;
+    this.brazo.irA('reposo', 60, 11);
+    if (!this.objetoVida) return;
+    this.objetoVida.disableInteractive();
+    // Lo que ya llevaba en la mano se queda ahí; lo que sacó para ofrecer desaparece.
+    if (!this.brazo.datos.objeto.enMano) {
       this.brazo.soltar();
-      this.galleta.destroy();
-      this.galleta = null;
-    }
-    if (this.brazo) {
-      this.brazo.vaiven = 0;
-      this.brazo.irA('reposo', 60, 11);
+      this.objetoVida.destroy();
+      this.objetoVida = null;
     }
   }
 
@@ -343,7 +383,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
   // Detiene la ronda y quita todo lo que esté asomado o por salir.
   detener() {
     this.jugando = false;
-    this.retirarGalleta();
+    this.retirarVida();
     this.pendientes.forEach((reloj) => reloj.remove());
     this.pendientes = [];
     for (const activo of this.activos) {
@@ -525,7 +565,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
       ['recorte-hueco-sorpresa', 'Si lo tocas a tiempo, se sorprende\ny cuenta como atrapado.'],
       ['recorte-hueco-burla', 'Si se te escapa, se burla y pierdes\nun corazón.'],
       ['patito', 'Ojo: no todo lo que se asoma es un\ngato. Tocar otra cosa es un fallo.'],
-      ['galleta', 'Si te quedan pocas vidas, acepta\nla galleta para recuperar una.'],
+      ['galleta', 'Si te quedan pocas vidas, acepta\nlo que te ofrezcan y recupera una.'],
     ];
     pasos.forEach(([icono, texto], i) => {
       const y = 170 + i * 61;

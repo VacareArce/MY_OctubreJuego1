@@ -21,9 +21,11 @@ export default class Brazo {
     this.giroMano = null;
     this.sostenido = null;
 
-    // Ángulo del brazo en reposo: la mano está dibujada para ese ángulo.
+    // Ángulo del antebrazo en reposo: la mano está dibujada para ese ángulo.
+    // (El brazo puede estar doblado en el dibujo, así que se calcula con el codo.)
     const { hombro, poses } = datos;
-    this.anguloReposo = Math.atan2(poses.reposo.y - hombro.y, poses.reposo.x - hombro.x);
+    const enReposo = resolverBrazo(hombro, poses.reposo, datos.largoBrazo, datos.largoAntebrazo, datos.lado);
+    this.anguloReposo = Math.atan2(enReposo.mano.y - enReposo.codo.y, enReposo.mano.x - enReposo.codo.x);
 
     // La «piel»: el dibujo del brazo estirado sobre una tira de puntos (Rope).
     // Solo existe con WebGL; sin él, el brazo se dibuja como una pieza rígida.
@@ -35,15 +37,21 @@ export default class Brazo {
       this.piel = escena.add.image(hombro.x, hombro.y, datos.brazo).setOrigin(0, 0.5).setScale(ESCALA).setDepth(3);
     }
 
-    const textura = escena.textures.get(datos.mano).getSourceImage();
-    this.mano = escena.add
-      .image(0, 0, datos.mano)
-      .setOrigin(datos.muneca.x / textura.width, datos.muneca.y / textura.height)
-      .setScale(ESCALA)
-      .setDepth(3.1);
+    // La mano puede ser una pieza aparte (día 1) o venir dibujada en la punta del brazo.
+    this.punta = { x: 0, y: 0 };
+    if (datos.mano) {
+      const textura = escena.textures.get(datos.mano).getSourceImage();
+      this.mano = escena.add
+        .image(0, 0, datos.mano)
+        .setOrigin(datos.muneca.x / textura.width, datos.muneca.y / textura.height)
+        .setScale(ESCALA)
+        .setDepth(3.1);
+    }
 
-    // La manga va encima y tapa la unión del hombro.
-    this.manga = escena.add.image(datos.manga.x, datos.manga.y, datos.imagenManga).setOrigin(0).setScale(ESCALA).setDepth(3.2);
+    // La tapa (una manga, por ejemplo) va encima y oculta la unión del hombro.
+    if (datos.tapa) {
+      this.tapa = escena.add.image(datos.tapa.x, datos.tapa.y, datos.tapa.imagen).setOrigin(0).setScale(ESCALA).setDepth(3.2);
+    }
 
     if (VER_HUESOS) this.guia = escena.add.graphics().setDepth(31);
     this.actualizar(0);
@@ -98,12 +106,15 @@ export default class Brazo {
     if (this.giroMano === null) this.giroMano = giro;
     const falta = Phaser.Math.Angle.Wrap(giro - this.giroMano);
     this.giroMano += falta * Math.min(1, (delta / 1000) * 14);
-    this.mano.setPosition(mano.x, mano.y).setRotation(this.giroMano);
+    this.punta = mano;
+    this.mano?.setPosition(mano.x, mano.y).setRotation(this.giroMano);
 
     // 5. Lo que lleve en la mano viaja con ella.
     if (this.sostenido) {
       const palma = this.palma();
       this.sostenido.setPosition(palma.x, palma.y);
+      // Si el objeto gira con la mano (el rehilete), sigue su inclinación.
+      if (this.datos.objeto.giraConLaMano) this.sostenido.setRotation(this.giroMano);
     }
 
     if (this.guia) {
@@ -116,8 +127,13 @@ export default class Brazo {
 
   // Punto de la palma, donde se sostiene la galleta.
   palma() {
+    // agarre = cuánto hacia adelante (a lo largo de la mano) y hacia un lado va el objeto.
+    const { adelante, alLado = 0 } = this.datos.objeto.agarre;
     const angulo = this.anguloReposo + this.giroMano;
-    return { x: this.mano.x + Math.cos(angulo) * 20, y: this.mano.y + Math.sin(angulo) * 20 };
+    return {
+      x: this.punta.x + Math.cos(angulo) * adelante - Math.sin(angulo) * alLado,
+      y: this.punta.y + Math.sin(angulo) * adelante + Math.cos(angulo) * alLado,
+    };
   }
 
   // ¿Ya llegó (casi) a su destino y está quieta?
