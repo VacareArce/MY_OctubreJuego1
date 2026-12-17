@@ -98,17 +98,17 @@ export function mostrarInstructivo(carteles, opciones) {
 
 // Cartel de pausa: el juego se detiene hasta elegir.
 //   reglas = función que muestra las reglas (opcional).
-//   dibujo = clave de la ilustración original de esta pantalla (opcional):
-//            agrega «Ver el dibujo», para mirarla con calma y sin nada encima.
+// «Ver la pantalla» quita el cartel y deja el juego detenido tal como está,
+// para mirarlo con calma.
 export function mostrarPausa(carteles, opciones = {}) {
   if (carteles.abierto) return;
-  const { reglas, dibujo } = opciones;
+  const { reglas } = opciones;
   const escena = carteles.escena;
   const cx = ANCHO / 2;
   carteles.abrir();
 
   const botones = [['Seguir', () => carteles.cerrar()]];
-  if (dibujo) botones.push(['Ver el dibujo', () => mostrarDibujo(carteles, dibujo, opciones)]);
+  botones.push(['Ver la pantalla', () => mostrarPantalla(carteles, opciones)]);
   if (reglas) botones.push(['Reglas', reglas]);
   botones.push(['Salir al menú', () => escena.scene.start('Menu')]);
 
@@ -122,18 +122,19 @@ export function mostrarPausa(carteles, opciones = {}) {
   carteles.poner(piezas);
 }
 
-// La ilustración original a pantalla completa, con el juego detenido. Al tocarla
-// se vuelve al cartel de pausa.
-function mostrarDibujo(carteles, dibujo, opciones) {
+// Quita el cartel y el velo oscuro, con el juego todavía detenido. Al tocar
+// en cualquier parte se vuelve al cartel de pausa.
+function mostrarPantalla(carteles, opciones) {
   const escena = carteles.escena;
   carteles.abrir();
-  const imagen = escena.add.image(ANCHO / 2, ALTO / 2, dibujo).setDisplaySize(ANCHO, ALTO).setInteractive({ useHandCursor: true });
-  const aviso = escena.add.text(ANCHO / 2, ALTO - 16, 'toca para volver', estiloTexto(16, '#5a3418')).setOrigin(0.5).setStroke('#fff8e7', 5);
-  // El aviso se desvanece para dejar el dibujo limpio.
-  escena.tweens.add({ targets: aviso, alpha: 0, delay: 1800, duration: 700 });
-  imagen.on('pointerdown', () => {
+  // El velo sigue ahí para recibir el toque, pero casi invisible.
+  const velo = carteles.piezas[0];
+  velo.setFillStyle(0x3a2a1a, 0.001);
+  velo.input.cursor = 'pointer';
+  const aviso = escena.add.text(ANCHO / 2, ALTO - 16, 'en pausa · toca para volver', estiloTexto(16, '#5a3418')).setOrigin(0.5).setStroke('#fff8e7', 5);
+  velo.on('pointerdown', () => {
     carteles.cerrar();
     mostrarPausa(carteles, opciones);
   });
-  carteles.poner([imagen, aviso]);
+  carteles.poner([aviso]);
 }

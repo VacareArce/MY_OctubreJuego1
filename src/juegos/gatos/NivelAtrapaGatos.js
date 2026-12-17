@@ -56,7 +56,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
     crearBotonMenu(this, 52, 24);
     crearBotonVersiones(this);
-    crearBotonPausa(this, 114, 24, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true), dibujo: this.ronda.escenario }));
+    crearBotonPausa(this, 114, 24, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true) }));
     this.rotulo = crearRotulo(this, ANCHO / 2, 24, '');
     this.corazones = new Corazones(this, ANCHO - 10, 24, this.ronda.fallos);
 
