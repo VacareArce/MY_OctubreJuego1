@@ -48,6 +48,23 @@ export default class OpcionDeVida {
     return imagen;
   }
 
+  // Manda el brazo a una pose y, si el cuerpo la acompaña con una postura
+  // («acompana» en cuerpos.js), el cuerpo va con él. Devuelve lo que tarda el brazo.
+  moverA(pose, opciones = {}) {
+    const { cuerpo } = this.escena;
+    const postura = cuerpo?.datos.acompana?.[pose];
+    if (!postura) return this.brazo.irA(pose, opciones);
+    cuerpo.irA(postura);
+    return this.brazo.irA(pose, { ...opciones, hombro: cuerpo.hombroEn(postura) });
+  }
+
+  // Agranda o achica lo que lleva en la mano (1 = su tamaño normal), en ese tiempo.
+  cambiarTamano(veces, milisegundos) {
+    if (!this.objeto) return;
+    this.escena.tweens.killTweensOf(this.objeto); // (por si aún estaba apareciendo: dos animaciones se pelearían)
+    this.escena.tweens.add({ targets: this.objeto, scale: this.objeto.escalaNormal * veces, duration: milisegundos, ease: 'Sine.easeInOut' });
+  }
+
   // Pausa (en milisegundos) que se hace al llegar a una pose, antes de seguir.
   pausa(pose) {
     return this.brazo.datos.poses[pose].pausa ?? 0;
@@ -119,7 +136,7 @@ export default class OpcionDeVida {
 
   // Baja el brazo y, cuando llega, da la oferta por terminada.
   bajarElBrazo() {
-    this.despues(this.brazo.irA('reposo'), () => this.terminar());
+    this.despues(this.moverA('reposo'), () => this.terminar());
   }
 
   ofrecer() {
@@ -139,24 +156,36 @@ export default class OpcionDeVida {
     let cuando = 0;
 
     // 1. Anticipación: recoge un poco el brazo antes de moverse.
-    cuando += brazo.irA('anticipacion') * 0.8 + this.pausa('anticipacion');
+    cuando += this.moverA('anticipacion') * 0.8 + this.pausa('anticipacion');
+
+    // Lo acerca al jugador. Si el cuerpo sabe tomar impulso, antes se recoge un
+    // instante hacia el otro lado (la anticipación de todo el cuerpo).
+    const acercar = () => {
+      const ir = () => {
+        const tarda = this.moverA('ofrecer');
+        // Si viene hacia quien mira («crece» en esqueletos.js), se ve un poco más grande.
+        if (objeto.crece) this.cambiarTamano(objeto.crece, tarda);
+        this.despues(tarda + this.pausa('ofrecer'), () => this.esperarRespuesta(objeto, letrero));
+      };
+      const { cuerpo } = this.escena;
+      if (cuerpo?.tiene('impulso')) this.despues(cuerpo.irA('impulso'), ir);
+      else ir();
+    };
 
     if (poses.tomar) {
       // 2. Va por el objeto, lo saca y lo acerca al jugador.
       this.despues(cuando, () => {
-        const tarda = brazo.irA('tomar') + this.pausa('tomar');
+        const tarda = this.moverA('tomar') + this.pausa('tomar');
         this.despues(tarda, () => {
           this.objeto = this.crearObjeto();
           this.objeto.setScale(0.1);
           this.escena.tweens.add({ targets: this.objeto, scale: this.objeto.escalaNormal, duration: 200, ease: 'Back.easeOut' });
-          this.despues(brazo.irA('ofrecer') + this.pausa('ofrecer'), () => this.esperarRespuesta(objeto, letrero));
+          acercar();
         });
       });
     } else {
       // 2. Ya lo tiene en la mano: solo lo acerca.
-      this.despues(cuando, () => {
-        this.despues(brazo.irA('ofrecer') + this.pausa('ofrecer'), () => this.esperarRespuesta(objeto, letrero));
-      });
+      this.despues(cuando, acercar);
     }
   }
 
@@ -221,7 +250,9 @@ export default class OpcionDeVida {
       }
       // Lo había sacado para ofrecerlo: lo devuelve a su sitio, con la misma calma
       // con que lo sacó (si la pose «ofrecer» fija cuánto dura).
-      this.despues(this.brazo.irA('tomar', { dura: this.brazo.datos.poses.ofrecer.dura }), () => {
+      const vuelve = this.moverA('tomar', { dura: this.brazo.datos.poses.ofrecer.dura });
+      if (this.brazo.datos.objeto.crece) this.cambiarTamano(1, vuelve * 0.8);
+      this.despues(vuelve, () => {
         const objeto = this.brazo.soltar();
         this.objeto = null;
         this.escena.tweens.add({ targets: objeto, scale: 0, duration: 200, onComplete: () => objeto.destroy() });

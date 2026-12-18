@@ -73,8 +73,10 @@ export function resolverBrazo(hombro, mano, largoBrazo, largoAntebrazo, lado = 1
 // el brazo se curve en vez de quebrarse.
 // recorteMaximo = cuánto puede alejarse la curva de la esquina del codo, en píxeles.
 // Sin ese tope, al cerrarse mucho el codo la curva corta camino y el brazo se encoge.
+// reparto = en qué fracción del camino (0 a 1) va cada punto. Sin él, van a distancias
+// iguales. Sirve para que un tramo del dibujo se apriete (escorzo) y otro no (la mano).
 
-export function curvaDelBrazo(hombro, codo, mano, cantidad = 16, redondeo = 0.6, recorteMaximo = Infinity) {
+export function curvaDelBrazo(hombro, codo, mano, cantidad = 16, redondeo = 0.6, recorteMaximo = Infinity, reparto = null) {
   const recorte = recorteDelCodo(hombro, codo, mano, redondeo);
   if (recorte > recorteMaximo) redondeo *= recorteMaximo / recorte;
 
@@ -103,7 +105,7 @@ export function curvaDelBrazo(hombro, codo, mano, cantidad = 16, redondeo = 0.6,
   const puntos = [];
   let tramo = 1;
   for (let i = 0; i < cantidad; i++) {
-    const meta = (total * i) / (cantidad - 1);
+    const meta = total * (reparto ? reparto[i] : i / (cantidad - 1));
     while (tramo < fino.length - 1 && largos[tramo] < meta) tramo++;
     const ancho = largos[tramo] - largos[tramo - 1] || 1;
     puntos.push(mezclar(fino[tramo - 1], fino[tramo], (meta - largos[tramo - 1]) / ancho));

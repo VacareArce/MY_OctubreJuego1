@@ -34,12 +34,15 @@ export function instalarPruebas(juego) {
     // Abre un nivel (1 a 5) de «¿Dónde están los gatos?» y espera a que empiece.
     // Deja puesto «sin perder», para que la partida no se acabe mientras se mira.
     async nivel(numero) {
+      // Si el juego aún está cargando las imágenes (escena «Arranque»), se espera a que termine.
+      for (let intento = 0; intento < 80 && (!escena() || escena().scene.key === 'Arranque'); intento++) await esperar(100);
       this.seguir();
       juego.registry.set(LLAVE_RONDA, numero - 1);
       gatos().jugando = false; // para notar cuándo empieza de verdad, aunque ya estuviera en ese nivel
       escena().scene.start(NIVEL_DE_GATOS);
       for (let intento = 0; intento < 80 && !(gatos().jugando && gatos().numeroRonda === numero - 1); intento++) {
         await esperar(100);
+        if (gatos().numeroRonda === numero - 1) gatos().saltarAnuncio?.(); // pulsa «Empezar» por nosotros
       }
       this.sinPerder();
       return this.estado();

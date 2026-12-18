@@ -35,11 +35,16 @@ export function instalarLaboratorio(escena) {
 
   // Deja la pantalla sin gatos y con la oferta lista para dispararse.
   function reiniciar() {
+    escena.saltarAnuncio?.(); // si aún está el cartel de «Empezar», se da por pulsado
     escena.ronda = { ...escena.ronda, asomado: 1e9, pausa: [1e9, 1e9] };
     escena.pendientes.forEach((reloj) => reloj.remove());
     escena.pendientes = [];
     escena.activos.forEach((activo) => {
       activo.reloj?.remove();
+      // Se da por atendido y se paran sus animaciones: si no, el gato seguiría
+      // «asomándose» después de borrado y daría error.
+      activo.atendido = true;
+      escena.tweens.killTweensOf(activo.sprite);
       activo.sprite.destroy();
     });
     escena.activos = [];
@@ -101,6 +106,9 @@ export function instalarLaboratorio(escena) {
   function zonaDeInteres() {
     const { hombro, poses } = escena.brazo.datos;
     const puntos = [hombro, ...Object.values(poses)];
+    // Si la cabeza se mueve, también entra en la foto.
+    const cabeza = escena.cuerpo?.datos.cabeza;
+    if (cabeza) puntos.push({ x: cabeza.x + 40, y: cabeza.y + 40 });
     const xs = puntos.map((p) => p.x);
     const ys = puntos.map((p) => p.y);
     const margen = 62;
@@ -162,6 +170,8 @@ export function instalarLaboratorio(escena) {
         anguloCodo: brazo.articulaciones.hombro.resorte.valor + brazo.articulaciones.codo.resorte.valor,
         giroMano: brazo.giroMano,
         giroManga: brazo.giroManga,
+        // Los números de la postura del cuerpo en ese cuadro (si tiene cuerpo articulado).
+        cuerpo: escena.cuerpo ? Object.fromEntries(Object.entries(escena.cuerpo.partes).map(([clave, parte]) => [clave, parte.valor])) : null,
       });
       if (n % cadaCuantos === 0) fotos.push({ cuadro: n, imagen: copiarZona(zona) });
 
@@ -462,8 +472,17 @@ export function instalarLaboratorio(escena) {
     const fotos = [];
 
     for (const nombre of lista) {
+      // Si el cuerpo acompaña esa pose con una postura, se coloca primero (sin animación).
+      const { cuerpo } = escena;
+      const postura = cuerpo?.datos.acompana?.[nombre];
+      if (cuerpo) {
+        for (const [clave, parte] of Object.entries(cuerpo.partes)) {
+          const valor = (postura && cuerpo.datos.posturas[postura][clave]) || 0;
+          Object.assign(parte, { desde: valor, hasta: valor, valor, avance: 1, espera: 0 });
+        }
+      }
       // Se coloca cada articulación directamente en su ángulo, sin animación.
-      const meta = brazo.angulosDe(nombre);
+      const meta = brazo.angulosDe(nombre, postura ? cuerpo.hombroEn(postura) : undefined);
       const valores = { hombro: meta.hombro, codo: meta.codo, muneca: ((poses[nombre].giroMano ?? 0) * Math.PI) / 180 };
       for (const [clave, valor] of Object.entries(valores)) {
         const articulacion = brazo.articulaciones[clave];
@@ -471,7 +490,11 @@ export function instalarLaboratorio(escena) {
         Object.assign(articulacion.resorte, { valor, velocidad: 0 });
       }
       Object.assign(brazo.resorteMano, { valor: meta.hombro + meta.codo, velocidad: 0 });
-      brazo.destino = { x: poses[nombre].x, y: poses[nombre].y };
+      // Y el escorzo de esa pose (cuánto se ve de cada hueso).
+      for (const [hueso, parte] of Object.entries(brazo.escorzo)) {
+        const valor = poses[nombre].escorzo?.[hueso] ?? 1;
+        Object.assign(parte, { desde: valor, hasta: valor, valor });
+      }
 
       // Con el objeto en la mano en las poses en que lo lleva.
       const loLleva = objeto.enMano || !['reposo', 'anticipacion'].includes(nombre);
@@ -500,7 +523,7 @@ export function instalarLaboratorio(escena) {
         ctx.fill();
       }
       const codo = 180 - Math.abs((meta.codo * 180) / Math.PI);
-      fotos.push({ imagen, texto: `${nombre} · codo ${codo.toFixed(0)}°` });
+      fotos.push({ imagen, texto: `${nombre} · codo ${codo.toFixed(0)}°${postura ? ` · cuerpo: ${postura}` : ''}` });
     }
 
     // Todo vuelve a su sitio: brazo en reposo (se le da tiempo a llegar) y sin objeto prestado.

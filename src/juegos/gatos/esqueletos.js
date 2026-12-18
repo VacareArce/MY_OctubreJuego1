@@ -4,6 +4,7 @@
 //
 // hombro     = articulación de la que cuelga el brazo (queda bajo la manga).
 // largoBrazo = hombro a codo; largoAntebrazo = codo a muñeca.
+// largoMano  = cuánto del final del antebrazo es la mano dibujada (no se acorta con el escorzo). Opcional.
 // lado       = 1 o -1: hacia qué lado se dobla el codo.
 // mano       = imagen de la mano, si es una pieza aparte (si no, viene en la punta del brazo).
 // muneca     = punto de la imagen de la mano que va pegado al brazo (en píxeles de esa imagen).
@@ -15,7 +16,8 @@
 //                imagen, ancho con que se ve,
 //                agarre: dónde va respecto a la muñeca (adelante = a lo largo de la mano),
 //                enMano: true si ya lo lleva en la mano desde el principio,
-//                giraConLaMano: true si se inclina con la mano.
+//                giraConLaMano: true si se inclina con la mano,
+//                crece: cuánto se agranda al ofrecerlo, si viene hacia quien mira (1.2 = un quinto más).
 // siNoLoToman = 'comer' (se lo lleva a la boca), 'guardar' (baja el brazo y lo conserva) o
 //               'volar' (se le escapa con el viento y se agacha a recoger otro; ver cuerpos.js).
 // alEmpezar  = gesto que hace al empezar el nivel: 'comer' o 'soplar'. Opcional.
@@ -23,7 +25,9 @@
 // poses      = a dónde va la muñeca en cada pose. El brazo se acomoda solo.
 //                Cada pose puede traer «giroMano» (grados que gira la mano por su cuenta)
 //                «dura» (milisegundos que tarda en llegar; si falta, sale de cuánto gira)
-//                y «pausa» (milisegundos que espera al llegar, antes de seguir).
+//                «pausa» (milisegundos que espera al llegar, antes de seguir)
+//                y «escorzo»: qué parte de su largo se ve de cada hueso (brazo, antebrazo)
+//                cuando apunta hacia quien mira (0.4 = menos de la mitad; 0 = solo la mano).
 //                reposo, anticipacion, ofrecer; tomar (si hay que ir por el objeto);
 //                boca (si se lo come).
 
@@ -78,22 +82,23 @@ export const ESQUELETOS = {
     hombro: { x: 280, y: 286 },
     largoBrazo: 61.4,
     largoAntebrazo: 93.6,
+    largoMano: 22,
     lado: -1,
     // El borde de la manga es una pieza suelta que se levanta con el brazo, girando desde la axila.
     tapa: { imagen: 'dia-06-tapa', x: 259, y: 257.5, pivote: { x: 265, y: 300 }, sigue: 0.35 },
-    objeto: { imagen: 'ciruela-suelta', ancho: 30, agarre: { adelante: -6 } },
+    objeto: { imagen: 'ciruela-suelta', ancho: 30, agarre: { adelante: -13, alLado: 12 }, crece: 1.2 }, // sobre la palma, dejando ver los dedos
     siNoLoToman: 'guardar', // la devuelve a la canasta (llevarla a la boca obligaba a cruzar el codo sobre el pecho)
     letrero: '¿una ciruela?',
-    // Ofrece hacia afuera: el hombro se abre y el brazo se desdobla hacia el lado, casi
-    // estirado, con la mano un poco más abajo que el hombro. Así el codo siempre se
-    // dobla hacia el mismo lado que en el dibujo y hombro y codo se mueven a la vez.
-    // (Ofrecer frente al pecho obligaba a plegar el codo casi del todo: el antebrazo es
-    // largo. Subir la mano más que el codo obligaba a doblarlo al revés.)
+    // Ofrece hacia el frente, a la altura del codo: el codo se queda donde está, junto al
+    // cuerpo, y el antebrazo apunta hacia quien mira, así que casi solo se ve la mano
+    // («escorzo»), con la ciruela sobre la palma. La mano nunca pasa al otro lado del codo.
+    // (Frente al pecho obligaba a plegar el codo del todo; hacia afuera parecía que echaba
+    // el brazo hacia atrás; y cruzar la mano de un lado al otro del codo no es natural.)
     poses: {
       reposo: { x: 212, y: 403 },
       anticipacion: { x: 216, y: 409 },
       tomar: { x: 200, y: 346 }, // la canasta
-      ofrecer: { x: 420, y: 343, dura: 680 }, // sobre el arbolito, justo encima del escondite del tronco
+      ofrecer: { x: 262, y: 356, escorzo: { antebrazo: 0.08 }, dura: 560 },
     },
   },
 

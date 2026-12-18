@@ -1,6 +1,8 @@
 // El cuerpo articulado de la protagonista: una marioneta hecha con recortes
-// de su ilustración (tronco, cadera, piernas y el brazo que cuelga).
-// De pie queda exactamente como en el dibujo; puede agacharse y levantarse.
+// de su ilustración. Cada parte es opcional: la del molino tiene tronco, cadera,
+// piernas y el brazo que cuelga (se agacha); la de las ciruelas, tronco y cabeza
+// (se inclina un poco y ladea la cabeza).
+// De pie queda exactamente como en el dibujo.
 // Los datos (piezas, articulaciones y posturas) están en cuerpos.js.
 import Phaser from 'phaser';
 import { resolverBrazo, curvaDelBrazo, girar, minimoTiron } from './esqueleto.js';
@@ -10,12 +12,14 @@ const PUNTOS = 16; // puntos de la tira de cada pierna
 
 // Qué parte del movimiento espera el tronco antes de inclinarse: la cadera
 // arranca primero y el tronco la sigue, como hace una persona.
+// (Una postura puede traer sus propias esperas en «espera».)
 const RETRASO_TRONCO = 0.16;
+const NUMEROS = ['baja', 'avanza', 'inclina', 'ladea']; // los números de una postura
 
 export default class Cuerpo {
-  // Solo funciona con WebGL (las piernas son tiras flexibles).
-  static sePuede(escena) {
-    return escena.renderer.type === Phaser.WEBGL;
+  // Las piernas son tiras flexibles y solo existen con WebGL; sin piernas, siempre se puede.
+  static sePuede(escena, datos) {
+    return !datos.piernas?.length || escena.renderer.type === Phaser.WEBGL;
   }
 
   // brazo = el Brazo de la protagonista: su hombro seguirá al tronco.
@@ -25,26 +29,33 @@ export default class Cuerpo {
     this.brazo = brazo;
 
     // Cada número de la postura avanza por su cuenta hacia su meta.
-    this.partes = {
-      baja: this.crearParte(),
-      avanza: this.crearParte(),
-      inclina: this.crearParte(),
-    };
+    this.partes = Object.fromEntries(NUMEROS.map((numero) => [numero, this.crearParte()]));
 
-    // Las piezas, de atrás hacia adelante.
-    this.piernas = datos.piernas.map((pierna, i) => {
+    // Las piezas, de atrás hacia adelante. Solo se crean las que este cuerpo tenga.
+    this.piernas = (datos.piernas ?? []).map((pierna, i) => {
       const puntos = Array.from({ length: PUNTOS }, () => new Phaser.Math.Vector2());
       return escena.add.rope(0, 0, pierna.imagen, null, puntos, true).setScale(ESCALA).setDepth(2.6 + i * 0.02);
     });
-    this.cadera = this.crearPieza(datos.cadera, datos.cintura, 2.7);
-    this.brazoIzq = this.crearPieza(datos.brazoIzq, datos.brazoIzq.hombro, 2.75);
+    if (datos.cadera) this.cadera = this.crearPieza(datos.cadera, datos.cintura, 2.7);
+    if (datos.brazoIzq) this.brazoIzq = this.crearPieza(datos.brazoIzq, datos.brazoIzq.hombro, 2.75);
     this.tronco = this.crearPieza(datos.tronco, datos.cintura, 2.8);
+    // La cabeza va por delante del tronco (el pelo cae sobre los hombros) y el
+    // cuello de la blusa, por delante del pelo.
+    if (datos.cabeza) this.cabeza = this.crearPieza(datos.cabeza, datos.cabeza.cuello, 2.84);
+    if (datos.cuelloBlusa) this.cuelloBlusa = this.crearPieza(datos.cuelloBlusa, datos.cintura, 2.86);
+    // Lo que no se mueve pero va por delante del tronco (la canasta).
+    if (datos.delante) {
+      const { imagen, x, y } = datos.delante;
+      this.delante = escena.add.image(x, y, imagen).setOrigin(0).setScale(ESCALA).setDepth(2.9);
+    }
 
     // El rehilete clavado en el suelo, que puede recoger.
     const { suelo } = datos;
-    this.suelo = escena.add.image(suelo.x, suelo.y, suelo.imagen).setOrigin(0).setScale(ESCALA).setDepth(2.5);
-    // (Se ancla por la base del palo, para que «brote» desde el suelo.)
-    this.suelo.setOrigin(0.56, 0.97).setPosition(suelo.x + this.suelo.displayWidth * 0.56, suelo.y + this.suelo.displayHeight * 0.97);
+    if (suelo) {
+      this.suelo = escena.add.image(suelo.x, suelo.y, suelo.imagen).setOrigin(0).setScale(ESCALA).setDepth(2.5);
+      // (Se ancla por la base del palo, para que «brote» desde el suelo.)
+      this.suelo.setOrigin(0.56, 0.97).setPosition(suelo.x + this.suelo.displayWidth * 0.56, suelo.y + this.suelo.displayHeight * 0.97);
+    }
 
     this.actualizar(0);
   }
@@ -60,14 +71,19 @@ export default class Cuerpo {
     return pieza.setPosition(pivote.x, pivote.y);
   }
 
+  // ¿Este cuerpo sabe ponerse en esa postura?
+  tiene(nombre) {
+    return Boolean(this.datos.posturas[nombre]);
+  }
+
   // Manda el cuerpo a una postura. Devuelve los milisegundos que tarda.
   irA(nombre, { dura } = {}) {
     const postura = this.datos.posturas[nombre];
     const duracion = dura ?? postura.dura;
     for (const [clave, parte] of Object.entries(this.partes)) {
-      const retraso = clave === 'inclina' ? RETRASO_TRONCO : 0;
+      const retraso = postura.espera?.[clave] ?? (clave === 'inclina' ? RETRASO_TRONCO : 0);
       parte.desde = parte.valor;
-      parte.hasta = postura[clave];
+      parte.hasta = postura[clave] ?? 0;
       parte.espera = duracion * retraso;
       parte.duracion = duracion * (1 - retraso);
       parte.avance = 0;
@@ -76,7 +92,7 @@ export default class Cuerpo {
   }
 
   // Dónde quedan la cintura y el giro del tronco con unos números de postura.
-  colocar({ baja, avanza, inclina }) {
+  colocar({ baja = 0, avanza = 0, inclina = 0 }) {
     const { cintura } = this.datos;
     return {
       corrido: { x: avanza, y: baja },
@@ -113,16 +129,23 @@ export default class Cuerpo {
       else if (parte.avance < 1) parte.avance = Math.min(1, parte.avance + delta / parte.duracion);
       parte.valor = parte.desde + (parte.hasta - parte.desde) * minimoTiron(parte.avance);
     }
-    const { baja, avanza, inclina } = this.partes;
+    const { baja, avanza, inclina, ladea } = this.partes;
     const { corrido, giro, cintura } = this.colocar({ baja: baja.valor, avanza: avanza.valor, inclina: inclina.valor });
     const base = this.datos.cintura;
 
     // Tronco y cadera: la cadera gira solo un poco, para no despegarse de las piernas.
     this.tronco.setPosition(cintura.x, cintura.y).setRotation(giro);
-    this.cadera.setPosition(cintura.x, cintura.y).setRotation(giro * 0.25);
+    this.cadera?.setPosition(cintura.x, cintura.y).setRotation(giro * 0.25);
+    this.cuelloBlusa?.setPosition(cintura.x, cintura.y).setRotation(giro);
+
+    // La cabeza: su cuello va pegado al tronco, y además gira por su cuenta.
+    if (this.cabeza) {
+      const cuello = girar(this.datos.cabeza.cuello, base, giro);
+      this.cabeza.setPosition(cuello.x + corrido.x, cuello.y + corrido.y).setRotation(giro + Phaser.Math.DegToRad(ladea.valor));
+    }
 
     // Piernas: la cadera baja, el pie no se mueve y la rodilla sale sola.
-    this.datos.piernas.forEach((pierna, i) => {
+    (this.datos.piernas ?? []).forEach((pierna, i) => {
       const arriba = girar(pierna.cadera, base, giro * 0.25);
       arriba.x += corrido.x;
       arriba.y += corrido.y;
@@ -133,8 +156,10 @@ export default class Cuerpo {
     });
 
     // El brazo que cuelga: va con su hombro, pero sigue colgando casi vertical.
-    const hombroIzq = girar(this.datos.brazoIzq.hombro, base, giro);
-    this.brazoIzq.setPosition(hombroIzq.x + corrido.x, hombroIzq.y + corrido.y).setRotation(giro * 0.15);
+    if (this.brazoIzq) {
+      const hombroIzq = girar(this.datos.brazoIzq.hombro, base, giro);
+      this.brazoIzq.setPosition(hombroIzq.x + corrido.x, hombroIzq.y + corrido.y).setRotation(giro * 0.15);
+    }
 
     // El brazo que ofrece: su hombro va pegado al tronco.
     const hombro = girar(this.brazo.datos.hombro, base, giro);

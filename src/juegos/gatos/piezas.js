@@ -40,6 +40,7 @@ export const PIEZAS = [
   'dia-01-brazo', 'dia-01-mano', 'dia-01-manga', 'galleta',
   'dia-07-brazo', 'dia-07-tapa', 'burbuja',
   'dia-06-brazo', 'dia-06-tapa', 'ciruela-suelta',
+  'dia-06-tronco', 'dia-06-cabeza', 'dia-06-cuello', 'dia-06-canasta',
   'dia-11-brazo', 'dia-11-tapa', 'salvavidas-mini',
   'dia-13-brazo', 'dia-13-tapa', 'rehilete', 'rehilete-palo', 'rehilete-aspas',
   'dia-13-tronco', 'dia-13-brazo-izq', 'dia-13-cadera', 'dia-13-pierna-izq', 'dia-13-pierna-der', 'rehilete-suelo',

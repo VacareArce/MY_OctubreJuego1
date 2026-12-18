@@ -86,6 +86,8 @@ Cuando un brazo se mueve raro, antes de tocar nada conviene mirar tres cosas:
 2. **Las poses quietas:** en el laboratorio, `laboratorio.mostrar('poses')` dibuja cada pose con sus huesos encima. Con una lista muestra solo esas, más grandes: `laboratorio.mostrar('poses', ['ofrecer'])`.
 3. **El camino:** `laboratorio.grabar()` y luego `laboratorio.mostrar('trazo')`. Si solo se ve la línea roja de la mano, el codo y el hombro no se están moviendo. Para ver un tramo en grande: `laboratorio.mostrar('tira', 4, { desde: 0.5, hasta: 1.9 })`.
 
+**Ofrecer hacia el frente (escorzo).** Un brazo que apunta hacia quien mira se ve corto. En `esqueletos.js` una pose puede traer `escorzo: { antebrazo: 0.08 }` (qué parte del largo se ve de cada hueso; cerca de 0, casi solo la mano). `largoMano` dice cuánto del final es la mano, que no se acorta. Así ofrece la ciruela la protagonista del nivel 3: el codo no se mueve y la mano queda delante de él, sin cruzar al otro lado.
+
 Lo aprendido con las ciruelas: si el antebrazo es más largo que el brazo, llevar la mano cerca del hombro obliga a plegar el codo del todo; es mejor una pose en que el hombro también se abra. Y si el brazo se aparta mucho de la manga, la manga tiene que girar con él (`pivote` y `sigue` en `esqueletos.js`).
 
 ## Probar rápido desde la consola (ayudante de pruebas)
@@ -170,3 +172,15 @@ Normalmente solo el brazo es una pieza suelta; el cuerpo está pintado en el fon
 4. **Comprobar de pie.** Con la postura `de-pie` debe verse igual que el dibujo original.
 
 Para que recoja algo del suelo, la pose `recoger` del brazo (en `esqueletos.js`) dice a dónde lleva la mano, y `siNoLoToman: 'volar'` activa la secuencia (está en `OpcionDeVida.js`).
+
+## Que el cuerpo acompañe un gesto (inclinarse, ladear la cabeza)
+
+Un brazo que se mueve pegado a un cuerpo inmóvil se ve como un títere. En las ciruelas (nivel 3) el cuerpo acompaña: se inclina un poco hacia lo que ofrece y ladea la cabeza. La idea es mover **poco** (3° a 5°) y **desfasado**: primero la cabeza, luego el tronco, y el brazo encima.
+
+1. **Piezas.** En `herramientas/imagenes/preparar_cuerpos.py`, una ficha en `MEDIOS_CUERPOS`: la caja de la cabeza, el contorno de la blusa, los hombros que tapa el pelo, el otro brazo y lo que va por delante sin moverse (la canasta). El script recorta las piezas y deja cielo detrás.
+2. **Datos.** En `src/juegos/gatos/cuerpos.js`: la cintura (donde gira el tronco), el cuello (donde gira la cabeza) y dónde va cada pieza. Esos números los imprime el script; si cambian y no se copian, el visor lo delata.
+3. **Reposo.** `python herramientas/imagenes/ver_recortes.py dia-06` coloca también las piezas del cuerpo: debe decir «bien».
+4. **Posturas.** En `cuerpos.js`, cada postura dice cuánto `inclina` el tronco y cuánto `ladea` la cabeza, y en `espera` quién arranca después. `acompana` dice qué postura toma el cuerpo con cada pose del brazo; si hay una postura `impulso`, se hace justo antes de ofrecer (la anticipación).
+5. **Mirar.** En el laboratorio, `laboratorio.mostrar('poses')` ya coloca el cuerpo en cada pose, y la tira muestra la secuencia.
+
+Qué no mover: lo que sirve de escondite a un gato (la canasta) y lo que toca el suelo. Declarar las piezas nuevas en `src/juegos/gatos/piezas.js`.

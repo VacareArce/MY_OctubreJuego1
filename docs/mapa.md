@@ -29,8 +29,8 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
     - `Boca.js` — La boca de la protagonista cuando mastica.
     - `Brazo.js` — Un brazo con esqueleto y piel deformable.
     - `caras.js` — Crea las caras de burla y de sorpresa de un gato pintando encima de su recorte.
-    - `Cuerpo.js` — El cuerpo articulado de la protagonista: una marioneta hecha con recortes de su ilustración (tronco, cadera, piernas y el brazo que cuelga).
-    - `cuerpos.js` — Datos del cuerpo articulado de la protagonista (por ahora, solo la del molino).
+    - `Cuerpo.js` — El cuerpo articulado de la protagonista: una marioneta hecha con recortes de su ilustración.
+    - `cuerpos.js` — Datos del cuerpo articulado de las protagonistas que lo tienen (el molino y las ciruelas).
     - `escondites.js` — Escondites del nivel 1: por dónde se asoman los gatos en cada escenario.
     - `esqueleto.js` — Matemática para mover un brazo con esqueleto.
     - `esqueletos.js` — Esqueletos: el brazo de la protagonista en cada ilustración que lo tenga.
@@ -65,7 +65,7 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
 - `revisar_poses.mjs` — Revisa las poses de los brazos: dice cuánto se dobla el codo en cada una y avisa si alguna es incómoda.
 - **imagenes/**
   - `preparar_brazos.py` — Prepara el brazo de la protagonista en cada ilustración del nivel 1.
-  - `preparar_cuerpos.py` — Prepara el cuerpo articulado de la protagonista (por ahora, la del día 13).
+  - `preparar_cuerpos.py` — Prepara el cuerpo articulado de la protagonista (día 13: cuerpo entero; día 6: de la cintura para arriba).
   - `preparar_dia01.py` — Prepara las piezas del día 1 para el nivel «Atrapa a los gatos».
   - `preparar_escenarios.py` — Quita los gatos pintados de las ilustraciones que usa el nivel 1.
   - `regenerar.py` — Regenera las imágenes derivadas, todas o solo las de unos días, en el orden correcto.

@@ -15,11 +15,13 @@ y escribe dos medidas:
   borde   cuánto se diferencia lo que rodea a las piezas. Si es alto, alrededor
           quedó un resto del brazo o se borró de más.
 
-Lo que el juego dibuja aparte (lo que lleva en la mano, el cuerpo articulado del
-molino) no se vuelve a poner aquí, así que en esos días «borde» sale alto sin que sea un fallo.
+Las piezas rígidas del cuerpo articulado (las de src/juegos/gatos/cuerpos.js) también se
+colocan. Lo que lleva en la mano y las piernas del molino no, así que en el baño y el
+molino «borde» sale alto sin que sea un fallo.
 Los números de la cuadrícula son píxeles de la ilustración (el juego usa la mitad).
 """
 import os
+import re
 import sys
 
 import cv2
@@ -39,6 +41,25 @@ def poner(lienzo, cobertura, pieza, x0, y0):
     zona = lienzo[y0:y0 + alto, x0:x0 + ancho]
     zona[:] = pieza[..., :3] * alfa + zona * (1 - alfa)
     cobertura[y0:y0 + alto, x0:x0 + ancho] = np.maximum(cobertura[y0:y0 + alto, x0:x0 + ancho], alfa[..., 0])
+
+
+# Piezas rígidas del cuerpo, de atrás hacia adelante (los nombres son los de cuerpos.js).
+ORDEN_DEL_CUERPO = ['cadera', 'brazoIzq', 'tronco', 'cabeza', 'cuelloBlusa', 'delante']
+
+
+def piezas_del_cuerpo(clave):
+    """Lee de cuerpos.js qué piezas rígidas tiene el cuerpo de ese día y dónde van
+    (en píxeles del dibujo). Así se comprueba lo mismo que usa el juego."""
+    texto = open('src/juegos/gatos/cuerpos.js', encoding='utf-8').read()
+    inicio = texto.find(f"'{clave}': {{")
+    if inicio < 0:
+        return []
+    fin = texto.find("\n  },", inicio)
+    encontradas = {
+        nombre: (imagen, round(float(x) * 2), round(float(y) * 2))
+        for nombre, imagen, x, y in re.findall(r"(\w+): \{ imagen: '([^']+)', x: ([\d.]+), y: ([\d.]+)", texto[inicio:fin])
+    }
+    return [encontradas[nombre] for nombre in ORDEN_DEL_CUERPO if nombre in encontradas]
 
 
 def enrollar_brazo(lienzo, cobertura, ficha, tira):
@@ -88,6 +109,8 @@ def revisar(clave):
     armado = fondo.astype(np.float32)
     cobertura = np.zeros(fondo.shape[:2], np.float32)
 
+    for imagen, x, y in piezas_del_cuerpo(clave):
+        poner(armado, cobertura, cv2.imread(f'public/derivados/recortes/{imagen}.png', cv2.IMREAD_UNCHANGED), x, y)
     tira = cv2.imread(f'public/derivados/recortes/{clave}-brazo.png', cv2.IMREAD_UNCHANGED)
     enrollar_brazo(armado, cobertura, ficha, tira)
     if 'tapa' in ficha:

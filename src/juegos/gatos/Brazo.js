@@ -13,6 +13,7 @@ import { activa } from '../../comun/desarrollo.js';
 import {
   angulosDelBrazo,
   brazoDesdeAngulos,
+  girar,
   curvaDelBrazo,
   recorteDelCodo,
   diferenciaDeAngulos,
@@ -84,6 +85,14 @@ export default class Brazo {
     const enReposo = brazoDesdeAngulos(datos.hombro, reposo.hombro, reposo.codo, datos.largoBrazo, datos.largoAntebrazo);
     this.recorteMaximo = Math.max(RECORTE_MINIMO, recorteDelCodo(datos.hombro, enReposo.codo, enReposo.mano, REDONDEO));
 
+    // Escorzo: cuánto se ve de largo cada hueso (1 = entero). Una pose puede pedir que
+    // el brazo se vea más corto, como cuando apunta hacia quien mira («escorzo» en
+    // esqueletos.js). La mano («largoMano») nunca se acorta.
+    this.escorzo = {
+      brazo: { desde: 1, hasta: 1, valor: 1 },
+      antebrazo: { desde: 1, hasta: 1, valor: 1 },
+    };
+
     // La «piel»: el dibujo del brazo estirado sobre una tira de puntos (Rope).
     // Solo existe con WebGL; sin él, el brazo se dibuja como una pieza rígida.
     this.flexible = escena.renderer.type === Phaser.WEBGL;
@@ -134,8 +143,19 @@ export default class Brazo {
   // Los dos ángulos que tiene el brazo cuando la mano está en una pose.
   //   hombro = dónde estará el hombro al llegar (si el cuerpo se mueve); si no, el del dibujo.
   angulosDe(nombre, hombro = this.datos.hombro) {
-    const { poses, largoBrazo, largoAntebrazo, lado } = this.datos;
-    return angulosDelBrazo(hombro, poses[nombre], largoBrazo, largoAntebrazo, lado);
+    const pose = this.datos.poses[nombre];
+    const { brazo, antebrazo } = this.largosVistos(pose.escorzo?.brazo ?? 1, pose.escorzo?.antebrazo ?? 1);
+    return angulosDelBrazo(hombro, pose, brazo, antebrazo, this.datos.lado);
+  }
+
+  // Los largos que se ven con ese escorzo. La mano va al final del antebrazo y no se acorta.
+  largosVistos(escorzoBrazo, escorzoAntebrazo) {
+    const { largoBrazo, largoAntebrazo, largoMano = 0 } = this.datos;
+    // (Nunca del todo en cero: un hueso sin largo dejaría la cuenta sin sentido.)
+    return {
+      brazo: largoBrazo * Math.max(0.02, escorzoBrazo),
+      antebrazo: (largoAntebrazo - largoMano) * Math.max(0.02, escorzoAntebrazo) + largoMano,
+    };
   }
 
   // El tronco se movió (lo llama Cuerpo.js en cada cuadro): el hombro va con él.
@@ -143,6 +163,8 @@ export default class Brazo {
   //   punto y cuánto giró el tronco, para que la manga gire igual.
   seguirTronco(corrido, pivote, giro) {
     this.tronco = corrido;
+    // (La manga con pivote propio se coloca en actualizar(): aquí solo se anota el giro del tronco.)
+    this.giroTronco = { centro: pivote, giro, corrido: corrido.pivote };
     if (!this.tapa || this.datos.tapa.pivote) return;
     const { x, y } = this.datos.tapa;
     this.tapa
@@ -186,6 +208,11 @@ export default class Brazo {
     programar(hombro, giroHombro, seDobla ? AJUSTES.retrasoCodo : 0);
     programar(codo, giroCodo, seDobla ? 0 : AJUSTES.retrasoCodo);
     programar(muneca, Phaser.Math.DegToRad(pose.giroMano ?? 0) - muneca.resorte.valor, AJUSTES.retrasoMuneca);
+    // El escorzo cambia al ritmo del codo.
+    for (const [hueso, parte] of Object.entries(this.escorzo)) {
+      parte.desde = parte.valor;
+      parte.hasta = pose.escorzo?.[hueso] ?? 1;
+    }
 
     this.destino = { x: pose.x, y: pose.y };
     return duracion * (1 + AJUSTES.retrasoMuneca * 0.5);
@@ -204,7 +231,6 @@ export default class Brazo {
 
   // Hay que llamarlo en cada cuadro, con los milisegundos que pasaron.
   actualizar(delta) {
-    const { largoBrazo, largoAntebrazo } = this.datos;
     const segundos = delta / 1000;
     this.reloj += delta;
     const t = this.reloj / 1000;
@@ -231,7 +257,12 @@ export default class Brazo {
       avanzarResorteAngular(articulacion.resorte, meta + ruido[nombre], segundos);
     }
     const anguloHombro = this.articulaciones.hombro.resorte.valor;
+
+    // Cuánto se ve de cada hueso ahora (escorzo).
+    const avanceCodo = minimoTiron(this.articulaciones.codo.avance);
+    for (const parte of Object.values(this.escorzo)) parte.valor = parte.desde + (parte.hasta - parte.desde) * avanceCodo;
     const anguloCodo = this.articulaciones.codo.resorte.valor;
+    const { brazo: largoBrazo, antebrazo: largoAntebrazo } = this.largosVistos(this.escorzo.brazo.valor, this.escorzo.antebrazo.valor);
 
     // 2. El hombro acompaña: sube y se adelanta cuando el brazo se levanta.
     const base = { x: this.datos.hombro.x + this.tronco.x, y: this.datos.hombro.y + this.tronco.y };
@@ -257,7 +288,7 @@ export default class Brazo {
 
     // 4. El dibujo del brazo se dobla sobre una curva suave.
     if (this.flexible) {
-      const curva = curvaDelBrazo(hombro, codo, mano, PUNTOS, REDONDEO, this.recorteMaximo);
+      const curva = curvaDelBrazo(hombro, codo, mano, PUNTOS, REDONDEO, this.recorteMaximo, this.reparto(largoBrazo, largoAntebrazo));
       curva.forEach((punto, i) => this.piel.points[i].set(punto.x / ESCALA, punto.y / ESCALA));
       this.piel.setDirty();
     } else {
@@ -280,10 +311,15 @@ export default class Brazo {
         AJUSTES.mangaMaximo
       );
       this.giroManga += (giro - this.giroManga) * Math.min(1, segundos * 6);
-      const { pivote } = this.datos.tapa;
+      // Si el tronco se mueve, el pivote de la manga va con él y la manga gira lo mismo.
+      const tronco = this.giroTronco;
+      const pivote = tronco ? girar(this.datos.tapa.pivote, tronco.centro, tronco.giro) : this.datos.tapa.pivote;
       this.tapa
-        .setPosition(pivote.x + this.corrimientoHombro.x, pivote.y + this.corrimientoHombro.y)
-        .setRotation(this.giroManga);
+        .setPosition(
+          pivote.x + (tronco?.corrido.x ?? 0) + this.corrimientoHombro.x,
+          pivote.y + (tronco?.corrido.y ?? 0) + this.corrimientoHombro.y
+        )
+        .setRotation(this.giroManga + (tronco?.giro ?? 0));
     }
 
     // 7. Lo que lleve en la mano viaja con ella.
@@ -300,6 +336,24 @@ export default class Brazo {
       this.guia.fillStyle(0xff00ff).fillCircle(codo.x, codo.y, 3).fillCircle(hombro.x, hombro.y, 3);
       this.guia.lineStyle(1, 0x00ffff).strokeCircle(this.destino.x, this.destino.y, 5);
     }
+  }
+
+  // En qué fracción del camino va cada punto de la tira cuando hay escorzo: el
+  // tramo de cada hueso se aprieta lo que le toque y la mano conserva su tamaño.
+  // Sin escorzo devuelve null (los puntos van a distancias iguales, como siempre).
+  reparto(vistoBrazo, vistoAntebrazo) {
+    const { largoBrazo, largoAntebrazo, largoMano = 0 } = this.datos;
+    if (this.escorzo.brazo.valor === 1 && this.escorzo.antebrazo.valor === 1) return null;
+    const total = largoBrazo + largoAntebrazo;
+    const muneca = total - largoMano; // dónde empieza la mano, en el dibujo
+    return Array.from({ length: PUNTOS }, (_, i) => {
+      const enDibujo = (total * i) / (PUNTOS - 1);
+      let visto;
+      if (enDibujo <= largoBrazo) visto = enDibujo * this.escorzo.brazo.valor;
+      else if (enDibujo <= muneca) visto = vistoBrazo + (enDibujo - largoBrazo) * this.escorzo.antebrazo.valor;
+      else visto = vistoBrazo + vistoAntebrazo - (total - enDibujo);
+      return visto / (vistoBrazo + vistoAntebrazo);
+    });
   }
 
   // Punto de la palma, donde se sostiene el objeto.

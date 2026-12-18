@@ -23,6 +23,16 @@ Uso:  python herramientas/imagenes/preparar_escenarios.py        (necesita openc
 import cv2
 import numpy as np
 
+def a_la_derecha_de(imagen, x):
+    """Para «solo»: deja tocar únicamente lo que queda a la derecha de esa columna."""
+    m = np.zeros(imagen.shape[:2], np.float32)
+    m[:, x:] = 1
+    return m
+
+
+# La tapa del pozo del día 6 es un óvalo; esta es su mitad derecha (la que tapaba el gato).
+MEDIO_OVALO_DEL_POZO = [(round(876 + 110 * np.cos(np.radians(g))), round(962 + 24 * np.sin(np.radians(g)))) for g in range(-90, 91, 10)]
+
 ESCENARIOS = {
     'dia-07': ('dia-07-banera.jpeg', [
         # 1. La tabla de la repisa se rehace primero, repitiendo su parte libre. Así los
@@ -68,14 +78,24 @@ ESCENARIOS = {
         {'tipo': 'copiar', 'zona': [('rect', 820, 687, 868, 701)], 'franja': (801, 819)},
     ]),
     'dia-06': ('dia-06-ciruelas.jpeg', [
-        # Gato echado en el pasto (con su sombra): pasto copiado de más arriba.
-        {'tipo': 'copiar', 'zona': [('poli', [(62, 1160), (320, 1150), (320, 1222), (382, 1228), (386, 1300), (62, 1310)])],
-         'dx': 0, 'dy': -156, 'x_max': 312},
-        # Gato sobre el pozo: colina, tapa del pozo y frente amarillo.
-        {'tipo': 'color', 'zona': [('rect', 880, 850, 990, 928)], 'muestra': (994, 880, 1012, 920)},
-        {'tipo': 'color', 'zona': [('rect', 880, 926, 986, 977)], 'muestra': (984, 936, 992, 956)},
-        {'tipo': 'copiar', 'zona': [('rect', 882, 971, 990, 1024)], 'dx': -108, 'dy': 0},
-        {'tipo': 'difuminar', 'zona': [('elipse', 982, 968, 13, 10)]},
+        # Gato echado en el pasto (con su sombra): pasto copiado de más arriba. La zona
+        # termina antes del pie de ella, para no borrarle los dedos ni su sombra; lo que
+        # quedaría más allá del pantalón se toma reflejado.
+        {'tipo': 'copiar', 'zona': [('poli', [(62, 1160), (326, 1136), (326, 1300), (62, 1310)])],
+         'dx': 0, 'dy': -156, 'x_espejo': 312},
+        # Gato sobre el pozo. Primero la colina que tenía detrás.
+        {'tipo': 'color', 'zona': [('rect', 880, 862, 996, 954)], 'muestra': (994, 880, 1012, 920)},
+        # (Las orejas asomaban por encima de la colina: ahí va cielo.)
+        {'tipo': 'color', 'zona': [('rect', 884, 844, 998, 861)], 'muestra': (1010, 832, 1040, 848), 'suavizado': 1.5},
+        # Los ladrillos que tapaban sus patas: los del otro lado del pozo, en espejo,
+        # para que las hileras sigan con la misma curva.
+        {'tipo': 'copiar', 'zona': [('poli', [(884, 980), (982, 980), (982, 1026), (884, 1026)])],
+         'dx': 0, 'dy': 0, 'x_espejo': 880, 'suavizado': 1.5},
+        # Y la tapa del pozo: la mitad derecha de su óvalo, del color de la otra mitad.
+        {'tipo': 'color', 'zona': [('poli', MEDIO_OVALO_DEL_POZO)], 'muestra': (790, 948, 830, 968), 'suavizado': 1.2},
+        # Sus anillos, copiados en espejo de la otra mitad (solo lejos del tronco, para no duplicarlo).
+        {'tipo': 'copiar', 'zona': [('poli', MEDIO_OVALO_DEL_POZO)], 'solo': lambda imagen: a_la_derecha_de(imagen, 918),
+         'dx': 0, 'dy': 0, 'x_espejo': 876, 'suavizado': 2.0},
     ]),
 }
 

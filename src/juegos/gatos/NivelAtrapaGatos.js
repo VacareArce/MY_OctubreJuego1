@@ -16,7 +16,7 @@ import { CUERPOS } from './cuerpos.js';
 import OpcionDeVida from './OpcionDeVida.js';
 import Boca from './Boca.js';
 import { Carteles, instructivoVisto, mostrarInstructivo, mostrarPausa } from '../../comun/carteles.js';
-import { crearRotulo, crearBotonMenu, crearBotonPausa, crearBotonVersiones } from '../../comun/interfaz.js';
+import { crearBoton, crearRotulo, crearBotonMenu, crearBotonPausa, crearBotonVersiones } from '../../comun/interfaz.js';
 import { marcarCompletado, guardarNivelAlcanzado } from '../../comun/progreso.js';
 import { activa } from '../../comun/desarrollo.js';
 import { minijuego } from '../../menu/minijuegos.js';
@@ -69,7 +69,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     // El brazo de la protagonista (si esta ilustración tiene esqueleto).
     this.brazo = ESQUELETOS[this.dia] ? new Brazo(this, ESQUELETOS[this.dia]) : null;
     // Y, si la tiene, el resto del cuerpo como marioneta (para agacharse).
-    this.cuerpo = this.brazo && CUERPOS[this.dia] && Cuerpo.sePuede(this) ? new Cuerpo(this, CUERPOS[this.dia], this.brazo) : null;
+    this.cuerpo = this.brazo && CUERPOS[this.dia] && Cuerpo.sePuede(this, CUERPOS[this.dia]) ? new Cuerpo(this, CUERPOS[this.dia], this.brazo) : null;
     // La boca, para cuando mastica (si esta protagonista la tiene definida).
     const boca = this.brazo?.datos.boca;
     this.boca = boca ? new Boca(this, boca, `${this.dia}-sin-gatos`) : null;
@@ -418,21 +418,28 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
   }
 
   // Cartel que aparece un momento en el centro y luego sigue el juego.
+  // El cartel se queda hasta que se pulse «Empezar»: así da tiempo de leerlo.
   anunciar(titulo, detalle, despues) {
-    const papel = this.add.rectangle(0, 0, 380, 110, COLORES.crema).setStrokeStyle(4, COLORES.cafe);
+    const papel = this.add.rectangle(0, 18, 380, 176, COLORES.crema).setStrokeStyle(4, COLORES.cafe);
+    const seguir = () => {
+      if (!cartel.active) return; // ya se cerró
+      this.saltarAnuncio = null;
+      cartel.destroy();
+      despues();
+    };
     const cartel = this.add
       .container(ANCHO / 2, ALTO / 2 - 40, [
         papel,
-        this.add.text(0, -22, titulo, estiloTexto(36, '#5a3418')).setOrigin(0.5),
-        this.add.text(0, 22, detalle, estiloTexto(21, '#8a6a4a')).setOrigin(0.5),
+        this.add.text(0, -36, titulo, estiloTexto(36, '#5a3418')).setOrigin(0.5),
+        this.add.text(0, 8, detalle, estiloTexto(21, '#8a6a4a')).setOrigin(0.5),
+        crearBoton(this, 0, 66, 'Empezar', seguir, 180),
       ])
       .setDepth(40)
       .setScale(0.3);
     this.tweens.add({ targets: cartel, scale: 1, duration: 260, ease: 'Back.easeOut' });
-    this.time.delayedCall(1500, () => {
-      cartel.destroy();
-      despues();
-    });
+    // También vale la tecla Enter. (saltarAnuncio lo usa el ayudante de pruebas.)
+    this.input.keyboard?.once('keydown-ENTER', seguir);
+    this.saltarAnuncio = seguir;
   }
 
   // ---------- Instructivo ----------
