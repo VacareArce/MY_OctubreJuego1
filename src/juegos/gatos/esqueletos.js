@@ -79,18 +79,21 @@ export const ESQUELETOS = {
     largoBrazo: 61.4,
     largoAntebrazo: 93.6,
     lado: -1,
-    tapa: { imagen: 'dia-06-tapa', x: 259, y: 257.5 },
+    // El borde de la manga es una pieza suelta que se levanta con el brazo, girando desde la axila.
+    tapa: { imagen: 'dia-06-tapa', x: 259, y: 257.5, pivote: { x: 265, y: 300 }, sigue: 0.35 },
     objeto: { imagen: 'ciruela-suelta', ancho: 30, agarre: { adelante: -6 } },
     siNoLoToman: 'guardar', // la devuelve a la canasta (llevarla a la boca obligaba a cruzar el codo sobre el pecho)
     letrero: '¿una ciruela?',
-    // El codo casi no se mueve de su sitio (cerca de 287, 347): el antebrazo sube
-    // doblándose hacia ella, que es como se dobla un codo. (Estirarlo hacia el cielo
-    // de la derecha obligaba a doblarlo al revés.)
+    // Ofrece hacia afuera: el hombro se abre y el brazo se desdobla hacia el lado, casi
+    // estirado, con la mano un poco más abajo que el hombro. Así el codo siempre se
+    // dobla hacia el mismo lado que en el dibujo y hombro y codo se mueven a la vez.
+    // (Ofrecer frente al pecho obligaba a plegar el codo casi del todo: el antebrazo es
+    // largo. Subir la mano más que el codo obligaba a doblarlo al revés.)
     poses: {
       reposo: { x: 212, y: 403 },
       anticipacion: { x: 216, y: 409 },
       tomar: { x: 200, y: 346 }, // la canasta
-      ofrecer: { x: 236, y: 268 }, // frente al pecho: morada sobre la blusa amarilla
+      ofrecer: { x: 420, y: 343, dura: 680 }, // sobre el arbolito, justo encima del escondite del tronco
     },
   },
 

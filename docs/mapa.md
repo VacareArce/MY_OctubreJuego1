@@ -62,6 +62,7 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
 
 - `generar_docs.mjs` — Genera la documentación viva: tablas y mapas que salen del propio código.
 - `publicar.mjs` — Publica el juego en GitHub Pages, con las versiones antiguas incluidas.
+- `revisar_poses.mjs` — Revisa las poses de los brazos: dice cuánto se dobla el codo en cada una y avisa si alguna es incómoda.
 - **imagenes/**
   - `preparar_brazos.py` — Prepara el brazo de la protagonista en cada ilustración del nivel 1.
   - `preparar_cuerpos.py` — Prepara el cuerpo articulado de la protagonista (por ahora, la del día 13).

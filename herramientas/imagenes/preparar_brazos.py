@@ -139,7 +139,10 @@ BRAZOS = {
         'curvo': True,
         'visible': 34,
         'suavizado': 0.9,
-        'tapa': {'caja': (518, 515, 616, 616), 'regla': lambda t, s, v: amarillo(t, s, v) | fucsia(t, s, v)},
+        # La manga es solo su borde (el volante y un poco de blusa): es una pieza suelta
+        # que se levanta con el brazo, girando desde la axila.
+        'tapa': {'caja': (518, 515, 616, 616), 'regla': lambda t, s, v: amarillo(t, s, v) | fucsia(t, s, v),
+                 'dentro': [(524, 562), (616, 544), (616, 616), (524, 616)]},
         'objeto': {'nombre': 'ciruela-suelta', 'tipo': 'elipse', 'forma': (860, 521, 24, 24), 'escala': 3},
         'parches': [
             # Detrás del brazo (de la manga al codo) solo hay cielo.
@@ -151,9 +154,21 @@ BRAZOS = {
             {'tipo': 'difuminar', 'zona': [('poli', [(547, 670), (564, 720), (528, 751), (492, 777), (458, 801), (432, 817),
                                                      (416, 815), (418, 792), (428, 777), (449, 769), (477, 742), (509, 712),
                                                      (535, 690)])]},
-            # Otra pasada de cielo, para que el borde del pantalón vuelva a quedar nítido.
-            {'tipo': 'color', 'zona': [('poli', [(531, 600), (582, 600), (594, 650), (598, 672), (592, 696), (566, 722),
-                                                 (562, 719), (549, 676), (549, 658), (536, 612)])],
+            # Junto a la canasta el difuminado corre el café sobre el pantalón: se repinta
+            # de rosado todo lo que queda fuera del contorno de la canasta.
+            {'tipo': 'color', 'zona': [('poli', [(486, 740), (502, 734), (508, 786), (454, 814), (440, 808), (450, 798),
+                                                 (466, 782), (480, 760)])],
+             'muestra': (470, 800, 500, 815), 'suavizado': 1.0},
+            # La cadera: el borde del pantalón baja parejo de la cintura al bolsillo.
+            {'tipo': 'color', 'zona': [('poli', [(526, 664), (549, 664), (560, 724), (526, 724)])],
+             'muestra': (500, 686, 524, 706), 'suavizado': 2.0},
+            # Bajo la manga suelta: donde estaba el volante queda cielo, para que al
+            # levantarse la manga no se vea otro volante debajo.
+            {'tipo': 'color', 'zona': [('poli', [(539, 614), (614, 602), (616, 574), (597, 565), (561, 585), (539, 599)])],
+             'muestra': (603, 690, 613, 706), 'suavizado': 1.0},
+            # Otra pasada de cielo, para que el borde de la blusa y el del pantalón queden nítidos.
+            {'tipo': 'color', 'zona': [('poli', [(531, 600), (582, 600), (594, 650), (600, 672), (600, 722), (561, 722),
+                                                 (550, 664), (549, 658), (536, 612)])],
              'muestra': (603, 690, 613, 706), 'suavizado': 1.2},
         ],
     },

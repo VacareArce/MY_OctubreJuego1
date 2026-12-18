@@ -71,8 +71,13 @@ export function resolverBrazo(hombro, mano, largoBrazo, largoAntebrazo, lado = 1
 // Devuelve «cantidad» puntos repartidos a distancias iguales desde el hombro
 // hasta la mano. El codo se redondea (redondeo = qué tanto, de 0 a 1) para que
 // el brazo se curve en vez de quebrarse.
+// recorteMaximo = cuánto puede alejarse la curva de la esquina del codo, en píxeles.
+// Sin ese tope, al cerrarse mucho el codo la curva corta camino y el brazo se encoge.
 
-export function curvaDelBrazo(hombro, codo, mano, cantidad = 16, redondeo = 0.6) {
+export function curvaDelBrazo(hombro, codo, mano, cantidad = 16, redondeo = 0.6, recorteMaximo = Infinity) {
+  const recorte = recorteDelCodo(hombro, codo, mano, redondeo);
+  if (recorte > recorteMaximo) redondeo *= recorteMaximo / recorte;
+
   // Puntos donde empieza y termina la curva del codo.
   const entra = mezclar(codo, hombro, redondeo);
   const sale = mezclar(codo, mano, redondeo);
@@ -104,6 +109,14 @@ export function curvaDelBrazo(hombro, codo, mano, cantidad = 16, redondeo = 0.6)
     puntos.push(mezclar(fino[tramo - 1], fino[tramo], (meta - largos[tramo - 1]) / ancho));
   }
   return puntos;
+}
+
+// Cuánto se aleja la curva de la esquina del codo (en píxeles): es la distancia
+// del codo al punto medio de la curva. Crece cuanto más se cierra el codo.
+export function recorteDelCodo(hombro, codo, mano, redondeo = 0.6) {
+  const x = hombro.x - codo.x + (mano.x - codo.x);
+  const y = hombro.y - codo.y + (mano.y - codo.y);
+  return 0.25 * redondeo * Math.hypot(x, y);
 }
 
 // Punto intermedio entre a y b (t = 0 es a, t = 1 es b).

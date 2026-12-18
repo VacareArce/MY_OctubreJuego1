@@ -219,8 +219,9 @@ export default class OpcionDeVida {
         this.bajarElBrazo();
         return;
       }
-      // Lo había sacado para ofrecerlo: lo devuelve a su sitio.
-      this.despues(this.brazo.irA('tomar'), () => {
+      // Lo había sacado para ofrecerlo: lo devuelve a su sitio, con la misma calma
+      // con que lo sacó (si la pose «ofrecer» fija cuánto dura).
+      this.despues(this.brazo.irA('tomar', { dura: this.brazo.datos.poses.ofrecer.dura }), () => {
         const objeto = this.brazo.soltar();
         this.objeto = null;
         this.escena.tweens.add({ targets: objeto, scale: 0, duration: 200, onComplete: () => objeto.destroy() });

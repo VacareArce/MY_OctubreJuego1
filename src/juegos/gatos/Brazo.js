@@ -14,6 +14,7 @@ import {
   angulosDelBrazo,
   brazoDesdeAngulos,
   curvaDelBrazo,
+  recorteDelCodo,
   diferenciaDeAngulos,
   minimoTiron,
   crearResorteAngular,
@@ -22,6 +23,8 @@ import {
 
 const PUNTOS = 16; // en cuántos tramos se dobla el dibujo del brazo
 const ESCALA = 0.5; // las piezas están al doble de tamaño, para verse nítidas
+const REDONDEO = 0.6; // qué tanto se redondea el codo (igual que en preparar_brazos.py)
+const RECORTE_MINIMO = 10; // píxeles: tope del redondeo para los brazos que en reposo están casi rectos
 
 // Ajustes de la animación. Están en un objeto para poder cambiarlos en vivo
 // desde el laboratorio (?laboratorio) mientras se mira el resultado.
@@ -74,6 +77,12 @@ export default class Brazo {
     this.elevacionReposo = this.elevacion(datos.poses.reposo.y - datos.hombro.y);
     this.codo = { x: 0, y: 0 };
     this.punta = { x: 0, y: 0 };
+
+    // El dibujo del brazo se recortó con el codo redondeado como está en reposo.
+    // Al doblarse más, el redondeo no pasa de ahí: así el codo sigue en su sitio
+    // y el brazo no se encoge.
+    const enReposo = brazoDesdeAngulos(datos.hombro, reposo.hombro, reposo.codo, datos.largoBrazo, datos.largoAntebrazo);
+    this.recorteMaximo = Math.max(RECORTE_MINIMO, recorteDelCodo(datos.hombro, enReposo.codo, enReposo.mano, REDONDEO));
 
     // La «piel»: el dibujo del brazo estirado sobre una tira de puntos (Rope).
     // Solo existe con WebGL; sin él, el brazo se dibuja como una pieza rígida.
@@ -150,9 +159,11 @@ export default class Brazo {
     const meta = this.angulosDe(nombre, hombroFinal);
     const { hombro, codo, muneca } = this.articulaciones;
 
-    // Cada articulación gira por el camino corto desde donde está ahora.
+    // El hombro gira por el camino corto desde donde está ahora.
     const giroHombro = diferenciaDeAngulos(hombro.resorte.valor, meta.hombro);
-    const giroCodo = diferenciaDeAngulos(codo.resorte.valor, meta.codo);
+    // El codo no: va directo de un doblez al otro (por el «camino corto» podría
+    // plegarse sobre sí mismo en vez de pasar por el brazo estirado).
+    const giroCodo = meta.codo - diferenciaDeAngulos(0, codo.resorte.valor);
     const giroMayor = Math.max(Math.abs(giroHombro), Math.abs(giroCodo));
 
     // Los giros grandes tardan más, pero no en proporción: así no se ven lentos.
@@ -246,7 +257,7 @@ export default class Brazo {
 
     // 4. El dibujo del brazo se dobla sobre una curva suave.
     if (this.flexible) {
-      const curva = curvaDelBrazo(hombro, codo, mano, PUNTOS);
+      const curva = curvaDelBrazo(hombro, codo, mano, PUNTOS, REDONDEO, this.recorteMaximo);
       curva.forEach((punto, i) => this.piel.points[i].set(punto.x / ESCALA, punto.y / ESCALA));
       this.piel.setDirty();
     } else {

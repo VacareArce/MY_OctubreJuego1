@@ -72,6 +72,22 @@ Guarda en `temp/recortes/dia-11.png` cuatro vistas ampliadas y con cuadrícula d
 
 Por encima de 12 avisa con «REVISAR». En el baño y el molino «borde» sale alto sin ser un fallo, porque la burbuja, el rehilete y el cuerpo los dibuja el juego aparte. Los números de la cuadrícula son píxeles de la ilustración: sirven para medir huesos, contornos y parches.
 
+## Revisar las poses de un brazo
+
+Cuando un brazo se mueve raro, antes de tocar nada conviene mirar tres cosas:
+
+1. **Los números de cada pose:**
+
+   ```
+   node herramientas/revisar_poses.mjs dia-06
+   ```
+
+   Dice cuánto se dobla el codo en cada pose (180° = estirado) y cuánto giran en total el hombro y el codo. Avisa si el codo queda muy cerrado (menos de 45°), si el brazo queda estirado al límite o si una articulación casi no se mueve: en ese caso el brazo gira como una bisagra. Un aviso no siempre es un error (en el baño el codo descansa a propósito en la tina).
+2. **Las poses quietas:** en el laboratorio, `laboratorio.mostrar('poses')` dibuja cada pose con sus huesos encima. Con una lista muestra solo esas, más grandes: `laboratorio.mostrar('poses', ['ofrecer'])`.
+3. **El camino:** `laboratorio.grabar()` y luego `laboratorio.mostrar('trazo')`. Si solo se ve la línea roja de la mano, el codo y el hombro no se están moviendo. Para ver un tramo en grande: `laboratorio.mostrar('tira', 4, { desde: 0.5, hasta: 1.9 })`.
+
+Lo aprendido con las ciruelas: si el antebrazo es más largo que el brazo, llevar la mano cerca del hombro obliga a plegar el codo del todo; es mejor una pose en que el hombro también se abra. Y si el brazo se aparta mucho de la manga, la manga tiene que girar con él (`pivote` y `sigue` en `esqueletos.js`).
+
 ## Probar rápido desde la consola (ayudante de pruebas)
 
 En local (`npm run dev`) o con `?debug`, la consola del navegador tiene `window.pruebas` (`src/comun/pruebas.js`):

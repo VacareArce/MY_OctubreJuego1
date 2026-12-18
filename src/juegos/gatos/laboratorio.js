@@ -6,8 +6,10 @@
 // convierte en cosas que se pueden mirar con calma:
 //   laboratorio.grabar({ aceptar: true })   reproduce la secuencia y la graba
 //   laboratorio.mostrar('tira')              tira de cuadros de la protagonista
+//   laboratorio.mostrar('tira', 5, { desde: 1, hasta: 2 })   solo ese tramo (en segundos), en 5 columnas
 //   laboratorio.mostrar('trazo')             camino de mano, codo y hombro (un punto por cuadro)
 //   laboratorio.mostrar('curvas')            velocidad y ángulos en el tiempo
+//   laboratorio.mostrar('poses')             cada pose quieta, con sus huesos (no hace falta grabar)
 //   laboratorio.resumen()                    números de cada tramo
 //   laboratorio.ocultar()                    quita lo que se esté mostrando
 // Con ?laboratorio también aparece un panel para ajustar la animación en vivo.
@@ -70,8 +72,7 @@ export function instalarLaboratorio(escena) {
     ocultar();
     reiniciar();
     escena.time.delayedCall(500, () => {
-      escena.vidas = 3;
-      escena.fallar();
+      perderUnaVida();
       if (!aceptar) return;
       // Acepta medio segundo después de que se pueda tocar.
       const espera = escena.time.addEvent({
@@ -85,6 +86,13 @@ export function instalarLaboratorio(escena) {
         },
       });
     });
+  }
+
+  // Quita una vida de verdad, para que se dispare la oferta. (El ayudante de
+  // pruebas puede haber anulado escena.fallar con sinPerder(): aquí se usa la original.)
+  function perderUnaVida() {
+    escena.vidas = 3;
+    Object.getPrototypeOf(escena).fallar.call(escena);
   }
 
   // ---------- Grabar ----------
@@ -138,8 +146,7 @@ export function instalarLaboratorio(escena) {
       return irAOriginal(nombre, ...resto);
     };
 
-    escena.vidas = 3;
-    escena.fallar(); // con dos vidas se dispara la oferta
+    perderUnaVida(); // con dos vidas se dispara la oferta
     let tocarEn = null;
     let quietos = 0;
 
@@ -285,6 +292,7 @@ export function instalarLaboratorio(escena) {
   function ocultar() {
     lienzo?.remove();
     lienzo = null;
+    panel.style.display = '';
   }
 
   function nuevoLienzo(ancho, alto) {
@@ -304,12 +312,15 @@ export function instalarLaboratorio(escena) {
       background: '#ffffff',
     });
     document.body.appendChild(lienzo);
+    panel.style.display = 'none'; // para que no tape el dibujo; vuelve con ocultar()
     return lienzo.getContext('2d');
   }
 
   // Tira: los cuadros guardados, uno al lado del otro, con su número y la fase.
-  function tira(columnas = 6) {
-    const { fotos, fases, zona } = grabacion;
+  //   desde, hasta = segundos entre los que se muestran cuadros (para ver un tramo en grande).
+  function tira(columnas = 6, { desde = 0, hasta = Infinity } = {}) {
+    const { fases, zona } = grabacion;
+    const fotos = grabacion.fotos.filter((foto) => foto.cuadro / 60 >= desde && foto.cuadro / 60 <= hasta);
     const filas = Math.ceil(fotos.length / columnas);
     const ancho = zona.ancho * 1.4;
     const alto = zona.alto * 1.4;
@@ -437,7 +448,81 @@ export function instalarLaboratorio(escena) {
     ctx.fillText(`${(cuadros.length / 60).toFixed(2)} s en total · líneas verticales: cambio de pose`, margen, alto - 12);
   }
 
+  // Hoja de poses: cada pose quieta, una al lado de la otra, con los huesos
+  // dibujados encima. Sirve para juzgar las posturas antes de animarlas.
+  //   nombres = qué poses mostrar (si no se dan, todas las del brazo).
+  function hojaDePoses(nombres) {
+    const brazo = escena.brazo;
+    const { poses, objeto } = brazo.datos;
+    const lista = (nombres ?? Object.keys(poses)).filter((nombre) => poses[nombre]);
+    if (!lista.length) return `Poses de este brazo: ${Object.keys(poses).join(', ')}`;
+    juego.loop.sleep();
+    reiniciar();
+    const zona = zonaDeInteres();
+    const fotos = [];
+
+    for (const nombre of lista) {
+      // Se coloca cada articulación directamente en su ángulo, sin animación.
+      const meta = brazo.angulosDe(nombre);
+      const valores = { hombro: meta.hombro, codo: meta.codo, muneca: ((poses[nombre].giroMano ?? 0) * Math.PI) / 180 };
+      for (const [clave, valor] of Object.entries(valores)) {
+        const articulacion = brazo.articulaciones[clave];
+        Object.assign(articulacion, { desde: valor, hasta: valor, avance: 1, espera: 0 });
+        Object.assign(articulacion.resorte, { valor, velocidad: 0 });
+      }
+      Object.assign(brazo.resorteMano, { valor: meta.hombro + meta.codo, velocidad: 0 });
+      brazo.destino = { x: poses[nombre].x, y: poses[nombre].y };
+
+      // Con el objeto en la mano en las poses en que lo lleva.
+      const loLleva = objeto.enMano || !['reposo', 'anticipacion'].includes(nombre);
+      if (loLleva && !escena.vida.objeto) escena.vida.objeto = escena.vida.crearObjeto();
+      if (!loLleva && escena.vida.objeto) {
+        brazo.soltar();
+        escena.vida.objeto.destroy();
+        escena.vida.objeto = null;
+      }
+
+      for (let i = 0; i < 40; i++) paso(); // deja asentar el hombro y la manga
+      const imagen = copiarZona(zona);
+      const ctx = imagen.getContext('2d');
+      const en = (p) => [(p.x - zona.x) * NITIDEZ, (p.y - zona.y) * NITIDEZ];
+      ctx.strokeStyle = '#ff00ff';
+      ctx.fillStyle = '#ff00ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(...en(brazo.hombro));
+      ctx.lineTo(...en(brazo.codo));
+      ctx.lineTo(...en(brazo.punta));
+      ctx.stroke();
+      for (const punto of [brazo.hombro, brazo.codo, brazo.punta]) {
+        ctx.beginPath();
+        ctx.arc(...en(punto), 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const codo = 180 - Math.abs((meta.codo * 180) / Math.PI);
+      fotos.push({ imagen, texto: `${nombre} · codo ${codo.toFixed(0)}°` });
+    }
+
+    // Todo vuelve a su sitio: brazo en reposo (se le da tiempo a llegar) y sin objeto prestado.
+    reiniciar();
+    for (let i = 0; i < 120; i++) paso();
+    juego.loop.wake();
+
+    const ctx = nuevoLienzo(fotos.length * fotos[0].imagen.width, fotos[0].imagen.height + 40);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.font = '26px sans-serif';
+    fotos.forEach((foto, i) => {
+      ctx.drawImage(foto.imagen, i * foto.imagen.width, 40);
+      ctx.fillStyle = '#000000';
+      ctx.fillText(foto.texto, i * foto.imagen.width + 8, 28);
+      ctx.strokeStyle = '#bbbbbb';
+      ctx.strokeRect(i * foto.imagen.width, 40, foto.imagen.width, foto.imagen.height);
+    });
+  }
+
   function mostrar(que, ...opciones) {
+    if (que === 'poses') return hojaDePoses(...opciones) ?? que;
     if (!grabacion) return 'Primero: laboratorio.grabar()';
     ({ tira, trazo, curvas })[que](...opciones);
     return que;
@@ -505,6 +590,7 @@ export function instalarLaboratorio(escena) {
     boton('Trazo', () => { grabar({ aceptar: false }); mostrar('trazo'); });
     boton('Curvas', () => { grabar({ aceptar: false }); mostrar('curvas'); });
     boton('Tira', () => { grabar({ aceptar: false, cadaCuantos: 12 }); mostrar('tira', 7); });
+    boton('Poses', () => mostrar('poses'));
     boton('Ocultar', ocultar);
     // Deja los valores listos para pegarlos en AJUSTES, en Brazo.js.
     boton('Copiar ajustes', () => {
