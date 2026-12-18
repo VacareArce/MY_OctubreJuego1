@@ -16,12 +16,14 @@ Cada ficha:
   huesos       puntos por donde pasa el brazo: hombro, codo (si está doblado) y punta de la mano
   grosor       alto de la tira, en píxeles
   contorno     polígono del brazo visible en el dibujo; o bien
-  piel         True: dentro del contorno solo se toma lo que tiene color de piel (dibujos sin borde)
+  piel         True: dentro del contorno solo se toma lo que tiene color de piel (dibujos sin borde);
+               o {'claro': n} para decir desde qué luminosidad cuenta como piel
   curvo        True: la tira se endereza siguiendo la curva del codo, como la dibuja el juego
   anchos       grosor de cada tramo, y el contorno se traza alrededor de los huesos
   visible      cuántos píxeles desde el hombro tapa la manga (ese tramo se rellena con piel)
   suavizado    qué tan difuso es el borde (más alto para dibujos de aerógrafo)
-  tapa         caja y regla de color de la manga; o «disco» de piel sobre el hombro (opcional)
+  tapa         caja y regla de color de la manga (con «dentro», solo lo que cae en ese polígono);
+               o «disco» de piel sobre el hombro (opcional)
   objeto       qué se recorta para ofrecer
   parches      cómo se rellena el fondo al quitar el brazo (mismos tipos que preparar_escenarios.py)
 """
@@ -59,17 +61,26 @@ BRAZOS = {
         'huesos': [(810, 790), (816, 938)],
         'grosor': 44,
         'contorno': [(799, 846), (826, 846), (827, 886), (838, 904), (832, 930), (818, 941), (804, 930), (798, 900)],
+        # Dentro del contorno solo se toma la piel: así no se cuelan el mar ni el casco.
+        # («claro» = desde qué luminosidad cuenta: el casco es rojizo como la piel, pero más oscuro;
+        # «sin_amarillo» deja fuera el borde de la blusa.)
+        'piel': {'claro': 158, 'sin_amarillo': True},
         'visible': 60,
         'suavizado': 1.4,
-        'tapa': {'caja': (640, 770, 852, 864), 'regla': amarillo},
+        # La manga es una pieza aparte que gira con el brazo: lo amarillo dentro de «dentro».
+        'tapa': {'caja': (784, 772, 844, 858), 'regla': amarillo,
+                 'dentro': [(792, 778), (814, 778), (840, 836), (836, 856), (803, 856), (794, 848), (794, 812)]},
         'objeto': {'nombre': 'salvavidas-mini', 'tipo': 'elipse', 'forma': (262, 975, 50, 50), 'hueco': 21, 'escala': 2},
         'parches': [
+            # La manga se quita del fondo (queda la vela de detrás), porque en el juego gira con el brazo.
+            {'tipo': 'color', 'zona': [('poli', [(813, 788), (826, 806), (838, 836), (836, 854), (797, 854), (797, 834)])],
+             'muestra': (824, 800, 842, 814), 'suavizado': 1.2},
             # Detrás del brazo, de arriba abajo: la punta de la vela, el mar y el casco.
             # Cada tramo repite lo que hay justo a su derecha, para que sus bordes sigan a la misma altura.
-            {'tipo': 'copiar', 'zona': [('rect', 794, 838, 828, 863)], 'franja': (826, 838), 'suavizado': 1.6},
+            {'tipo': 'copiar', 'zona': [('rect', 797, 843, 828, 863)], 'franja': (828, 838), 'suavizado': 1.6},
             {'tipo': 'copiar', 'zona': [('rect', 794, 859, 840, 912)], 'franja': (836, 846), 'suavizado': 1.6},
-            # (Más abajo se copia de la izquierda, para no repetir el letrero «Día 11».)
-            {'tipo': 'copiar', 'zona': [('rect', 795, 906, 842, 948)], 'dx': -50, 'dy': 0},
+            # (Más abajo se copia de la izquierda, para no repetir el letrero «Día 11» ni tocarlo.)
+            {'tipo': 'copiar', 'zona': [('rect', 795, 906, 826, 948)], 'dx': -50, 'dy': 0, 'suavizado': 1.5},
             # El otro antebrazo, que quedaba tapado, se termina con un extremo redondeado.
             {'tipo': 'color', 'zona': [('elipse', 795, 882, 13, 14)], 'muestra': (740, 876, 770, 890), 'suavizado': 1.4},
         ],
@@ -128,14 +139,17 @@ def tramo_enderezado(con_alfa, a, b, grosor):
     return cv2.warpAffine(con_alfa, giro, (int(round(largo)), grosor), flags=cv2.INTER_CUBIC), largo
 
 
-def alfa_de_piel(imagen):
+def alfa_de_piel(imagen, claro=140.0, sin_amarillo=False):
     """Cuánto «es piel» cada punto (0 a 1), por su color: la piel es rosada;
     la espuma tira a azul y la bañera a verde-amarillo."""
     lab = cv2.cvtColor(imagen, cv2.COLOR_BGR2LAB).astype(np.float32)
     rojizo = np.clip((lab[..., 1] - 130.5) / 6.0, 0, 1)
     no_azul = np.clip((lab[..., 2] - 121.0) / 5.0, 0, 1)
-    claro = np.clip((lab[..., 0] - 140.0) / 20.0, 0, 1)  # fuera el pelo, que también es rojizo
-    piel = cv2.GaussianBlur(rojizo * no_azul * claro, (0, 0), 2.0)
+    claro = np.clip((lab[..., 0] - claro) / 20.0, 0, 1)  # fuera el pelo, que también es rojizo
+    piel = rojizo * no_azul * claro
+    if sin_amarillo:
+        piel *= np.clip((168.0 - lab[..., 2]) / 10.0, 0, 1)
+    piel = cv2.GaussianBlur(piel, (0, 0), 2.0)
     # El borde se deja suave pero sin dientes: se aprieta alrededor de la mitad.
     return np.clip((piel - 0.3) / 0.35, 0, 1)
 
@@ -180,7 +194,8 @@ def recortar_brazo(clave, ficha, imagen):
     silueta = cv2.GaussianBlur(silueta, (0, 0), ficha['suavizado'])
     if ficha.get('piel'):
         # Dentro de la zona, solo lo que tiene color de piel.
-        silueta = (silueta * alfa_de_piel(imagen)).astype(np.uint8)
+        ajustes = ficha['piel'] if isinstance(ficha['piel'], dict) else {}
+        silueta = (silueta * alfa_de_piel(imagen, **ajustes)).astype(np.uint8)
     con_alfa = np.dstack([imagen, silueta])
 
     # Un tramo por hueso (brazo y antebrazo), pegados uno tras otro.
@@ -220,6 +235,11 @@ def recortar_tapa(clave, tapa, imagen):
     trozo = imagen[y0:y1, x0:x1]
     hsv = cv2.cvtColor(trozo, cv2.COLOR_BGR2HSV).astype(int)
     forma = tapa['regla'](hsv[..., 0], hsv[..., 1], hsv[..., 2]).astype(np.uint8)
+    if 'dentro' in tapa:  # solo la parte que cae dentro de este polígono
+        limite = np.zeros_like(forma)
+        cv2.fillPoly(limite, [np.array(tapa['dentro'], np.int32) - (x0, y0)], 1)
+        forma &= limite
+        print(clave, 'tapa en (px del juego):', x0 / 2, y0 / 2)
     forma = cv2.morphologyEx(forma, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
     forma = cv2.morphologyEx(forma, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     # Solo la mancha más grande.

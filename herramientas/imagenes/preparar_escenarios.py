@@ -44,14 +44,16 @@ ESCENARIOS = {
         {'tipo': 'copiar', 'zona': [('elipse', 482, 248, 66, 38), ('poli', [(345, 302), (347, 272), (400, 250), (528, 253), (532, 302)])],
          'dx': 0, 'dy': -118},
         {'tipo': 'copiar', 'zona': [('rect', 346, 284, 524, 304)], 'dx': 0, 'dy': 20},
-        # Gato pirata. Primero el casco, con su borde de arriba sin escalón…
-        {'tipo': 'copiar', 'zona': [('poli', [(470, 899), (652, 893), (652, 962), (470, 962)])], 'dx': 0, 'dy': 62, 'suavizado': 3.0},
-        # …después la franja donde se juntan vela, mar y casco: se repite la que hay
-        # justo a la izquierda, subiéndola poco a poco porque el casco sube hacia la proa…
-        {'tipo': 'copiar', 'zona': [('rect', 470, 866, 652, 903)], 'franja': (455, 470), 'sube': 6, 'suavizado': 2.5},
-        # …y por último la vela de detrás, copiada de más arriba.
-        {'tipo': 'copiar', 'zona': [('poli', [(474, 792), (640, 792), (640, 870), (474, 870)])], 'dx': 0, 'dy': -106, 'x_espejo': 598,
-         'suavizado': 3.0},
+        # Gato pirata. Primero la franja donde se juntan vela, mar y casco: se repite la
+        # que hay justo a la izquierda…
+        {'tipo': 'copiar', 'zona': [('rect', 470, 866, 652, 906)], 'franja': (455, 470), 'suavizado': 2.5},
+        # …después el casco, con su borde de arriba subiendo hacia la proa como en el dibujo
+        # (así la raya de mar se va afinando hasta desaparecer junto a ella)…
+        {'tipo': 'copiar', 'zona': [('poli', [(466, 900), (668, 890), (668, 962), (466, 962)])], 'dx': 0, 'dy': 62, 'suavizado': 1.6},
+        # …y por último la vela de detrás, copiada de más arriba y fundida con la de
+        # alrededor (que a estas alturas ya no tiene gato), para que no se note un recuadro.
+        {'tipo': 'copiar', 'zona': [('poli', [(470, 792), (640, 792), (640, 872), (470, 872)])], 'dx': 0, 'dy': -106, 'x_espejo': 598,
+         'fundir': True},
     ]),
     'dia-13': ('dia-13-molino.jpeg', [
         # Gato que salta junto al aspa.

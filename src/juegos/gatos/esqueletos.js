@@ -99,7 +99,8 @@ export const ESQUELETOS = {
     largoBrazo: 37,
     largoAntebrazo: 37.1,
     lado: 1,
-    tapa: { imagen: 'dia-11-tapa', x: 320, y: 385 },
+    // La manga es una pieza suelta que gira con el brazo, para que salga por ella y no por un lado de la blusa.
+    tapa: { imagen: 'dia-11-tapa', x: 392, y: 386, pivote: { x: 405, y: 395 }, sigue: 0.6 },
     objeto: { imagen: 'salvavidas-mini', ancho: 38, agarre: { adelante: -4 } },
     siNoLoToman: 'guardar',
     letrero: '¿un salvavidas?',
