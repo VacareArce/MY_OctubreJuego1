@@ -144,7 +144,7 @@ export const MINIJUEGOS = [
       separacion: 76,
       xTexto: 112,
       pasos: [
-        ['1', { es: 'Toca para lanzar. Toca otra vez para\nelegir la zona: orilla, media u honda.', en: 'Tap to cast. Tap again to pick\nthe zone: shore, middle or deep.' }],
+        ['1', { es: 'Toca para lanzar. Toca otra vez para\nelegir la zona: orilla, media u honda.', en: 'Tap to cast. Tap again to pick\nthe zone: shallows, middle or deep.' }],
         ['2', { es: 'Espera quieto. Cuando salga el «!»,\n¡toca rápido!', en: 'Wait still. When the "!" shows\nup, tap fast!' }],
         ['3', { es: 'Mantén presionado para subir la red\nverde y suelta para que baje.', en: 'Hold down to raise the green\nnet and release to lower it.' }],
         ['4', { es: 'Mantén al pez dentro de la red hasta\nllenar la barra amarilla.', en: 'Keep the fish inside the net until\nthe yellow bar is full.' }],
