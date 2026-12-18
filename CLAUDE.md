@@ -7,7 +7,7 @@ Juego web (Phaser 3 + Vite, JavaScript) con cuatro minijuegos (gatos, cosecha, j
 ## Lo que no se negocia
 
 - **Se conserva su estilo y su marca.** Personajes y escenarios salen de sus 16 ilustraciones (`public/ilustraciones/`), que no se modifican. «mayedecolores» se mantiene visible en el juego.
-- **Lo derivado va aparte.** Recortes y escenarios sin gatos viven en `public/derivados/` y los produce un script de `herramientas/imagenes/`; no se retocan a mano.
+- **Lo derivado va aparte.** Recortes y escenarios sin gatos viven en `public/derivados/` y los produce un script de `herramientas/imagenes/`; no se retocan a mano. Orden para regenerar: `preparar_dia01.py`, `preparar_escenarios.py`, `preparar_brazos.py`, `preparar_cuerpos.py`.
 - **Imágenes generadas con IA:** permitidas solo para lo que no exista en sus dibujos, en `public/generadas/`, declaradas en `src/comun/generadas.js` y reconocidas en los créditos. El álbum de postales contiene solo originales.
 - **Español en todo:** nombres, comentarios y textos. Comentarios pensados para principiante.
 

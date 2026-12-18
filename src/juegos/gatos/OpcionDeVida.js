@@ -30,7 +30,18 @@ export default class OpcionDeVida {
   // Crea el objeto que se ofrece y lo pone en la mano.
   crearObjeto() {
     const { objeto } = this.brazo.datos;
-    const imagen = this.escena.add.image(0, 0, objeto.imagen).setDepth(3.15);
+    let imagen;
+    if (objeto.aspas) {
+      // El rehilete son dos piezas: el palo, y las aspas, que pueden girar solas.
+      const palo = this.escena.add.image(0, 0, objeto.aspas.palo);
+      const aspas = this.escena.add.image(0, 0, objeto.aspas.imagen);
+      const { centro } = objeto.aspas; // el centro de las aspas, en fracción del dibujo
+      aspas.setOrigin(centro.x, centro.y).setPosition((centro.x - 0.5) * palo.width, (centro.y - 0.5) * palo.height);
+      imagen = this.escena.add.container(0, 0, [palo, aspas]).setSize(palo.width, palo.height).setDepth(3.15);
+      imagen.aspas = aspas;
+    } else {
+      imagen = this.escena.add.image(0, 0, objeto.imagen).setDepth(3.15);
+    }
     imagen.escalaNormal = objeto.ancho / imagen.width;
     imagen.setScale(imagen.escalaNormal);
     this.brazo.sostener(imagen);
@@ -40,6 +51,52 @@ export default class OpcionDeVida {
   // Pausa (en milisegundos) que se hace al llegar a una pose, antes de seguir.
   pausa(pose) {
     return this.brazo.datos.poses[pose].pausa ?? 0;
+  }
+
+  // ---------- El gesto de entrada ----------
+  // Al empezar el nivel, la protagonista hace algo con lo suyo («alEmpezar» en
+  // esqueletos.js): se come una galleta o sopla su rehilete. Mientras tanto no ofrece nada.
+  presentar() {
+    const modo = this.brazo.datos.alEmpezar;
+    if (!modo) return;
+    this.ocupada = true;
+    this.despues(700, () => (modo === 'comer' ? this.entrarComiendo() : this.entrarSoplando()));
+  }
+
+  finDelGesto() {
+    this.ocupada = false;
+    this.revisar(); // por si ya se perdieron vidas mientras tanto
+  }
+
+  // Saca una galleta del frasco y se la come.
+  entrarComiendo() {
+    const brazo = this.brazo;
+    const espera = brazo.irA('anticipacion') * 0.8 + this.pausa('anticipacion');
+    this.despues(espera, () => {
+      this.despues(brazo.irA('tomar') + this.pausa('tomar'), () => {
+        this.objeto = this.crearObjeto();
+        this.objeto.setScale(0.1);
+        this.escena.tweens.add({ targets: this.objeto, scale: this.objeto.escalaNormal, duration: 200, ease: 'Back.easeOut' });
+        this.comer(() => this.despues(brazo.irA('reposo'), () => this.finDelGesto()));
+      });
+    });
+  }
+
+  // Acerca el rehilete a la cara y sopla: las aspas giran rápido y se van frenando.
+  entrarSoplando() {
+    const brazo = this.brazo;
+    const { cuerpo } = this.escena;
+    cuerpo?.irA('soplar');
+    this.despues(brazo.irA('soplar', { hombro: cuerpo?.hombroEn('soplar') }) + 150, () => {
+      if (!this.objeto) return;
+      this.escena.marcar(this.objeto.x + 6, this.objeto.y - 46, 'fuuu…'); // encima del rehilete, sin taparle la cara
+      const gira = this.objeto.aspas ?? this.objeto;
+      this.escena.tweens.add({ targets: gira, angle: gira.angle + 360 * 5, duration: 2300, ease: 'Cubic.easeOut' });
+      this.despues(1500, () => {
+        cuerpo?.irA('de-pie');
+        this.despues(brazo.irA('reposo'), () => this.finDelGesto());
+      });
+    });
   }
 
   // La escena avisa cada vez que se pierde una vida: si quedan pocas y no hay
@@ -121,7 +178,12 @@ export default class OpcionDeVida {
     this.objeto = null;
     objeto.disableInteractive();
     this.brazo.vaiven = 0;
-    this.bajarElBrazo();
+    if (this.escena.cuerpo && this.brazo.datos.objeto.enMano) {
+      // Se quedó con la mano vacía: se agacha a recoger otro del suelo.
+      this.despues(380, () => this.recogerDelSuelo());
+    } else {
+      this.bajarElBrazo();
+    }
 
     // La vida se suma ya; el vuelo es solo el adorno.
     this.escena.recuperarVida();
@@ -146,6 +208,11 @@ export default class OpcionDeVida {
     this.objeto.disableInteractive();
     this.brazo.vaiven = 0;
 
+    if (this.brazo.datos.siNoLoToman === 'volar' && this.escena.cuerpo) {
+      this.seVuela();
+      return;
+    }
+
     if (this.brazo.datos.siNoLoToman !== 'comer') {
       if (this.brazo.datos.objeto.enMano) {
         // Ya era suyo: baja el brazo y se queda con él en la mano.
@@ -162,14 +229,55 @@ export default class OpcionDeVida {
       return;
     }
 
-    // Se lo lleva a la boca, lo muerde y mastica un momento antes de bajar el brazo.
+    this.comer(() => this.bajarElBrazo());
+  }
+
+  // Se lo lleva a la boca, lo muerde y mastica un momento; después hace «alTerminar».
+  comer(alTerminar) {
     this.despues(this.brazo.irA('boca'), () => {
       const objeto = this.brazo.soltar();
       this.objeto = null;
       this.escena.marcar(objeto.x, objeto.y - 26, '¡ñam!');
       this.escena.tweens.add({ targets: objeto, scale: 0, duration: 220, onComplete: () => objeto.destroy() });
       this.escena.boca?.masticar(1300);
-      this.despues(340 + this.pausa('boca'), () => this.bajarElBrazo());
+      this.despues(340 + this.pausa('boca'), alTerminar);
+    });
+  }
+
+  // Se le escapa: sale volando con el viento, y ella recoge otro del suelo.
+  seVuela() {
+    this.despues(this.brazo.irA('soltar'), () => {
+      const objeto = this.brazo.soltar();
+      this.objeto = null;
+      this.escena.marcar(objeto.x, objeto.y - 40, '¡se voló!');
+      // El viento se lo lleva hacia la derecha: sube en curva, girando cada vez más rápido.
+      this.escena.tweens.add({ targets: objeto, x: 620, duration: 1500, ease: 'Sine.easeIn' });
+      this.escena.tweens.add({ targets: objeto, y: objeto.y - 190, duration: 1500, ease: 'Sine.easeOut' });
+      this.escena.tweens.add({
+        targets: objeto,
+        angle: objeto.angle + 1260,
+        scale: objeto.scale * 0.7,
+        duration: 1500,
+        ease: 'Quad.easeIn',
+        onComplete: () => objeto.destroy(),
+      });
+      this.despues(520, () => this.recogerDelSuelo());
+    });
+  }
+
+  // Se agacha, toma el rehilete del suelo y se levanta con él en la mano.
+  recogerDelSuelo() {
+    const { cuerpo } = this.escena;
+    const baja = cuerpo.irA('agachada');
+    this.brazo.irA('recoger', { hombro: cuerpo.hombroEn('agachada'), dura: baja * 0.9 });
+    this.despues(baja + 200, () => {
+      cuerpo.arrancarDelSuelo();
+      this.objeto = this.crearObjeto();
+      this.despues(260, () => {
+        const sube = cuerpo.irA('de-pie');
+        this.brazo.irA('reposo', { dura: sube });
+        this.despues(sube + 160, () => this.terminar());
+      });
     });
   }
 
@@ -187,6 +295,7 @@ export default class OpcionDeVida {
     this.escena.boca?.parar();
     this.brazo.vaiven = 0;
     this.brazo.irA('reposo');
+    this.escena.cuerpo?.irA('de-pie');
     if (!this.objeto) return;
     this.objeto.disableInteractive();
     // Lo que ya llevaba en la mano se queda ahí; lo que sacó para ofrecer desaparece.

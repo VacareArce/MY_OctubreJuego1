@@ -28,6 +28,8 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
     - `Boca.js` — La boca de la protagonista cuando mastica.
     - `Brazo.js` — Un brazo con esqueleto y piel deformable.
     - `caras.js` — Crea las caras de burla y de sorpresa de un gato pintando encima de su recorte.
+    - `Cuerpo.js` — El cuerpo articulado de la protagonista: una marioneta hecha con recortes de su ilustración (tronco, cadera, piernas y el brazo que cuelga).
+    - `cuerpos.js` — Datos del cuerpo articulado de la protagonista (por ahora, solo la del molino).
     - `escondites.js` — Escondites del nivel 1: por dónde se asoman los gatos en cada escenario.
     - `esqueleto.js` — Matemática para mover un brazo con esqueleto.
     - `esqueletos.js` — Esqueletos: el brazo de la protagonista en cada ilustración que lo tenga.
@@ -61,6 +63,7 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
 - `publicar.mjs` — Publica el juego en GitHub Pages, con las versiones antiguas incluidas.
 - **imagenes/**
   - `preparar_brazos.py` — Prepara el brazo de la protagonista en cada ilustración del nivel 1.
+  - `preparar_cuerpos.py` — Prepara el cuerpo articulado de la protagonista (por ahora, la del día 13).
   - `preparar_dia01.py` — Prepara las piezas del día 1 para el nivel «Atrapa a los gatos».
   - `preparar_escenarios.py` — Quita los gatos pintados de las ilustraciones que usa el nivel 1.
 

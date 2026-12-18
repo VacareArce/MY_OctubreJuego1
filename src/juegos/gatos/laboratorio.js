@@ -49,6 +49,8 @@ export function instalarLaboratorio(escena) {
     const vida = escena.vida;
     vida.retirar();
     vida.ocupada = false;
+    vida.proxima?.remove();
+    vida.proxima = null;
     if (vida.objeto && !vida.brazo.datos.objeto.enMano) vida.objeto = null;
     if (!vida.objeto && vida.brazo.datos.objeto.enMano) vida.objeto = vida.crearObjeto();
     escena.boca?.parar();

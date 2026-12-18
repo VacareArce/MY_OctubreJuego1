@@ -44,16 +44,25 @@ ESCENARIOS = {
         {'tipo': 'copiar', 'zona': [('elipse', 482, 248, 66, 38), ('poli', [(345, 302), (347, 272), (400, 250), (528, 253), (532, 302)])],
          'dx': 0, 'dy': -118},
         {'tipo': 'copiar', 'zona': [('rect', 346, 284, 524, 304)], 'dx': 0, 'dy': 20},
-        # Gato pirata: vela por arriba, casco por abajo.
-        {'tipo': 'copiar', 'zona': [('poli', [(474, 792), (634, 792), (634, 876), (474, 895)])], 'dx': 0, 'dy': -106, 'x_max': 598},
-        {'tipo': 'copiar', 'zona': [('poli', [(472, 890), (644, 871), (644, 962), (472, 962)])], 'dx': 0, 'dy': 62},
+        # Gato pirata. Primero el casco, con su borde de arriba sin escalón…
+        {'tipo': 'copiar', 'zona': [('poli', [(470, 899), (652, 893), (652, 962), (470, 962)])], 'dx': 0, 'dy': 62, 'suavizado': 3.0},
+        # …después la franja donde se juntan vela, mar y casco: se repite la que hay
+        # justo a la izquierda, subiéndola poco a poco porque el casco sube hacia la proa…
+        {'tipo': 'copiar', 'zona': [('rect', 470, 866, 652, 903)], 'franja': (455, 470), 'sube': 6, 'suavizado': 2.5},
+        # …y por último la vela de detrás, copiada de más arriba.
+        {'tipo': 'copiar', 'zona': [('poli', [(474, 792), (640, 792), (640, 870), (474, 870)])], 'dx': 0, 'dy': -106, 'x_espejo': 598,
+         'suavizado': 3.0},
     ]),
     'dia-13': ('dia-13-molino.jpeg', [
         # Gato que salta junto al aspa.
         {'tipo': 'difuminar', 'zona': [('poli', [(450, 540), (468, 498), (500, 488), (545, 493), (558, 478), (592, 478),
                                                  (602, 503), (626, 498), (630, 546), (582, 562), (540, 588), (470, 602), (448, 582)])]},
-        # Gato en la ventana del molino: se pinta con el color del fondo de la ventana.
-        {'tipo': 'color', 'zona': [('poli', [(799, 590), (875, 588), (879, 689), (797, 691)])], 'muestra': (797, 592, 811, 650)},
+        # Gato en la ventana del molino: se repite hacia abajo el crayón que se ve por
+        # encima de él, corriéndolo de lado en cada vuelta para que las rayas sigan en diagonal.
+        {'tipo': 'repetir_abajo', 'zona': [('poli', [(804, 594), (879, 594), (887, 690), (799, 690)])],
+         'filas': (576, 597), 'columnas': (809, 862), 'inclinacion': 0.67, 'suavizado': 1.6},
+        # Sus patas sobre el alféizar: se tapan con la madera de al lado.
+        {'tipo': 'copiar', 'zona': [('rect', 820, 687, 868, 701)], 'franja': (801, 819)},
     ]),
     'dia-06': ('dia-06-ciruelas.jpeg', [
         # Gato echado en el pasto (con su sombra): pasto copiado de más arriba.
@@ -169,8 +178,16 @@ def aplicar(imagen, parche):
             paso = xs % (2 * (x1 - x0))
             origen_x = x0 + np.where(paso < (x1 - x0), paso, 2 * (x1 - x0) - paso)
             origen_y = ys
+            if 'sube' in parche:
+                # El dibujo copiado sube «sube» píxeles de un extremo al otro de la zona.
+                bx, _, bw, _ = cv2.boundingRect(m)
+                origen_y = ys + parche['sube'] * np.clip((xs - bx) / bw, 0, 1)
         else:
             origen_x = np.minimum(xs + parche['dx'], parche.get('x_max', ancho - 1))
+            if 'x_espejo' in parche:
+                # Lo que quede más allá de esta columna se toma reflejado (no estirado), para conservar el trazo.
+                eje = parche['x_espejo']
+                origen_x = np.where(xs + parche['dx'] > eje, 2 * eje - (xs + parche['dx']), xs + parche['dx'])
             origen_y = ys + parche['dy']
         relleno = cv2.remap(imagen, origen_x.astype(np.float32), origen_y.astype(np.float32), cv2.INTER_LINEAR)
         if parche.get('fundir'):
@@ -178,6 +195,24 @@ def aplicar(imagen, parche):
             # para que no se note un recuadro donde el fondo cambia de color poco a poco.
             x, y, w, h = cv2.boundingRect(m)
             return cv2.seamlessClone(relleno, imagen, m * 255, (x + w // 2, y + h // 2), cv2.NORMAL_CLONE)
+    elif parche['tipo'] == 'repetir_abajo':
+        # Repite hacia abajo unas filas libres. En cada vuelta la muestra se corre
+        # de lado («inclinacion» píxeles por fila), así un trazo en diagonal continúa
+        # recto; lo que se sale por un lado vuelve a entrar por el otro. Cada fila se
+        # ajusta al ancho de la muestra, por si la zona se ensancha hacia abajo.
+        y0, y1 = parche['filas']
+        c0, c1 = parche['columnas']
+        ys, xs = np.mgrid[0:alto, 0:ancho].astype(np.float32)
+        origen_y = y0 + (ys - y0) % (y1 - y0)
+        origen_x = xs.copy()
+        for fila in np.nonzero(m.any(axis=1))[0]:
+            columnas = np.nonzero(m[fila])[0]
+            izq, der = columnas[0], columnas[-1]
+            en_muestra = (xs[fila] - izq) * (c1 - c0) / max(1, der - izq)
+            corrido = (fila - origen_y[fila, 0]) * parche['inclinacion']
+            origen_x[fila] = c0 + (en_muestra + corrido) % (c1 - c0)
+        relleno = cv2.remap(imagen, origen_x.astype(np.float32), origen_y.astype(np.float32), cv2.INTER_LINEAR)
+        relleno = cv2.GaussianBlur(relleno, (0, 0), 0.6)  # disimula las uniones entre vueltas
     elif parche['tipo'] == 'radial':
         return rellenar_alrededor(imagen, m, parche)
     else:

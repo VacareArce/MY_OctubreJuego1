@@ -11,6 +11,8 @@ import { RONDAS, SENUELOS } from './rondas.js';
 import { ESQUELETOS } from './esqueletos.js';
 import { Corazones } from '../../comun/corazones.js';
 import Brazo from './Brazo.js';
+import Cuerpo from './Cuerpo.js';
+import { CUERPOS } from './cuerpos.js';
 import OpcionDeVida from './OpcionDeVida.js';
 import Boca from './Boca.js';
 import { Carteles, instructivoVisto, mostrarInstructivo, mostrarPausa } from '../../comun/carteles.js';
@@ -66,6 +68,8 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
     // El brazo de la protagonista (si esta ilustración tiene esqueleto).
     this.brazo = ESQUELETOS[this.dia] ? new Brazo(this, ESQUELETOS[this.dia]) : null;
+    // Y, si la tiene, el resto del cuerpo como marioneta (para agacharse).
+    this.cuerpo = this.brazo && CUERPOS[this.dia] && Cuerpo.sePuede(this) ? new Cuerpo(this, CUERPOS[this.dia], this.brazo) : null;
     // La boca, para cuando mastica (si esta protagonista la tiene definida).
     const boca = this.brazo?.datos.boca;
     this.boca = boca ? new Boca(this, boca, `${this.dia}-sin-gatos`) : null;
@@ -79,6 +83,9 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
     this.crearVentanas();
     this.empezarRonda();
+    // El gesto de entrada (comerse una galleta, soplar el rehilete…); con el
+    // laboratorio encendido no, para que sus grabaciones empiecen siempre igual.
+    if (!activa('laboratorio')) this.vida?.presentar();
 
     this.cameras.main.fadeIn(350, 247, 236, 214);
     if (!instructivoVisto(REGLAS.llave)) this.mostrarInstructivo();
@@ -86,7 +93,10 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
   update(tiempo, delta) {
     // Con el instructivo abierto, el brazo también se queda quieto.
-    if (this.capa.length === 0) this.brazo?.actualizar(delta);
+    if (this.capa.length === 0) {
+      this.cuerpo?.actualizar(delta); // primero el cuerpo: mueve el hombro del brazo
+      this.brazo?.actualizar(delta);
+    }
   }
 
   // ---------- Rondas ----------

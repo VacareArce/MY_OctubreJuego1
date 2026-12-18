@@ -41,7 +41,8 @@ export const PIEZAS = [
   'dia-07-brazo', 'dia-07-tapa', 'burbuja',
   'dia-06-brazo', 'dia-06-tapa', 'ciruela-suelta',
   'dia-11-brazo', 'dia-11-tapa', 'salvavidas-mini',
-  'dia-13-brazo', 'dia-13-tapa', 'rehilete',
+  'dia-13-brazo', 'dia-13-tapa', 'rehilete', 'rehilete-palo', 'rehilete-aspas',
+  'dia-13-tronco', 'dia-13-brazo-izq', 'dia-13-cadera', 'dia-13-pierna-izq', 'dia-13-pierna-der', 'rehilete-suelo',
 ].map((clave) => ({
   clave,
   archivo: `${clave}.png`,

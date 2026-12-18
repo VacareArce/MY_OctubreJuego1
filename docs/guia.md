@@ -108,3 +108,20 @@ Los interruptores se apagan al cerrar la pestaña. La misma clave funciona en la
 ## Cambiar las reglas de un minijuego
 
 Los pasos que muestra el botón «Reglas» (y el «?» o la pausa dentro del juego) están en `reglas.pasos` de cada minijuego, en `src/menu/minijuegos.js`. Cada paso es `[icono, texto]`.
+
+## Dar cuerpo articulado a una protagonista (agacharse, inclinarse)
+
+Normalmente solo el brazo es una pieza suelta; el cuerpo está pintado en el fondo. En el nivel del molino (día 13) la protagonista es una marioneta completa: tronco, cadera, dos piernas y el brazo que cuelga, todo recortado de su ilustración.
+
+1. **Recortes.** En `herramientas/imagenes/preparar_cuerpos.py`, agregar una ficha: silueta aproximada, altura de la cintura, huesos de cada pierna (cadera, rodilla, planta del pie) y cómo rellenar el fondo detrás de ella. Ejecutar, en este orden:
+   ```
+   python herramientas/imagenes/preparar_escenarios.py
+   python herramientas/imagenes/preparar_brazos.py
+   python herramientas/imagenes/preparar_cuerpos.py
+   ```
+   El último imprime dónde va cada pieza y el largo de las piernas.
+2. **Datos.** Copiar esos números a `src/juegos/gatos/cuerpos.js` y declarar las piezas en `piezas.js`.
+3. **Posturas.** Cada postura son tres números: `baja` (cuánto baja la cadera), `avanza` y `inclina` (grados del tronco). Los pies no se mueven: las rodillas se doblan solas.
+4. **Comprobar de pie.** Con la postura `de-pie` debe verse igual que el dibujo original.
+
+Para que recoja algo del suelo, la pose `recoger` del brazo (en `esqueletos.js`) dice a dónde lleva la mano, y `siNoLoToman: 'volar'` activa la secuencia (está en `OpcionDeVida.js`).

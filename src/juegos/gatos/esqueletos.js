@@ -16,7 +16,9 @@
 //                agarre: dónde va respecto a la muñeca (adelante = a lo largo de la mano),
 //                enMano: true si ya lo lleva en la mano desde el principio,
 //                giraConLaMano: true si se inclina con la mano.
-// siNoLoToman = 'comer' (se lo lleva a la boca) o 'guardar' (baja el brazo y lo conserva).
+// siNoLoToman = 'comer' (se lo lleva a la boca), 'guardar' (baja el brazo y lo conserva) o
+//               'volar' (se le escapa con el viento y se agacha a recoger otro; ver cuerpos.js).
+// alEmpezar  = gesto que hace al empezar el nivel: 'comer' o 'soplar'. Opcional.
 // letrero    = lo que dice al ofrecerlo.
 // poses      = a dónde va la muñeca en cada pose. El brazo se acomoda solo.
 //                Cada pose puede traer «giroMano» (grados que gira la mano por su cuenta)
@@ -37,6 +39,7 @@ export const ESQUELETOS = {
     tapa: { imagen: 'dia-01-manga', x: 212, y: 328, pivote: { x: 239.5, y: 358 }, sigue: 0.45 },
     boca: { x: 294, y: 269.5, ancho: 16 },
     objeto: { imagen: 'galleta', ancho: 34, agarre: { adelante: 20 } },
+    alEmpezar: 'comer',
     siNoLoToman: 'comer',
     letrero: '¿una galleta?',
     poses: {
@@ -116,13 +119,21 @@ export const ESQUELETOS = {
     largoAntebrazo: 45.5,
     lado: 1,
     tapa: { imagen: 'dia-13-tapa', x: 165, y: 357.5 },
-    objeto: { imagen: 'rehilete', ancho: 74, agarre: { adelante: 5, alLado: -44 }, enMano: true, giraConLaMano: true },
-    siNoLoToman: 'guardar',
+    objeto: {
+      imagen: 'rehilete', ancho: 74, agarre: { adelante: 5, alLado: -44 }, enMano: true, giraConLaMano: true,
+      // Palo y aspas por separado, para que las aspas giren solas (centro = fracción del dibujo).
+      aspas: { palo: 'rehilete-palo', imagen: 'rehilete-aspas', centro: { x: 0.52, y: 0.437 } },
+    },
+    alEmpezar: 'soplar',
+    siNoLoToman: 'volar', // se le escapa con el viento y recoge otro del suelo (necesita cuerpos.js)
     letrero: '¿un rehilete?',
     poses: {
       reposo: { x: 254, y: 444 },
       anticipacion: { x: 249, y: 449 },
       ofrecer: { x: 262, y: 398 },
+      soltar: { x: 270, y: 386, giroMano: -22, dura: 220 }, // el tironcito con que se le escapa
+      soplar: { x: 210, y: 362, giroMano: 152, dura: 560 }, // sube la mano al pecho: el rehilete queda frente a la boca
+      recoger: { x: 302, y: 606 }, // el rehilete del suelo, por arriba (ella está agachada)
     },
   },
 };

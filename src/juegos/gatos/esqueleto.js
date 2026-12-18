@@ -175,3 +175,13 @@ export function avanzarResorteAngular(resorte, meta, segundos) {
   }
   return resorte;
 }
+
+// Gira un punto alrededor de un centro (ángulo en radianes; positivo = en el
+// sentido de las agujas del reloj, porque en pantalla la «y» crece hacia abajo).
+export function girar(punto, centro, angulo) {
+  const dx = punto.x - centro.x;
+  const dy = punto.y - centro.y;
+  const coseno = Math.cos(angulo);
+  const seno = Math.sin(angulo);
+  return { x: centro.x + dx * coseno - dy * seno, y: centro.y + dx * seno + dy * coseno };
+}

@@ -68,6 +68,9 @@ export default class Brazo {
     // El hombro se desplaza un poco; se guarda cuánto, para moverlo con suavidad.
     this.hombro = { ...datos.hombro };
     this.corrimientoHombro = { x: 0, y: 0 };
+    // Si la protagonista tiene cuerpo articulado (Cuerpo.js), el hombro se mueve
+    // con el tronco: aquí se guarda cuánto se ha corrido respecto al dibujo.
+    this.tronco = { x: 0, y: 0 };
     this.elevacionReposo = this.elevacion(datos.poses.reposo.y - datos.hombro.y);
     this.codo = { x: 0, y: 0 };
     this.punta = { x: 0, y: 0 };
@@ -120,16 +123,31 @@ export default class Brazo {
   }
 
   // Los dos ángulos que tiene el brazo cuando la mano está en una pose.
-  angulosDe(nombre) {
-    const { hombro, poses, largoBrazo, largoAntebrazo, lado } = this.datos;
+  //   hombro = dónde estará el hombro al llegar (si el cuerpo se mueve); si no, el del dibujo.
+  angulosDe(nombre, hombro = this.datos.hombro) {
+    const { poses, largoBrazo, largoAntebrazo, lado } = this.datos;
     return angulosDelBrazo(hombro, poses[nombre], largoBrazo, largoAntebrazo, lado);
+  }
+
+  // El tronco se movió (lo llama Cuerpo.js en cada cuadro): el hombro va con él.
+  //   corrido = cuánto se desplazó el hombro; pivote y giro = alrededor de qué
+  //   punto y cuánto giró el tronco, para que la manga gire igual.
+  seguirTronco(corrido, pivote, giro) {
+    this.tronco = corrido;
+    if (!this.tapa || this.datos.tapa.pivote) return;
+    const { x, y } = this.datos.tapa;
+    this.tapa
+      .setOrigin((pivote.x - x) / this.tapa.displayWidth, (pivote.y - y) / this.tapa.displayHeight)
+      .setPosition(pivote.x + corrido.pivote.x, pivote.y + corrido.pivote.y)
+      .setRotation(giro);
   }
 
   // Manda el brazo a una pose. Devuelve los milisegundos que tarda en llegar.
   //   dura = duración del movimiento; si no se da, sale de cuánto hay que girar.
-  irA(nombre, { dura } = {}) {
+  //   hombro = dónde estará el hombro al llegar, si el cuerpo también se mueve.
+  irA(nombre, { dura, hombro: hombroFinal } = {}) {
     const pose = this.datos.poses[nombre];
-    const meta = this.angulosDe(nombre);
+    const meta = this.angulosDe(nombre, hombroFinal);
     const { hombro, codo, muneca } = this.articulaciones;
 
     // Cada articulación gira por el camino corto desde donde está ahora.
@@ -205,7 +223,7 @@ export default class Brazo {
     const anguloCodo = this.articulaciones.codo.resorte.valor;
 
     // 2. El hombro acompaña: sube y se adelanta cuando el brazo se levanta.
-    const base = this.datos.hombro;
+    const base = { x: this.datos.hombro.x + this.tronco.x, y: this.datos.hombro.y + this.tronco.y };
     const largo = largoBrazo + largoAntebrazo;
     const previa = brazoDesdeAngulos(base, anguloHombro, anguloCodo, largoBrazo, largoAntebrazo).mano;
     const haciaMano = { x: previa.x - base.x, y: previa.y - base.y };

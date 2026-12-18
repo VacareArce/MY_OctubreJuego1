@@ -45,7 +45,9 @@ BRAZOS = {
         'suavizado': 1.2,
         'tapa': {'caja': (330, 715, 412, 812), 'regla': lila},
         'objeto': {'nombre': 'rehilete', 'tipo': 'oscuro', 'caja': (498, 756, 646, 898), 'limite': 186,
-                   'quitar': [(486, 862), (520, 862), (522, 900), (486, 912)]},
+                   'quitar': [(486, 862), (520, 862), (522, 900), (486, 912)],
+                   # Para que las aspas puedan girar solas: el palo va de un punto a otro (en la pieza).
+                   'partir': {'palo': [(24, 114), (69, 70)], 'ancho': 4.5}},
         'parches': [
             {'tipo': 'difuminar', 'zona': [('poli', [(394, 766), (436, 804), (476, 842), (520, 868), (524, 900), (500, 914),
                                                      (480, 898), (446, 884), (404, 852), (376, 806), (380, 772)]),
@@ -62,10 +64,14 @@ BRAZOS = {
         'tapa': {'caja': (640, 770, 852, 864), 'regla': amarillo},
         'objeto': {'nombre': 'salvavidas-mini', 'tipo': 'elipse', 'forma': (262, 975, 50, 50), 'hueco': 21, 'escala': 2},
         'parches': [
-            {'tipo': 'copiar', 'zona': [('rect', 796, 844, 838, 888)], 'dx': 38, 'dy': 0},
+            # Detrás del brazo, de arriba abajo: la punta de la vela, el mar y el casco.
+            # Cada tramo repite lo que hay justo a su derecha, para que sus bordes sigan a la misma altura.
+            {'tipo': 'copiar', 'zona': [('rect', 794, 838, 828, 863)], 'franja': (826, 838), 'suavizado': 1.6},
+            {'tipo': 'copiar', 'zona': [('rect', 794, 859, 840, 912)], 'franja': (836, 846), 'suavizado': 1.6},
+            # (Más abajo se copia de la izquierda, para no repetir el letrero «Día 11».)
+            {'tipo': 'copiar', 'zona': [('rect', 795, 906, 842, 948)], 'dx': -50, 'dy': 0},
             # El otro antebrazo, que quedaba tapado, se termina con un extremo redondeado.
-            {'tipo': 'color', 'zona': [('elipse', 806, 879, 22, 11)], 'muestra': (740, 876, 770, 890)},
-            {'tipo': 'copiar', 'zona': [('rect', 795, 886, 842, 946)], 'dx': -50, 'dy': 0},
+            {'tipo': 'color', 'zona': [('elipse', 795, 882, 13, 14)], 'muestra': (740, 876, 770, 890), 'suavizado': 1.4},
         ],
     },
     'dia-06': {
@@ -250,6 +256,17 @@ def recortar_objeto(objeto, imagen):
     escala = objeto.get('escala', 1)
     pieza = cv2.resize(np.dstack([trozo, alfa]), None, fx=escala, fy=escala, interpolation=cv2.INTER_CUBIC)
     cv2.imwrite(f"public/derivados/recortes/{objeto['nombre']}.png", pieza)
+
+    if 'partir' in objeto:
+        # Dos piezas del mismo tamaño: el palo, y las aspas sin el palo.
+        (ax, ay), (bx, by) = objeto['partir']['palo']
+        linea = np.zeros(pieza.shape[:2], np.float32)
+        cv2.line(linea, (ax, ay), (bx, by), 1.0, int(round(objeto['partir']['ancho'] * 2)), cv2.LINE_AA)
+        linea = cv2.GaussianBlur(linea, (0, 0), 0.8)
+        for nombre, parte in (('palo', linea), ('aspas', 1 - linea)):
+            trozo_parte = pieza.copy()
+            trozo_parte[..., 3] = (pieza[..., 3] * parte).astype(np.uint8)
+            cv2.imwrite(f"public/derivados/recortes/{objeto['nombre']}-{nombre}.png", trozo_parte)
 
 
 def main():
