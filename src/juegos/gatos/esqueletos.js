@@ -81,34 +81,39 @@ export const ESQUELETOS = {
     lado: -1,
     tapa: { imagen: 'dia-06-tapa', x: 259, y: 257.5 },
     objeto: { imagen: 'ciruela-suelta', ancho: 30, agarre: { adelante: -6 } },
-    siNoLoToman: 'comer',
+    siNoLoToman: 'guardar', // la devuelve a la canasta (llevarla a la boca obligaba a cruzar el codo sobre el pecho)
     letrero: '¿una ciruela?',
+    // El codo casi no se mueve de su sitio (cerca de 287, 347): el antebrazo sube
+    // doblándose hacia ella, que es como se dobla un codo. (Estirarlo hacia el cielo
+    // de la derecha obligaba a doblarlo al revés.)
     poses: {
       reposo: { x: 212, y: 403 },
-      anticipacion: { x: 219, y: 408 },
+      anticipacion: { x: 216, y: 409 },
       tomar: { x: 200, y: 346 }, // la canasta
-      ofrecer: { x: 316, y: 240 }, // sobre el cielo, donde no se confunde con las ciruelas del árbol
-      boca: { x: 243, y: 186 },
+      ofrecer: { x: 236, y: 268 }, // frente al pecho: morada sobre la blusa amarilla
     },
   },
 
   // El barco: saca un salvavidas pequeño de detrás de la borda.
+  // El brazo que se mueve es el derecho de ella (el de la izquierda del dibujo): es el
+  // dueño de la mano que descansa en la borda. El otro baja recto y se queda quieto.
   'dia-11': {
     brazo: 'dia-11-brazo',
-    hombro: { x: 405, y: 395 },
-    largoBrazo: 37,
-    largoAntebrazo: 37.1,
+    hombro: { x: 346, y: 406 },
+    largoBrazo: 32,
+    largoAntebrazo: 71,
     lado: 1,
-    // La manga es una pieza suelta que gira con el brazo, para que salga por ella y no por un lado de la blusa.
-    tapa: { imagen: 'dia-11-tapa', x: 392, y: 386, pivote: { x: 405, y: 395 }, sigue: 0.6 },
+    // La manga es una pieza suelta que gira un poco con el brazo.
+    tapa: { imagen: 'dia-11-tapa', x: 325, y: 400, pivote: { x: 346, y: 406 }, sigue: 0.25 },
     objeto: { imagen: 'salvavidas-mini', ancho: 38, agarre: { adelante: -4 } },
     siNoLoToman: 'guardar',
     letrero: '¿un salvavidas?',
+    // En reposo el codo descansa en la borda (cerca de 346, 438) y la mano cuelga sobre el casco.
     poses: {
-      reposo: { x: 408, y: 469 },
-      anticipacion: { x: 405, y: 464 },
-      tomar: { x: 414, y: 470 },
-      ofrecer: { x: 452, y: 428 },
+      reposo: { x: 416, y: 450 },
+      anticipacion: { x: 413, y: 456 },
+      tomar: { x: 404, y: 468 }, // baja la mano tras la borda
+      ofrecer: { x: 424, y: 384 }, // cruza por delante de la blusa y lo sube junto a su cara, lejos del escondite de la proa
     },
   },
 

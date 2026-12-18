@@ -7,7 +7,7 @@ Juego web (Phaser 3 + Vite, JavaScript) con cuatro minijuegos (gatos, cosecha, j
 ## Lo que no se negocia
 
 - **Se conserva su estilo y su marca.** Personajes y escenarios salen de sus 16 ilustraciones (`public/ilustraciones/`), que no se modifican. «mayedecolores» se mantiene visible en el juego.
-- **Lo derivado va aparte.** Recortes y escenarios sin gatos viven en `public/derivados/` y los produce un script de `herramientas/imagenes/`; no se retocan a mano. Orden para regenerar: `preparar_dia01.py`, `preparar_escenarios.py`, `preparar_brazos.py`, `preparar_cuerpos.py`.
+- **Lo derivado va aparte.** Recortes y escenarios sin gatos viven en `public/derivados/` y los produce un script de `herramientas/imagenes/`; no se retocan a mano. Para regenerar: `python herramientas/imagenes/regenerar.py [dia-NN]` (corre los scripts en orden: `preparar_dia01.py`, `preparar_escenarios.py`, `preparar_brazos.py`, `preparar_cuerpos.py`). Para revisar un recorte: `python herramientas/imagenes/ver_recortes.py dia-NN` (compara el reposo con el original y deja la imagen en `temp/recortes/`).
 - **Imágenes generadas con IA:** permitidas solo para lo que no exista en sus dibujos, en `public/generadas/`, declaradas en `src/comun/generadas.js` y reconocidas en los créditos. El álbum de postales contiene solo originales.
 - **Español en todo:** nombres, comentarios y textos. Comentarios pensados para principiante.
 
@@ -31,11 +31,19 @@ El detalle archivo por archivo está en `docs/mapa.md`. Las recetas de cambios c
 
 ## Cómo se prueba
 
-- `npm run dev` y abrir `http://localhost:5173`. `window.juego` es la instancia de Phaser.
+- `npm run dev` y abrir `http://localhost:5173`. `window.juego` es la instancia de Phaser y `window.pruebas` (`src/comun/pruebas.js`, solo en local o con `?debug`) trae atajos: `await pruebas.nivel(4)`, `pruebas.ofrecer()`, `pruebas.acercar(x, y, veces)`, `pruebas.congelar()`, `pruebas.estado()`.
 - `?debug` (escondites y huesos), `?rapido` (jardín ×10), `?laboratorio` (animación del brazo), `?nivel=<Escena>` (abre un juego directo). Las tres primeras también se encienden con el engranaje de la portada (modo desarrollador, `src/comun/desarrollo.js`).
 - Cada minijuego se declara en `src/menu/minijuegos.js` (título, reglas, niveles, opciones de desarrollo); su portada es `src/menu/Portada.js`.
 - Las animaciones corren lento si la pestaña está en segundo plano: probar con la pestaña visible.
 - Tras cambiar datos: `npm run docs`. Antes de publicar no hace falta: `npm run publicar` lo hace.
+
+## Ideas guardadas
+
+Las ideas para el juego se anotan en `temp/ideacion/`, una carpeta que no se sube a GitHub.
+
+- **Cuando den una idea nueva:** guardarla allí, en un archivo `idea-NN-<tema>.md` (o dentro del que ya trate ese tema), con su numeración (`1.4.a` = idea 1, nivel 4, variante a) y la fecha.
+- **Cuando pidan las ideas guardadas:** leer esa carpeta y mostrarlas.
+- **Cuando una idea se cumpla:** pasarla de su archivo a `temp/ideacion/realizadas.md`, con la fecha en que se hizo. En el archivo original solo quedan las pendientes.
 
 ## Publicación
 

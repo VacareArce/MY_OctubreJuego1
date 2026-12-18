@@ -10,7 +10,7 @@ pueda moverla como una marioneta (agacharse a recoger un rehilete):
   public/derivados/recortes/rehilete-suelo.png    el rehilete clavado junto a su pie
 y la quita de public/derivados/escenarios/<dia>-sin-gatos.jpg.
 
-Orden para regenerar todo desde cero:
+Orden para regenerar todo desde cero (lo hace solo herramientas/imagenes/regenerar.py):
   python herramientas/imagenes/preparar_escenarios.py   (quita los gatos)
   python herramientas/imagenes/preparar_brazos.py       (quita el brazo que ofrece)
   python herramientas/imagenes/preparar_cuerpos.py      (quita el resto del cuerpo)
@@ -187,8 +187,11 @@ def quitar_del_fondo(clave, ficha, figura):
     cv2.imwrite(ruta, fondo, [cv2.IMWRITE_JPEG_QUALITY, 93])
 
 
-def main():
+def main(dias=None):
+    """Sin «dias» los prepara todos; con una lista (['dia-13']), solo esos."""
     for clave, ficha in CUERPOS.items():
+        if dias and clave not in dias:
+            continue
         imagen = cv2.imread(f"public/ilustraciones/{ficha['archivo']}")
         figura = silueta_de(imagen, ficha)
         ys = np.arange(imagen.shape[0])[:, None]

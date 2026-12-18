@@ -40,8 +40,8 @@ Con dos corazones o menos, la protagonista ofrece algo; si siguen faltando vidas
 | --- | --- | --- | --- | --- |
 | dia-01 | una galleta | no | se lo come | 100 px |
 | dia-07 | una burbuja | sí | lo guarda | 160 px |
-| dia-06 | una ciruela | no | se lo come | 155 px |
-| dia-11 | un salvavidas | no | lo guarda | 74 px |
+| dia-06 | una ciruela | no | lo guarda | 155 px |
+| dia-11 | un salvavidas | no | lo guarda | 103 px |
 | dia-13 | un rehilete | sí | lo guarda | 91 px |
 
 ## El jardín

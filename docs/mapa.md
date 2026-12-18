@@ -19,6 +19,7 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
   - `interfaz.js` — Piezas de interfaz que se repiten: botones y rótulos de papel.
   - `listaCalcomanias.js` — Calcomanías: recortes ovalados de las ilustraciones, con borde blanco, que se usan como personajes y objetos en los niveles 2 a 5.
   - `progreso.js` — Guarda en el navegador qué minijuegos ya se completaron y hasta qué nivel se llegó.
+  - `pruebas.js` — Ayudante de pruebas: atajos para probar el juego desde la consola del navegador (window.pruebas).
 - **juegos/**
   - **cosecha/**
     - `NivelAtrapar.js` — Minijuego «La cosecha»: caen cosas y se atrapan moviéndose de lado a lado.
@@ -66,6 +67,8 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
   - `preparar_cuerpos.py` — Prepara el cuerpo articulado de la protagonista (por ahora, la del día 13).
   - `preparar_dia01.py` — Prepara las piezas del día 1 para el nivel «Atrapa a los gatos».
   - `preparar_escenarios.py` — Quita los gatos pintados de las ilustraciones que usa el nivel 1.
+  - `regenerar.py` — Regenera las imágenes derivadas, todas o solo las de unos días, en el orden correcto.
+  - `ver_recortes.py` — Muestra, ampliados y con cuadrícula, los recortes del brazo de un día y avisa si en reposo no coinciden con el dibujo.
 
 ## `public/` — imágenes
 

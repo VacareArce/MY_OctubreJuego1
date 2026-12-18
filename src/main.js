@@ -3,6 +3,8 @@ import Phaser from 'phaser';
 import '@fontsource/patrick-hand';
 
 import { ANCHO, ALTO, NITIDEZ } from './comun/config.js';
+import { activa } from './comun/desarrollo.js';
+import { instalarPruebas } from './comun/pruebas.js';
 import Arranque from './menu/Arranque.js';
 import Menu from './menu/Menu.js';
 import NivelCosecha from './juegos/cosecha/NivelCosecha.js';
@@ -67,4 +69,6 @@ document.fonts
   .finally(() => {
     window.juego = new Phaser.Game(configuracion);
     abrirNivelPedido(window.juego);
+    // Atajos para probar desde la consola (window.pruebas): solo en local o con ?debug.
+    if (import.meta.env.DEV || activa('debug')) instalarPruebas(window.juego);
   });

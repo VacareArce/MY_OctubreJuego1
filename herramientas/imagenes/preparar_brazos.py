@@ -6,7 +6,7 @@ Por cada escenario de BRAZOS genera:
   public/derivados/recortes/<objeto>.png      lo que ofrece para recuperar una vida
 y quita el brazo de public/derivados/escenarios/<dia>-sin-gatos.jpg.
 
-Orden para regenerar todo desde cero:
+Orden para regenerar todo desde cero (lo hace solo herramientas/imagenes/regenerar.py):
   python herramientas/imagenes/preparar_escenarios.py     (quita los gatos)
   python herramientas/imagenes/preparar_brazos.py         (quita los brazos y recorta las piezas)
 El día 1 tiene su propio script (preparar_dia01.py).
@@ -18,9 +18,11 @@ Cada ficha:
   contorno     polígono del brazo visible en el dibujo; o bien
   piel         True: dentro del contorno solo se toma lo que tiene color de piel (dibujos sin borde);
                o {'claro': n} para decir desde qué luminosidad cuenta como piel
+  fuera        función que señala lo que no es brazo dentro del contorno (para piel muy clara)
   curvo        True: la tira se endereza siguiendo la curva del codo, como la dibuja el juego
   anchos       grosor de cada tramo, y el contorno se traza alrededor de los huesos
   visible      cuántos píxeles desde el hombro tapa la manga (ese tramo se rellena con piel)
+  ancho_oculto ancho máximo de ese tramo tapado, para que no asome por fuera de la manga (opcional)
   suavizado    qué tan difuso es el borde (más alto para dibujos de aerógrafo)
   tapa         caja y regla de color de la manga (con «dentro», solo lo que cae en ese polígono);
                o «disco» de piel sobre el hombro (opcional)
@@ -35,6 +37,32 @@ from preparar_escenarios import aplicar
 amarillo = lambda t, s, v: (t >= 12) & (t <= 32) & (s >= 120)
 fucsia = lambda t, s, v: ((t >= 160) | (t <= 6)) & (s >= 110)
 lila = lambda t, s, v: (t >= 120) & (t <= 178) & (s >= 14)
+
+PIEL_DEL_BARCO = {'claro': 158, 'sin_amarillo': True, 'borde': 0.12}
+
+
+def es_piel_del_barco(imagen):
+    """La piel de la protagonista del barco, con un margen para llevarse también su borde."""
+    piel = (alfa_de_piel(imagen, **PIEL_DEL_BARCO) > 0.2).astype(np.uint8)
+    return cv2.dilate(piel, np.ones((7, 7), np.uint8))
+
+
+def es_amarillo(imagen):
+    hsv = cv2.cvtColor(imagen, cv2.COLOR_BGR2HSV).astype(int)
+    return amarillo(hsv[..., 0], hsv[..., 1], hsv[..., 2])
+
+
+
+def no_es_brazo_palido(imagen):
+    """Lo que seguro no es el brazo en el dibujo de las ciruelas (de 0 a 1)."""
+    lab = cv2.cvtColor(imagen, cv2.COLOR_BGR2LAB).astype(np.float32)
+    claro, rojo, amarillento = lab[..., 0], lab[..., 1], lab[..., 2]
+    pantalon = (rojo > 150) & (claro < 200)
+    blusa = amarillento > 160
+    canasta = claro < 170
+    cielo = (rojo + amarillento < 250.5) & (claro < 228)
+    return (pantalon | blusa | canasta | cielo).astype(np.float32)
+
 
 BRAZOS = {
     'dia-13': {
@@ -57,47 +85,76 @@ BRAZOS = {
         ],
     },
     'dia-11': {
+        # El brazo que se mueve es el derecho de ella: sale de la manga de la izquierda del
+        # dibujo, apoya el codo en la borda y deja caer la mano sobre el casco. (El otro
+        # brazo baja recto y se queda quieto; su mano no se ve, queda tras la borda.)
         'archivo': 'dia-11-barco.jpeg',
-        'huesos': [(810, 790), (816, 938)],
-        'grosor': 44,
-        'contorno': [(799, 846), (826, 846), (827, 886), (838, 904), (832, 930), (818, 941), (804, 930), (798, 900)],
-        # Dentro del contorno solo se toma la piel: así no se cuelan el mar ni el casco.
+        'huesos': [(692, 812), (692, 876), (832, 900)],
+        'grosor': 84,
+        'contorno': [(672, 850), (712, 850), (716, 860), (752, 868), (798, 878), (826, 883), (840, 900), (838, 932),
+                     (806, 934), (790, 908), (740, 902), (690, 900), (668, 880)],
+        # Dentro del contorno solo se toma la piel: así no se cuelan la blusa ni el casco.
         # («claro» = desde qué luminosidad cuenta: el casco es rojizo como la piel, pero más oscuro;
         # «sin_amarillo» deja fuera el borde de la blusa.)
-        'piel': {'claro': 158, 'sin_amarillo': True},
-        'visible': 60,
-        'suavizado': 1.4,
+        'piel': PIEL_DEL_BARCO,
+        'curvo': True,
+        'visible': 46,
+        'ancho_oculto': 40,
+        'suavizado': 1.2,
         # La manga es una pieza aparte que gira con el brazo: lo amarillo dentro de «dentro».
-        'tapa': {'caja': (784, 772, 844, 858), 'regla': amarillo,
-                 'dentro': [(792, 778), (814, 778), (840, 836), (836, 856), (803, 856), (794, 848), (794, 812)]},
+        'tapa': {'caja': (650, 800, 726, 860), 'regla': amarillo,
+                 'dentro': [(656, 806), (722, 806), (722, 858), (652, 858)]},
         'objeto': {'nombre': 'salvavidas-mini', 'tipo': 'elipse', 'forma': (262, 975, 50, 50), 'hueco': 21, 'escala': 2},
         'parches': [
-            # La manga se quita del fondo (queda la vela de detrás), porque en el juego gira con el brazo.
-            {'tipo': 'color', 'zona': [('poli', [(813, 788), (826, 806), (838, 836), (836, 854), (797, 854), (797, 834)])],
-             'muestra': (824, 800, 842, 814), 'suavizado': 1.2},
-            # Detrás del brazo, de arriba abajo: la punta de la vela, el mar y el casco.
-            # Cada tramo repite lo que hay justo a su derecha, para que sus bordes sigan a la misma altura.
-            {'tipo': 'copiar', 'zona': [('rect', 797, 843, 828, 863)], 'franja': (828, 838), 'suavizado': 1.6},
-            {'tipo': 'copiar', 'zona': [('rect', 794, 859, 840, 912)], 'franja': (836, 846), 'suavizado': 1.6},
-            # (Más abajo se copia de la izquierda, para no repetir el letrero «Día 11» ni tocarlo.)
-            {'tipo': 'copiar', 'zona': [('rect', 795, 906, 826, 948)], 'dx': -50, 'dy': 0, 'suavizado': 1.5},
-            # El otro antebrazo, que quedaba tapado, se termina con un extremo redondeado.
-            {'tipo': 'color', 'zona': [('elipse', 795, 882, 13, 14)], 'muestra': (740, 876, 770, 890), 'suavizado': 1.4},
+            # El borde oscuro de la manga se pinta liso en el fondo: el de verdad va en la pieza que gira.
+            {'tipo': 'color', 'zona': [('rect', 656, 830, 722, 858)], 'solo': es_amarillo, 'muestra': (730, 820, 780, 850),
+             'suavizado': 1.0},
+            # Detrás del codo, por fuera del cuerpo: la vela, la raya de mar y el casco, repitiendo los que hay a su izquierda.
+            {'tipo': 'copiar', 'zona': [('rect', 670, 848, 700, 904)], 'solo': es_piel_del_barco, 'franja': (648, 668),
+             'suavizado': 1.2},
+            # Detrás del antebrazo y del resto del codo: la blusa, que ahora baja hasta la borda.
+            {'tipo': 'color', 'zona': [('poli', [(698, 850), (800, 858), (800, 890), (698, 885)])], 'solo': es_piel_del_barco,
+             'muestra': (730, 820, 780, 850), 'suavizado': 1.2},
+            # …y donde el antebrazo pisaba el casco, casco (el de un poco más abajo).
+            {'tipo': 'copiar', 'zona': [('poli', [(698, 885), (800, 890), (800, 912), (698, 907)])],
+             'dx': 0, 'dy': 22, 'suavizado': 1.2},
+            # Detrás de la mano: mar y casco, repitiendo los de su derecha…
+            {'tipo': 'copiar', 'zona': [('rect', 798, 892, 842, 912), ('rect', 825, 878, 842, 894)], 'solo': es_piel_del_barco,
+             'franja': (842, 852), 'suavizado': 1.2},
+            # …y más abajo el casco de su izquierda, para no repetir el letrero «Día 11» ni tocarlo.
+            {'tipo': 'copiar', 'zona': [('rect', 796, 908, 842, 936)], 'solo': es_piel_del_barco, 'dx': -52, 'dy': 6,
+             'suavizado': 1.2},
         ],
     },
     'dia-06': {
         'archivo': 'dia-06-ciruelas.jpeg',
         'huesos': [(560, 572), (574, 694), (424, 806)],
-        'grosor': 50,
-        'anchos': [42, 28],  # grosor del brazo y del antebrazo (el contorno sale de los huesos)
+        'grosor': 76,
+        'contorno': [(533, 606), (579, 604), (591, 650), (595, 672), (589, 693), (563, 719), (528, 749), (492, 775),
+                     (458, 799), (432, 815), (419, 813), (423, 796), (431, 782), (452, 775), (480, 748), (512, 718),
+                     (538, 695), (547, 676), (545, 656), (534, 612)],
+        # Su piel es casi blanca, parecida al cielo: en vez de buscar la piel, dentro del
+        # contorno se quita lo que seguro no es brazo (pantalón, blusa, canasta y cielo).
+        'fuera': no_es_brazo_palido,
+        'curvo': True,
         'visible': 34,
         'suavizado': 0.9,
         'tapa': {'caja': (518, 515, 616, 616), 'regla': lambda t, s, v: amarillo(t, s, v) | fucsia(t, s, v)},
         'objeto': {'nombre': 'ciruela-suelta', 'tipo': 'elipse', 'forma': (860, 521, 24, 24), 'escala': 3},
         'parches': [
-            {'tipo': 'color', 'zona': [('poli', [(542, 601), (593, 601), (596, 700), (588, 716), (546, 692)])],
-             'muestra': (603, 690, 613, 706)},
-            {'tipo': 'copiar', 'zona': [('poli', [(564, 681), (414, 793), (410, 797), (431, 826), (586, 710)])], 'dx': 0, 'dy': 48},
+            # Detrás del brazo (de la manga al codo) solo hay cielo.
+            {'tipo': 'color', 'zona': [('poli', [(531, 600), (582, 600), (594, 650), (598, 672), (592, 696), (566, 722),
+                                                 (562, 719), (549, 676), (549, 658), (536, 612)])],
+             'muestra': (603, 690, 613, 706), 'suavizado': 1.2},
+            # Detrás del antebrazo y la mano: el pantalón y el fondo de la canasta, que se
+            # continúan con los colores de cada lado.
+            {'tipo': 'difuminar', 'zona': [('poli', [(547, 670), (564, 720), (528, 751), (492, 777), (458, 801), (432, 817),
+                                                     (416, 815), (418, 792), (428, 777), (449, 769), (477, 742), (509, 712),
+                                                     (535, 690)])]},
+            # Otra pasada de cielo, para que el borde del pantalón vuelva a quedar nítido.
+            {'tipo': 'color', 'zona': [('poli', [(531, 600), (582, 600), (594, 650), (598, 672), (592, 696), (566, 722),
+                                                 (562, 719), (549, 676), (549, 658), (536, 612)])],
+             'muestra': (603, 690, 613, 706), 'suavizado': 1.2},
         ],
     },
     'dia-07': {
@@ -139,7 +196,7 @@ def tramo_enderezado(con_alfa, a, b, grosor):
     return cv2.warpAffine(con_alfa, giro, (int(round(largo)), grosor), flags=cv2.INTER_CUBIC), largo
 
 
-def alfa_de_piel(imagen, claro=140.0, sin_amarillo=False):
+def alfa_de_piel(imagen, claro=140.0, sin_amarillo=False, borde=0.3):
     """Cuánto «es piel» cada punto (0 a 1), por su color: la piel es rosada;
     la espuma tira a azul y la bañera a verde-amarillo."""
     lab = cv2.cvtColor(imagen, cv2.COLOR_BGR2LAB).astype(np.float32)
@@ -151,7 +208,8 @@ def alfa_de_piel(imagen, claro=140.0, sin_amarillo=False):
         piel *= np.clip((168.0 - lab[..., 2]) / 10.0, 0, 1)
     piel = cv2.GaussianBlur(piel, (0, 0), 2.0)
     # El borde se deja suave pero sin dientes: se aprieta alrededor de la mitad.
-    return np.clip((piel - 0.3) / 0.35, 0, 1)
+    # («borde» más bajo = el recorte llega un poco más afuera.)
+    return np.clip((piel - borde) / 0.35, 0, 1)
 
 
 def curva_del_brazo(hombro, codo, mano, redondeo=0.6, pasos=200):
@@ -192,6 +250,10 @@ def recortar_brazo(clave, ficha, imagen):
         for (a, b), ancho in zip(zip(puntos, puntos[1:]), ficha['anchos']):
             cv2.line(silueta, a, b, 255, ancho, cv2.LINE_AA)
     silueta = cv2.GaussianBlur(silueta, (0, 0), ficha['suavizado'])
+    if 'fuera' in ficha:
+        # Dentro de la zona, todo menos lo que esta función señale.
+        queda = cv2.GaussianBlur(1 - ficha['fuera'](imagen), (0, 0), 1.2)
+        silueta = (silueta * np.clip((queda - 0.3) / 0.4, 0, 1)).astype(np.uint8)
     if ficha.get('piel'):
         # Dentro de la zona, solo lo que tiene color de piel.
         ajustes = ficha['piel'] if isinstance(ficha['piel'], dict) else {}
@@ -213,6 +275,11 @@ def recortar_brazo(clave, ficha, imagen):
     if ficha['visible'] > 0:
         primera = ficha['visible'] + 10
         tira[:, :primera] = tira[:, primera:primera + 1]
+        if 'ancho_oculto' in ficha:
+            # Ese tramo no puede ser más ancho que esto, o asomaría por fuera de la manga.
+            sobra = (ficha['grosor'] - ficha['ancho_oculto']) // 2
+            tira[:sobra, :primera, 3] = 0
+            tira[-sobra:, :primera, 3] = 0
     cv2.imwrite(f'public/derivados/recortes/{clave}-brazo.png', tira)
     return largos
 
@@ -289,8 +356,35 @@ def recortar_objeto(objeto, imagen):
             cv2.imwrite(f"public/derivados/recortes/{objeto['nombre']}-{nombre}.png", trozo_parte)
 
 
-def main():
+def mapa_de_la_tira(ficha):
+    """De dónde sale cada punto de la tira del brazo: dos tablas (x, y) con su
+    lugar en la ilustración. Sirve para volver a «enrollar» el brazo en su sitio
+    y comprobar que en reposo coincide con el dibujo (ver ver_recortes.py)."""
+    grosor = ficha['grosor']
+    a_traves = (np.arange(grosor) - grosor / 2)[:, None]
+    if ficha.get('curvo'):
+        puntos = curva_del_brazo(*ficha['huesos'])
+        direccion = np.gradient(puntos, axis=0)
+        direccion /= np.hypot(direccion[:, 0], direccion[:, 1])[:, None]
+    else:
+        tramos, direcciones = [], []
+        for a, b in zip(ficha['huesos'], ficha['huesos'][1:]):
+            a, b = np.array(a, np.float64), np.array(b, np.float64)
+            largo = np.hypot(*(b - a))
+            pasos = np.arange(int(round(largo)))[:, None]
+            tramos.append(a + pasos * (b - a) / largo)
+            direcciones.append(np.repeat([(b - a) / largo], len(pasos), axis=0))
+        puntos, direccion = np.vstack(tramos), np.vstack(direcciones)
+    normal = np.column_stack([-direccion[:, 1], direccion[:, 0]])
+    return (puntos[:, 0][None, :] + a_traves * normal[:, 0][None, :],
+            puntos[:, 1][None, :] + a_traves * normal[:, 1][None, :])
+
+
+def main(dias=None):
+    """Sin «dias» los prepara todos; con una lista (['dia-11']), solo esos."""
     for clave, ficha in BRAZOS.items():
+        if dias and clave not in dias:
+            continue
         original = cv2.imread(f"public/ilustraciones/{ficha['archivo']}")
         largos = recortar_brazo(clave, ficha, original)
         if 'tapa' in ficha:

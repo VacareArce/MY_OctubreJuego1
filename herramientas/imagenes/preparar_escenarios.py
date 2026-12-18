@@ -14,6 +14,7 @@ Tipos de parche:
 
 La zona de cada parche se describe con formas, en píxeles de la ilustración:
   ('elipse', cx, cy, rx, ry)   ('poli', [(x, y), ...])   ('rect', x0, y0, x1, y1)
+Con 'solo': función, dentro de la zona solo se toca lo que esa función señale (la piel, lo amarillo…).
 
 El día 1 tiene su propio script (preparar_dia01.py) porque además recorta a los gatos.
 
@@ -166,6 +167,9 @@ def rellenar_alrededor(imagen, m, parche):
 
 def aplicar(imagen, parche):
     m = mascara(imagen.shape, parche['zona'])
+    if 'solo' in parche:
+        # Dentro de la zona, solo se toca lo que diga esta función (por ejemplo, la piel).
+        m = (m * (parche['solo'](imagen) > 0.5)).astype(np.uint8)
     alto, ancho = m.shape
 
     if parche['tipo'] == 'difuminar':
@@ -227,8 +231,11 @@ def aplicar(imagen, parche):
     return (relleno * mezcla + imagen * (1 - mezcla)).astype(np.uint8)
 
 
-def main():
+def main(dias=None):
+    """Sin «dias» los prepara todos; con una lista (['dia-11']), solo esos."""
     for clave, (archivo, parches) in ESCENARIOS.items():
+        if dias and clave not in dias:
+            continue
         imagen = cv2.imread(f'public/ilustraciones/{archivo}')
         for parche in parches:
             imagen = aplicar(imagen, parche)

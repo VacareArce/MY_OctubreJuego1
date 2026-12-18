@@ -1,0 +1,106 @@
+// Ayudante de pruebas: atajos para probar el juego desde la consola del navegador (window.pruebas).
+// Solo existe al trabajar en local (npm run dev) o con ?debug; en el juego publicado no aparece.
+//
+// Ejemplo, en la consola:
+//   await pruebas.nivel(4)        abre el nivel 4 de los gatos y espera a que empiece
+//   pruebas.acercar(390, 430, 3)  amplía 3 veces alrededor de ese punto del juego
+//   pruebas.ofrecer()             la protagonista ofrece la vida ahora mismo
+//   await pruebas.esperar(900)    deja pasar 900 milisegundos
+//   pruebas.congelar()            detiene todo para mirarlo con calma (pruebas.seguir() lo reanuda)
+import { ANCHO, ALTO, NITIDEZ } from './config.js';
+
+const NIVEL_DE_GATOS = 'NivelAtrapaGatos';
+const LLAVE_RONDA = 'atrapa.ronda'; // la misma que usa NivelAtrapaGatos.js
+
+const esperar = (ms) => new Promise((listo) => setTimeout(listo, ms));
+
+export function instalarPruebas(juego) {
+  // La escena que se está viendo: la última encendida, aunque esté congelada.
+  const escena = () =>
+    juego.scene
+      .getScenes(false)
+      .filter((e) => e.scene.isActive() || e.scene.isPaused())
+      .at(-1);
+  const gatos = () => juego.scene.getScene(NIVEL_DE_GATOS);
+
+  window.pruebas = {
+    esperar,
+
+    // Abre cualquier escena por su clave: 'Jardin', 'NivelPesca', 'Menu'…
+    abrir(clave) {
+      escena().scene.start(clave);
+    },
+
+    // Abre un nivel (1 a 5) de «¿Dónde están los gatos?» y espera a que empiece.
+    // Deja puesto «sin perder», para que la partida no se acabe mientras se mira.
+    async nivel(numero) {
+      this.seguir();
+      juego.registry.set(LLAVE_RONDA, numero - 1);
+      gatos().jugando = false; // para notar cuándo empieza de verdad, aunque ya estuviera en ese nivel
+      escena().scene.start(NIVEL_DE_GATOS);
+      for (let intento = 0; intento < 80 && !(gatos().jugando && gatos().numeroRonda === numero - 1); intento++) {
+        await esperar(100);
+      }
+      this.sinPerder();
+      return this.estado();
+    },
+
+    // Los fallos dejan de quitar vidas, hasta que el nivel se cierre o se vuelva a abrir.
+    sinPerder() {
+      const nivel = gatos();
+      nivel.fallar = () => {};
+      nivel.events.once('shutdown', () => delete nivel.fallar); // vuelve la regla de verdad
+    },
+
+    // La protagonista ofrece la vida ahora, sin esperar a que queden pocas.
+    // Devuelve false si el nivel no tiene brazo o si ya estaba en medio de una oferta.
+    ofrecer() {
+      const { vida } = gatos();
+      if (!vida || vida.ocupada) return false;
+      vida.ofrecer();
+      return true;
+    },
+
+    // Lleva la mano a una pose de esqueletos.js ('reposo', 'ofrecer', 'boca'…).
+    pose(nombre) {
+      return gatos().brazo.irA(nombre);
+    },
+
+    // Detiene la escena tal como está (relojes, animaciones y brazo) y la reanuda.
+    congelar() {
+      escena().scene.pause();
+    },
+    seguir() {
+      juego.scene
+        .getScenes(false)
+        .filter((e) => e.scene.isPaused())
+        .forEach((e) => e.scene.resume());
+    },
+
+    // Amplía la vista alrededor de un punto, en píxeles del juego (540 x 675).
+    acercar(x, y, veces = 3) {
+      escena()
+        .cameras.main.setZoom(NITIDEZ * veces)
+        .setScroll(x - ANCHO / (2 * veces), y - ALTO / (2 * veces));
+    },
+    alejar() {
+      escena().cameras.main.setZoom(NITIDEZ).setScroll(0, 0);
+    },
+
+    // Un resumen de cómo está el nivel de los gatos, para comprobar sin mirar.
+    estado() {
+      const nivel = gatos();
+      const redondo = (punto) => punto && { x: Math.round(punto.x), y: Math.round(punto.y) };
+      return {
+        escena: escena().scene.key,
+        nivel: nivel.numeroRonda + 1,
+        dibujo: nivel.dia,
+        jugando: nivel.jugando,
+        vidas: nivel.vidas,
+        ofreciendo: Boolean(nivel.vida?.ocupada),
+        codo: redondo(nivel.brazo?.codo),
+        mano: redondo(nivel.brazo?.punta),
+      };
+    },
+  };
+}

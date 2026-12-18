@@ -45,20 +45,49 @@ Después de cualquier cambio: probar en `npm run dev` y correr `npm run docs`.
 
 1. Medir sobre la ilustración el hombro, el codo (si el brazo está doblado) y la punta de la mano.
 2. Agregar la ficha en `herramientas/imagenes/preparar_brazos.py`: huesos, contorno o anchos, la `tapa` (manga) si la hay, el objeto que ofrece y los parches para quitar el brazo del fondo.
-3. Correr, en este orden: `preparar_escenarios.py` y luego `preparar_brazos.py`.
+3. Regenerar ese día: `python herramientas/imagenes/regenerar.py dia-NN`.
 4. En `src/juegos/gatos/esqueletos.js`, agregar el esqueleto: `hombro`, largos (el script los imprime), `lado` del codo, el `objeto` y las poses.
 5. Agregar las piezas nuevas a `PIEZAS` en `src/juegos/gatos/piezas.js`.
-6. Probar con `?debug`: en reposo, el brazo debe coincidir con el dibujo original.
+6. Comprobar que en reposo el brazo coincide con el dibujo original: `python herramientas/imagenes/ver_recortes.py dia-NN` (ver «Revisar un recorte»). Después, en el juego, con `?debug` y el ayudante de pruebas.
 
-Para regenerar todas las imágenes derivadas desde cero:
+Para regenerar las imágenes derivadas (todas, o solo las de unos días):
 
 ```
-python herramientas/imagenes/preparar_dia01.py
-python herramientas/imagenes/preparar_escenarios.py
-python herramientas/imagenes/preparar_brazos.py
+python herramientas/imagenes/regenerar.py
+python herramientas/imagenes/regenerar.py dia-11
 ```
 
-Necesitan Python con `opencv-python` y `numpy`.
+Corre los scripts en el orden correcto (gatos, brazos, cuerpo). Necesitan Python con `opencv-python` y `numpy`.
+
+## Revisar un recorte
+
+```
+python herramientas/imagenes/ver_recortes.py dia-11
+```
+
+Guarda en `temp/recortes/dia-11.png` cuatro vistas ampliadas y con cuadrícula de la misma zona: el dibujo original, el fondo, el fondo con el brazo y la manga puestos en su sitio, y esto último con las diferencias en rojo. Además escribe dos números:
+
+- **piezas**: cuánto se diferencian del original el brazo y la manga ya colocados. Si sale alto, la pieza quedó corrida o deformada.
+- **borde**: cuánto se diferencia lo que las rodea. Si sale alto, quedó un resto del brazo o se borró de más.
+
+Por encima de 12 avisa con «REVISAR». En el baño y el molino «borde» sale alto sin ser un fallo, porque la burbuja, el rehilete y el cuerpo los dibuja el juego aparte. Los números de la cuadrícula son píxeles de la ilustración: sirven para medir huesos, contornos y parches.
+
+## Probar rápido desde la consola (ayudante de pruebas)
+
+En local (`npm run dev`) o con `?debug`, la consola del navegador tiene `window.pruebas` (`src/comun/pruebas.js`):
+
+| Atajo | Qué hace |
+|---|---|
+| `await pruebas.nivel(4)` | abre el nivel 4 de los gatos, espera a que empiece y deja puesto «sin perder» |
+| `pruebas.ofrecer()` | la protagonista ofrece la vida ahora |
+| `pruebas.pose('ofrecer')` | lleva la mano a una pose de `esqueletos.js` |
+| `pruebas.acercar(390, 430, 3)` / `pruebas.alejar()` | amplía la vista alrededor de un punto del juego |
+| `pruebas.congelar()` / `pruebas.seguir()` | detiene y reanuda la escena |
+| `await pruebas.esperar(900)` | deja pasar 900 milisegundos |
+| `pruebas.estado()` | resumen: nivel, vidas, dónde están el codo y la mano |
+| `pruebas.abrir('Jardin')` | abre cualquier escena por su clave |
+
+Para agregar un atajo, sumarlo al objeto de `instalarPruebas` con un comentario de una línea. En el juego publicado no existe.
 
 ## Ajustar una animación del brazo (laboratorio)
 
