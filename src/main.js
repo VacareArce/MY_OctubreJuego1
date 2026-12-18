@@ -4,9 +4,11 @@ import '@fontsource/patrick-hand';
 
 import { ANCHO, ALTO, NITIDEZ } from './comun/config.js';
 import { activa } from './comun/desarrollo.js';
+import { ajustarPagina } from './comun/interfaz.js';
 import { instalarPruebas } from './comun/pruebas.js';
 import Arranque from './menu/Arranque.js';
 import Menu from './menu/Menu.js';
+import Minijuegos from './menu/ListaMinijuegos.js';
 import NivelCosecha from './juegos/cosecha/NivelCosecha.js';
 import NivelPocion from './juegos/cosecha/NivelPocion.js';
 import FinNivel from './menu/FinNivel.js';
@@ -16,6 +18,7 @@ import NivelPesca from './juegos/pesca/NivelPesca.js';
 import NivelAtrapaGatos from './juegos/gatos/NivelAtrapaGatos.js';
 import Versiones from './menu/Versiones.js';
 import Portada from './menu/Portada.js';
+import Aventura from './juegos/aventura/Aventura.js';
 
 // Hace que la cámara de cada escena amplíe x2 desde la esquina, para que el
 // lienzo grande muestre el mismo mundo de 540 x 675.
@@ -45,7 +48,7 @@ const configuracion = {
     scene: [{ key: 'CamaraNitida', plugin: CamaraNitida, mapping: 'camaraNitida' }],
   },
   // La primera escena de la lista es la que arranca.
-  scene: [Arranque, Menu, NivelCosecha, NivelPocion, FinNivel, Jardin, Album, NivelPesca, NivelAtrapaGatos, Versiones, Portada],
+  scene: [Arranque, Menu, NivelCosecha, NivelPocion, FinNivel, Jardin, Album, NivelPesca, NivelAtrapaGatos, Versiones, Portada, Minijuegos, Aventura],
 };
 
 // Si la dirección trae ?nivel=Jardin (por ejemplo al volver de una versión
@@ -67,6 +70,7 @@ document.fonts
   .load('20px "Patrick Hand"')
   .catch(() => {})
   .finally(() => {
+    ajustarPagina(); // pone el idioma elegido en <html lang> y en el título de la pestaña
     window.juego = new Phaser.Game(configuracion);
     abrirNivelPedido(window.juego);
     // Atajos para probar desde la consola (window.pruebas): solo en local o con ?debug.

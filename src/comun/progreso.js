@@ -3,7 +3,8 @@ const LLAVE = 'dias-de-gatos.completados';
 
 export function nivelesCompletados() {
   try {
-    return JSON.parse(localStorage.getItem(LLAVE)) ?? [];
+    const lista = JSON.parse(localStorage.getItem(LLAVE));
+    return Array.isArray(lista) ? lista : []; // si lo guardado está dañado, se empieza de cero
   } catch {
     return [];
   }

@@ -15,12 +15,32 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
   - `creditos.js` — El crédito de la artista: «ilustraciones de», el icono de Instagram y su cuenta con @.
   - `desarrollo.js` — Opciones del modo desarrollador: ayudas para probar y ajustar el juego.
   - `generadas.js` — Imágenes adicionales (no son ilustraciones originales de mayedecolores): elementos generados a partir de su estilo para lo que no existe en sus dibujos.
+  - `idioma.js` — El idioma del juego: cuál está elegido, cómo cambiarlo y la función t() que devuelve cada texto en ese idioma.
   - `ilustraciones.js` — Lista de las ilustraciones de mayedecolores que carga el juego.
   - `interfaz.js` — Piezas de interfaz que se repiten: botones y rótulos de papel.
   - `listaCalcomanias.js` — Calcomanías: recortes ovalados de las ilustraciones, con borde blanco, que se usan como personajes y objetos en los niveles 2 a 5.
   - `progreso.js` — Guarda en el navegador qué minijuegos ya se completaron y hasta qué nivel se llegó.
   - `pruebas.js` — Ayudante de pruebas: atajos para probar el juego desde la consola del navegador (window.pruebas).
+  - **textos/**
+    - `aventura.js` — Textos de interfaz de la campaña (la aventura de los encargos).
+    - `catalogo.js` — El catálogo: todos los textos de interfaz del juego, reunidos de los archivos de esta carpeta.
+    - `comun.js` — Textos que comparten todos los juegos: botones, pausa y opciones.
+    - `cosecha.js` — Textos de interfaz de la cosecha y la poción.
+    - `gatos.js` — Textos de interfaz de «¿Dónde están los gatos?».
+    - `jardin.js` — Textos de interfaz de el jardín y el álbum de postales.
+    - `menu.js` — Textos del menú principal, la lista de minijuegos, la portada y el fin de nivel.
+    - `pesca.js` — Textos de interfaz de la pesca (la libreta, los carteles de captura y la frase guía de arriba).
 - **juegos/**
+  - **aventura/**
+    - `Aventura.js` — Escena de la campaña: la aventura de los encargos, que dibuja lo que dice el estado guardado.
+    - `dialogo.js` — Diálogos de la aventura: una caja de papel con el retrato y el nombre de quien habla, y su texto, que avanza al tocar.
+    - `encargos.js` — Encargos de la aventura: lo que un gato le pide a la protagonista y cómo lo agradece.
+    - `guardado.js` — Guardado de la aventura en el navegador (localStorage), siempre con un estado válido al cargar.
+    - `Inventario.js` — Inventario de la aventura: la fila de casillas de abajo con lo que lleva la protagonista, y los vuelos de los objetos.
+    - `lugares.js` — Lugares de la aventura: cada ilustración es un sitio con salidas y zonas que se tocan.
+    - `objetos.js` — Objetos que la protagonista puede recoger y entregar en la aventura.
+    - `personajes.js` — Personajes que hablan en la aventura: los dos gatos grises, Lois y Lestat.
+    - `reglas.js` — Reglas de la aventura: qué pasa al tocar cada zona.
   - **cosecha/**
     - `NivelAtrapar.js` — Minijuego «La cosecha»: caen cosas y se atrapan moviéndose de lado a lado.
     - `NivelCosecha.js` — La cosecha, nivel 1: atrapar ciruelas con la canasta.
@@ -53,15 +73,18 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
   - `Arranque.js` — Primera escena: carga las ilustraciones y prepara las calcomanías.
   - `FinNivel.js` — Pantalla que aparece al ganar o perder.
   - `historial.js` — Versiones antiguas del juego, para ver cómo fue creciendo.
-  - `Menu.js` — Menú principal: título, crédito de la artista y una tarjeta por minijuego.
-  - `minijuegos.js` — Los minijuegos: lo que muestra el menú y la portada de cada uno (título, reglas, niveles si los tiene y opciones del modo desarrollador).
-  - `Portada.js` — Portada de un minijuego: se ve al elegirlo en el menú.
+  - `ListaMinijuegos.js` — Lista de los cuatro minijuegos: una tarjeta por cada uno, con un botón para volver al menú.
+  - `Menu.js` — Menú principal: título, crédito de la artista y dos tarjetas grandes, Campaña y Minijuegos.
+  - `minijuegos.js` — Los minijuegos y la campaña: lo que muestra el menú y la portada de cada uno (título, reglas, niveles si los tiene y opciones del modo desarrollador).
+  - `opciones.js` — Cartel de opciones del menú principal: por ahora, elegir el idioma del juego.
+  - `Portada.js` — Portada de un minijuego o de la campaña: se ve al elegirlo en el menú.
   - `Versiones.js` — Pantalla discreta con las versiones antiguas de un juego.
 
 ## `herramientas/` — lo que se corre a mano
 
 - `generar_docs.mjs` — Genera la documentación viva: tablas y mapas que salen del propio código.
 - `publicar.mjs` — Publica el juego en GitHub Pages, con las versiones antiguas incluidas.
+- `revisar_aventura.mjs` — Revisa la aventura: datos, textos, una partida automática, las reglas y el guardado.
 - `revisar_poses.mjs` — Revisa las poses de los brazos: dice cuánto se dobla el codo en cada una y avisa si alguna es incómoda.
 - **imagenes/**
   - `preparar_brazos.py` — Prepara el brazo de la protagonista en cada ilustración del nivel 1.

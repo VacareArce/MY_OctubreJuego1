@@ -4,6 +4,9 @@
 //   (etiqueta = marca de git de donde sale el código; ver herramientas/publicar.mjs).
 // HISTORIA = por cada juego, qué versiones antiguas vale la pena mostrar.
 //   escena = nombre que tenía ese juego en aquella versión.
+//   nombre, actual, titulo y descripcion son textos que lee quien juega: { es, en },
+//   se leen con t() al dibujar (src/menu/Versiones.js). La BITACORA es solo para la
+//   documentación y se queda en español.
 
 export const VERSION_ACTUAL = 5;
 
@@ -15,48 +18,66 @@ export const VERSIONES_PUBLICADAS = [
 
 export const HISTORIA = {
   NivelAtrapaGatos: {
-    nombre: '¿Dónde están los gatos?',
-    actual: 'Cinco niveles: los gatos se asoman\npor los escondites y se burlan.',
+    nombre: { es: '¿Dónde están los gatos?', en: 'Where Are the Cats?' },
+    actual: {
+      es: 'Cinco niveles: los gatos se asoman\npor los escondites y se burlan.',
+      en: 'Five levels: the cats peek out of\ntheir hiding spots and tease you.',
+    },
     antes: [
       {
-        numero: 4, carpeta: 'v4', escena: 'NivelBuscaGatos', titulo: 'Gatos quietos',
-        descripcion: 'Seis ilustraciones para buscar\na los gatos escondidos.',
+        numero: 4, carpeta: 'v4', escena: 'NivelBuscaGatos', titulo: { es: 'Gatos quietos', en: 'Still cats' },
+        descripcion: { es: 'Seis ilustraciones para buscar\na los gatos escondidos.', en: 'Six drawings to search for\nthe hidden cats.' },
       },
     ],
   },
   NivelCosecha: {
-    nombre: 'La cosecha',
-    actual: 'Nítida en celulares y con\nla canasta que sigue al dedo.',
+    nombre: { es: 'La cosecha', en: 'The Harvest' },
+    actual: {
+      es: 'Nítida en celulares y con\nla canasta que sigue al dedo.',
+      en: 'Sharp on phones; the basket\nfollows your finger.',
+    },
     antes: [
       {
-        numero: 1, carpeta: 'v1', escena: 'NivelCosecha', titulo: 'La primera cosecha',
-        descripcion: 'Tal como salió el primer día,\nantes de ajustarla para celular.',
+        numero: 1, carpeta: 'v1', escena: 'NivelCosecha', titulo: { es: 'La primera cosecha', en: 'The first harvest' },
+        descripcion: { es: 'Tal como salió el primer día,\nantes de ajustarla para celular.', en: 'Just as it came out on day one,\nbefore tuning it for phones.' },
       },
     ],
   },
   NivelPocion: {
-    nombre: 'La poción',
-    actual: 'Nítida en celulares y con\nel caldero que sigue al dedo.',
+    nombre: { es: 'La poción', en: 'The Potion' },
+    actual: {
+      es: 'Nítida en celulares y con\nel caldero que sigue al dedo.',
+      en: 'Sharp on phones; the cauldron\nfollows your finger.',
+    },
     antes: [
       {
-        numero: 1, carpeta: 'v1', escena: 'NivelPocion', titulo: 'La primera poción',
-        descripcion: 'Tal como salió el primer día,\nantes de ajustarla para celular.',
+        numero: 1, carpeta: 'v1', escena: 'NivelPocion', titulo: { es: 'La primera poción', en: 'The first potion' },
+        descripcion: { es: 'Tal como salió el primer día,\nantes de ajustarla para celular.', en: 'Just as it came out on day one,\nbefore tuning it for phones.' },
       },
     ],
   },
   Jardin: {
-    nombre: 'El jardín',
-    actual: 'Con instructivo, pausa en las\npostales y gatos dormidos visibles.',
+    nombre: { es: 'El jardín', en: 'The Garden' },
+    actual: {
+      es: 'Con instructivo, pausa en las\npostales y gatos dormidos visibles.',
+      en: 'Instructions, a pause on postcards\nand sleeping cats you can see.',
+    },
     antes: [
       {
-        numero: 2, carpeta: 'v2', escena: 'Jardin', titulo: 'El primer jardín',
-        descripcion: 'Sin instructivo ni pausa, y con\nlos gatos dormidos casi invisibles.',
+        numero: 2, carpeta: 'v2', escena: 'Jardin', titulo: { es: 'El primer jardín', en: 'The first garden' },
+        descripcion: {
+          es: 'Sin instructivo ni pausa, y con\nlos gatos dormidos casi invisibles.',
+          en: 'No instructions or pause, and\nsleeping cats were barely visible.',
+        },
       },
     ],
   },
   NivelPesca: {
-    nombre: 'La pesca',
-    actual: 'Nació en la versión 4 y sigue\nigual: todavía no tiene pasado.',
+    nombre: { es: 'La pesca', en: 'Fishing' },
+    actual: {
+      es: 'Nació en la versión 4 y sigue\nigual: todavía no tiene pasado.',
+      en: 'Started in version 4 and still\nthe same: no past yet.',
+    },
     antes: [],
   },
 };

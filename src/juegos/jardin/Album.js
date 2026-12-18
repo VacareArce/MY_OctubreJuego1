@@ -6,6 +6,7 @@ import { POSTALES } from './postales.js';
 import { GENERADAS } from '../../comun/generadas.js';
 import { crearRotulo, crearBotonMenu } from '../../comun/interfaz.js';
 import { cargar } from './reglas.js';
+import { t } from '../../comun/idioma.js';
 
 const COLUMNAS = 4;
 const ANCHO_POSTAL = 100;
@@ -24,13 +25,13 @@ export default class Album extends Phaser.Scene {
     const { cosecha } = cargar();
     const desbloqueadas = POSTALES.filter((postal) => cosecha >= postal.costo).length;
 
-    const volver = crearRotulo(this, 60, 28, '← Jardín', 18);
+    const volver = crearRotulo(this, 60, 28, t('jardin.album.volver'), 18);
     volver.list[0].setInteractive({ useHandCursor: true });
     volver.list[0].on('pointerdown', () => this.scene.start('Jardin'));
     crearBotonMenu(this, ANCHO - 52, 28);
 
     this.add
-      .text(ANCHO / 2, 28, `Álbum · ${desbloqueadas} de ${POSTALES.length}`, estiloTexto(28))
+      .text(ANCHO / 2, 28, t('jardin.album.titulo', { n: desbloqueadas, total: POSTALES.length }), estiloTexto(28))
       .setOrigin(0.5);
 
     POSTALES.forEach((postal, i) => {
@@ -44,7 +45,7 @@ export default class Album extends Phaser.Scene {
     crearCredito(this, ANCHO / 2, ALTO - (GENERADAS.length > 0 ? 38 : 28), 17);
     if (GENERADAS.length > 0) {
       this.add
-        .text(ANCHO / 2, ALTO - 14, 'Algunos elementos del jardín se generaron con IA a partir de su estilo.', estiloTexto(14, '#8a6a4a'))
+        .text(ANCHO / 2, ALTO - 14, t('jardin.album.ia'), estiloTexto(14, '#8a6a4a'))
         .setOrigin(0.5);
     }
   }
@@ -59,13 +60,13 @@ export default class Album extends Phaser.Scene {
   crearCandado(postal, x, y) {
     this.add.rectangle(x, y, ANCHO_POSTAL, ALTO_POSTAL, COLORES.crema).setStrokeStyle(2, COLORES.cafe);
     this.add.text(x, y - 14, '?', estiloTexto(44, '#c9b08f')).setOrigin(0.5);
-    this.add.text(x, y + 34, `cosecha ${postal.costo}`, estiloTexto(16, '#8a6a4a')).setOrigin(0.5);
+    this.add.text(x, y + 34, t('jardin.album.costo', { costo: postal.costo }), estiloTexto(16, '#8a6a4a')).setOrigin(0.5);
   }
 
   // Muestra la ilustración a pantalla completa; un toque la cierra.
   verEnGrande(clave) {
     const imagen = this.add.image(ANCHO / 2, ALTO / 2, clave).setDisplaySize(ANCHO, ALTO).setDepth(50);
-    const cerrar = crearRotulo(this, ANCHO / 2, ALTO - 28, 'toca para cerrar', 18).setDepth(51);
+    const cerrar = crearRotulo(this, ANCHO / 2, ALTO - 28, t('jardin.album.cerrar'), 18).setDepth(51);
     imagen.setInteractive();
     imagen.once('pointerdown', () => {
       imagen.destroy();
