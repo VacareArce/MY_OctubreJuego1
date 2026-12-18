@@ -83,9 +83,6 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
     this.crearVentanas();
     this.empezarRonda();
-    // El gesto de entrada (comerse una galleta, soplar el rehilete…); con el
-    // laboratorio encendido no, para que sus grabaciones empiecen siempre igual.
-    if (!activa('laboratorio')) this.vida?.presentar();
 
     this.cameras.main.fadeIn(350, 247, 236, 214);
     if (!instructivoVisto(REGLAS.llave)) this.mostrarInstructivo();
@@ -110,6 +107,10 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     this.anunciar(titulo, `Atrapa ${this.ronda.meta} gatos cuando se asomen`, () => {
       this.jugando = true;
       this.rellenar();
+      // Al pulsar «Empezar» hace su gesto de entrada (comerse una galleta, soplar el
+      // rehilete…). Con el laboratorio encendido no, para que sus grabaciones
+      // empiecen siempre igual.
+      if (!activa('laboratorio')) this.vida?.presentar();
     });
   }
 
