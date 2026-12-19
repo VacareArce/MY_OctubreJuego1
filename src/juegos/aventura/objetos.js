@@ -12,6 +12,13 @@ export const OBJETOS = [
   { clave: 'leche', nombre: { es: 'Leche', en: 'Milk' }, uno: { es: 'la leche', en: 'the milk' }, icono: 'leche' },
   // La galleta no se recoge de ninguna zona: es el premio de un encargo.
   { clave: 'galleta', nombre: { es: 'Galleta', en: 'Cookie' }, uno: { es: 'una galleta', en: 'a cookie' }, icono: 'galleta' },
+  { clave: 'flor', nombre: { es: 'Flor', en: 'Flower' }, uno: { es: 'una flor', en: 'a flower' }, icono: 'flor-prado' },
+  // La poción tampoco se recoge: es el premio del encargo de la flor.
+  { clave: 'pocion', nombre: { es: 'Poción', en: 'Potion' }, uno: { es: 'la poción de viento', en: 'the wind potion' }, icono: 'pocion' },
+  { clave: 'rollo', nombre: { es: 'Rollo de canela', en: 'Cinnamon roll' }, uno: { es: 'un rollo de canela', en: 'a cinnamon roll' }, icono: 'rollo' },
+  { clave: 'rehilete', nombre: { es: 'Rehilete', en: 'Pinwheel' }, uno: { es: 'un rehilete', en: 'a pinwheel' }, icono: 'rehilete' },
+  { clave: 'mapa', nombre: { es: 'Mapa', en: 'Map' }, uno: { es: 'el mapa del tesoro', en: 'the treasure map' }, icono: 'mapa' },
+  { clave: 'salvavidas', nombre: { es: 'Salvavidas', en: 'Life ring' }, uno: { es: 'el salvavidas', en: 'the life ring' }, icono: 'salvavidas' },
 ];
 
 // Para buscar un objeto por su clave: OBJETO.ciruela…

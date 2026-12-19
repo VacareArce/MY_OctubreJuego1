@@ -233,6 +233,303 @@ export const ENCARGOS = [
       ],
     },
   },
+  {
+    // Lestat, de mago, junto al caldero. Al cumplirlo regala la poción de viento.
+    clave: 'flor-para-la-pocion',
+    titulo: { es: 'El ingrediente que falta', en: 'The missing ingredient' },
+    lugar: 'pociones',
+    zona: 'lestat-caldero',
+    pide: ['flor'],
+    premio: 'pocion',
+    requiere: { cumplidos: ['antojo-de-ciruela'] },
+    dialogos: {
+      pedir: [
+        {
+          es: 'Lestat revuelve el caldero con una pata, sin ninguna prisa.',
+          en: 'Lestat stirs the cauldron with one paw, in no hurry at all.',
+        },
+        {
+          quien: 'lestat',
+          es: 'Mmm... a esta poción... le falta algo amarillo... una flor del prado...',
+          en: 'Mmm... this potion... is missing something yellow... a flower from the meadow...',
+        },
+        {
+          quien: 'lestat',
+          es: 'El prado queda lejos... pasando el molino... Yo iría... pero la capa pesa mucho...',
+          en: 'The meadow is far... past the windmill... I would go... but this cape is so heavy...',
+        },
+      ],
+      recordar: [
+        {
+          quien: 'lestat',
+          es: 'La flor... amarilla... del prado... El caldero y yo... esperamos...',
+          en: 'The flower... yellow... from the meadow... The cauldron and I... will wait...',
+        },
+      ],
+      gracias: [
+        {
+          es: 'Lestat deja caer la flor en el caldero. La poción se pone verde y empieza a silbar.',
+          en: 'Lestat drops the flower into the cauldron. The potion turns green and starts to whistle.',
+        },
+        {
+          quien: 'lestat',
+          es: 'Mmm... poción de viento... me salió... Toma un frasquito... yo no lo necesito...',
+          en: 'Mmm... wind potion... it worked... Take a little bottle... I do not need it...',
+        },
+      ],
+      despues: [
+        {
+          quien: 'lestat',
+          es: 'Mmm... ser mago cansa... voy a descansar... un siglo o dos...',
+          en: 'Mmm... being a wizard is tiring... I am going to rest... a century or two...',
+        },
+      ],
+    },
+  },
+  {
+    // Lois, saltando hacia las aspas del molino. La poción solo sale del encargo de la flor.
+    clave: 'viento-para-el-molino',
+    titulo: { es: 'Más viento', en: 'More wind' },
+    lugar: 'molino',
+    zona: 'lois-aspas',
+    pide: ['pocion'],
+    premio: null,
+    requiere: { cumplidos: ['bellota-saltarina'] },
+    dialogos: {
+      pedir: [
+        {
+          quien: 'lois',
+          es: '¡Estas aspas son lentísimas! ¡Así no hay quien juegue! ¡Les falta viento!',
+          en: 'These blades are so slow! Nobody can play like this! They need more wind!',
+        },
+        {
+          quien: 'lois',
+          es: '¡Dicen que con las pociones se hace viento! ¡Tráeme un poco! ¡Mucho! ¡Ya!',
+          en: 'They say you can make wind with potions! Bring me a little! A lot! Now!',
+        },
+      ],
+      recordar: [
+        {
+          quien: 'lois',
+          es: '¿Y el viento? ¿Ya? ¡Pregunta donde las pociones, pasando la cocina! ¡Corre!',
+          en: 'And the wind? Yet? Ask over at the potions, past the kitchen! Run!',
+        },
+      ],
+      gracias: [
+        {
+          es: 'Destapas el frasquito. Sale una brisa verde y las aspas empiezan a girar de verdad.',
+          en: 'You open the little bottle. A green breeze comes out and the blades really start to spin.',
+        },
+        {
+          quien: 'lois',
+          es: '¡¡Sííí!! ¡Ahora sí! ¡Mira cómo giran! ¡Mira cómo salto!',
+          en: 'Yesss!! Now we are talking! Look at them spin! Look at me jump!',
+        },
+      ],
+      despues: [
+        {
+          quien: 'lois',
+          es: '¡Giran, giran, giran! ¡Y yo salto, salto, salto!',
+          en: 'They spin, spin, spin! And I jump, jump, jump!',
+        },
+      ],
+    },
+  },
+  {
+    // Lestat, asomado a la ventana del molino.
+    clave: 'pan-para-el-molinero',
+    titulo: { es: 'El molinero con hambre', en: 'The hungry miller' },
+    lugar: 'molino',
+    zona: 'lestat-ventana',
+    pide: ['rollo'],
+    premio: null,
+    requiere: { cumplidos: ['leche-fresca'] },
+    dialogos: {
+      pedir: [
+        {
+          quien: 'lestat',
+          es: 'Mmm... aquí se muele harina todo el día... y yo nunca pruebo el pan...',
+          en: 'Mmm... flour gets ground here all day long... and I never get to taste the bread...',
+        },
+        {
+          quien: 'lestat',
+          es: 'En la cocina... huele a rollos de canela... ¿Me traes uno?... Yo vigilo el molino...',
+          en: 'In the kitchen... it smells of cinnamon rolls... Bring me one?... I will watch the mill...',
+        },
+      ],
+      recordar: [
+        {
+          quien: 'lestat',
+          es: 'El rollo de canela... está en un platito... en la cocina... junto al árbol...',
+          en: 'The cinnamon roll... is on a little plate... in the kitchen... next to the tree...',
+        },
+      ],
+      gracias: [
+        {
+          es: 'Lestat huele el rollo un buen rato antes de darle el primer mordisco.',
+          en: 'Lestat sniffs the roll for a good while before taking the first bite.',
+        },
+        {
+          quien: 'lestat',
+          es: 'Mmm... canela... valió la pena... moler tanta harina... Gracias...',
+          en: 'Mmm... cinnamon... it was worth it... grinding all that flour... Thank you...',
+        },
+      ],
+      despues: [
+        {
+          quien: 'lestat',
+          es: 'Zzz... el molinero... hace la siesta... vuelva más tarde... Zzz...',
+          en: 'Zzz... the miller... is having a nap... come back later... Zzz...',
+        },
+      ],
+    },
+  },
+  {
+    // Lois, en la ventana de la cocina, cuando ya vio girar las aspas con la poción.
+    clave: 'algo-que-gire',
+    titulo: { es: 'Algo que gire', en: 'Something that spins' },
+    lugar: 'cocina',
+    zona: 'lois-ventana',
+    pide: ['rehilete'],
+    premio: null,
+    requiere: { cumplidos: ['viento-para-el-molino'] },
+    dialogos: {
+      pedir: [
+        {
+          quien: 'lois',
+          es: '¡Desde aquí no se ven las aspas! ¡Y en esta ventana no gira nada! ¡Nada de nada!',
+          en: 'You cannot see the blades from here! And nothing spins in this window! Nothing at all!',
+        },
+        {
+          quien: 'lois',
+          es: '¡Quiero un rehilete! ¡De los que hay en el campo del molino! ¡Para mi ventana!',
+          en: 'I want a pinwheel! One of those in the field by the windmill! For my window!',
+        },
+      ],
+      recordar: [
+        {
+          quien: 'lois',
+          es: '¿Mi rehilete? ¡Están clavados en el campo, junto al molino! ¡Hay un montón!',
+          en: 'My pinwheel? They are stuck in the field, by the windmill! There are loads!',
+        },
+      ],
+      gracias: [
+        {
+          es: 'Pones el rehilete en la ventana. Con la primera brisa empieza a girar.',
+          en: 'You put the pinwheel in the window. With the first breeze it starts to spin.',
+        },
+        {
+          quien: 'lois',
+          es: '¡Gira! ¡Gira solo! ¡Es el mejor regalo del mundo! ¡No lo toques, es mío!',
+          en: 'It spins! It spins by itself! It is the best present in the world! Hands off, it is mine!',
+        },
+      ],
+      despues: [
+        {
+          es: 'Lois le da golpecitos al rehilete con la pata para que no pare nunca.',
+          en: 'Lois taps the pinwheel with her paw so that it never stops.',
+        },
+      ],
+    },
+  },
+  {
+    // Lois, pirata con parche, en la cubierta del barco.
+    clave: 'mapa-del-tesoro',
+    titulo: { es: 'El mapa de la capitana', en: "The captain's map" },
+    lugar: 'barco',
+    zona: 'lois-pirata',
+    pide: ['mapa'],
+    premio: null,
+    requiere: { cumplidos: ['galleta-para-lois'] },
+    dialogos: {
+      pedir: [
+        {
+          quien: 'lois',
+          es: '¡Soy la capitana Lois! ¡Tengo barco! ¡Tengo parche! ¡Pero no tengo mapa!',
+          en: 'I am Captain Lois! I have a boat! I have an eye patch! But I have no map!',
+        },
+        {
+          quien: 'lois',
+          es: '¡Sin mapa no hay tesoro! ¡Dejé uno tirado en el prado! ¡Tráelo, marinera!',
+          en: 'No map, no treasure! I left one lying in the meadow! Fetch it, sailor!',
+        },
+      ],
+      recordar: [
+        {
+          quien: 'lois',
+          es: '¿Y mi mapa? ¡Está en el prado, sobre el pasto! ¡Una capitana no espera!',
+          en: 'And my map? It is in the meadow, on the grass! A captain does not wait!',
+        },
+      ],
+      gracias: [
+        {
+          es: 'Lois desenrolla el mapa y lo mira del derecho, del revés y otra vez del derecho.',
+          en: 'Lois unrolls the map and looks at it right side up, upside down and right side up again.',
+        },
+        {
+          quien: 'lois',
+          es: '¡La equis! ¡Ahí está el tesoro! ¡Seguro que son galletas! ¡Leven anclas!',
+          en: 'The X! That is where the treasure is! It must be cookies! Anchors aweigh!',
+        },
+      ],
+      despues: [
+        {
+          quien: 'lois',
+          es: '¡Rumbo a la equis! ¡A toda vela! ¡Bueno, cuando el vigía se despierte!',
+          en: 'Set course for the X! Full sail! Well, as soon as the lookout wakes up!',
+        },
+      ],
+    },
+  },
+  {
+    // Lestat, echado en el prado, cuando ya comió su rollo de canela.
+    clave: 'almohada-redonda',
+    titulo: { es: 'Una almohada redonda', en: 'A round pillow' },
+    lugar: 'prado',
+    zona: 'lestat-echado',
+    pide: ['salvavidas'],
+    premio: null,
+    requiere: { cumplidos: ['pan-para-el-molinero'] },
+    dialogos: {
+      pedir: [
+        {
+          quien: 'lestat',
+          es: 'Mmm... con la barriga llena... toca siesta... pero al pasto... le falta almohada...',
+          en: 'Mmm... with a full belly... it is nap time... but this grass... has no pillow...',
+        },
+        {
+          quien: 'lestat',
+          es: 'En el barco... cuelga algo redondo y blandito... rosado... Eso serviría...',
+          en: 'On the boat... hangs something round and soft... pink... That would do...',
+        },
+      ],
+      recordar: [
+        {
+          quien: 'lestat',
+          es: 'La almohada rosada... la del barco... bajando por el prado... Yo espero aquí...',
+          en: 'The pink pillow... the one on the boat... down past the meadow... I will wait here...',
+        },
+      ],
+      gracias: [
+        {
+          es: 'Lestat apoya la cabeza en el salvavidas y cierra los ojos antes de decir nada.',
+          en: 'Lestat rests his head on the life ring and closes his eyes before saying a word.',
+        },
+        {
+          quien: 'lestat',
+          es: 'Mmm... perfecta... gracias... buenas... noches...',
+          en: 'Mmm... perfect... thank you... good... night...',
+        },
+      ],
+      despues: [
+        {
+          quien: 'lestat',
+          es: 'Zzz... Zzz... Zzz...',
+          en: 'Zzz... Zzz... Zzz...',
+        },
+      ],
+    },
+  },
 ];
 
 // Para buscar un encargo por su clave: ENCARGO['antojo-de-ciruela']…

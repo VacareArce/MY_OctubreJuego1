@@ -36,6 +36,10 @@ export const CALCOMANIAS = [
 
   // La campaña
   { clave: 'leche', origen: 'dia-01', x: 182, y: 832, rx: 44, ry: 54, ancho: 40 },
+  { clave: 'flor-prado', origen: 'dia-10', x: 185, y: 490, rx: 42, ry: 38, ancho: 44 },
+  { clave: 'pocion', origen: 'dia-04', x: 190, y: 1215, rx: 34, ry: 48, ancho: 34 },
+  { clave: 'rollo', origen: 'dia-05', x: 868, y: 678, rx: 48, ry: 38, ancho: 46 },
+  { clave: 'mapa', origen: 'dia-10', x: 772, y: 765, rx: 118, ry: 105, ancho: 56 },
 
   // Nivel 1 · Atrapa a los gatos (señuelo)
   { clave: 'sombrero', origen: 'dia-11', x: 490, y: 240, rx: 58, ry: 36, ancho: 60 },

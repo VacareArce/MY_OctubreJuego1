@@ -30,7 +30,10 @@
 //   cumplidos = encargos ya cumplidos; pedidos = encargos ya pedidos; tiene = objetos que se llevan;
 //   momento   = (reservado) momento de la historia; todavía no se tiene en cuenta.
 //
-// Las coordenadas de los gatos y objetos salen de las medidas de gatos/escondites.js (días 1 y 6).
+// Las coordenadas de los gatos y objetos de los días 1 y 6 salen de las medidas de gatos/escondites.js;
+// las de los demás lugares se midieron sobre cada ilustración (con ?debug se ven los contornos).
+//
+// El mapa: pociones ← cocina ← árbol → ciruelas → molino → prado; y del prado, hacia abajo, el barco.
 
 export const LUGAR_INICIAL = 'arbol';
 
@@ -39,7 +42,10 @@ export const LUGARES = [
     clave: 'arbol',
     nombre: { es: 'El árbol', en: 'The tree' },
     fondo: 'dia-01',
-    salidas: [{ hacia: 'ciruelas', lado: 'derecha', y: 250 }],
+    salidas: [
+      { hacia: 'ciruelas', lado: 'derecha', y: 250 },
+      { hacia: 'cocina', lado: 'izquierda', y: 320 },
+    ],
     zonas: [
       {
         // Lestat sentado en la banca: es quien pide el encargo.
@@ -103,7 +109,10 @@ export const LUGARES = [
     clave: 'ciruelas',
     nombre: { es: 'Las ciruelas', en: 'The plum trees' },
     fondo: 'dia-06',
-    salidas: [{ hacia: 'arbol', lado: 'izquierda', y: 337 }],
+    salidas: [
+      { hacia: 'arbol', lado: 'izquierda', y: 337 },
+      { hacia: 'molino', lado: 'derecha', y: 240 },
+    ],
     zonas: [
       {
         // Lois panza arriba, jugando con una ciruela (abajo a la izquierda).
@@ -161,6 +170,294 @@ export const LUGARES = [
             en: 'You reach up and pick a ripe, purple plum.',
           },
         ],
+      },
+    ],
+  },
+  {
+    clave: 'cocina',
+    nombre: { es: 'La cocina', en: 'The kitchen' },
+    fondo: 'dia-05',
+    salidas: [
+      { hacia: 'arbol', lado: 'derecha', y: 418 },
+      { hacia: 'pociones', lado: 'izquierda', y: 420 },
+    ],
+    zonas: [
+      {
+        // Lois echada en la ventana, mirando hacia afuera.
+        clave: 'lois-ventana',
+        forma: { elipse: [220, 152, 50, 38] },
+        personaje: 'lois',
+        mirar: [
+          {
+            quien: 'lois',
+            es: '¡Desde esta ventana se ve todo! ¡El árbol! ¡Las ciruelas! ¡Un pájaro! ¡Otro pájaro!',
+            en: 'You can see everything from this window! The tree! The plums! A bird! Another bird!',
+          },
+        ],
+      },
+      {
+        // Lestat acostado encima del horno, que está calientito.
+        clave: 'lestat-horno',
+        forma: { elipse: [103, 225, 55, 28] },
+        personaje: 'lestat',
+        mirar: [
+          {
+            es: 'Lestat está echado sobre el horno, tibio como un pan.',
+            en: 'Lestat is lying on top of the oven, warm as a loaf of bread.',
+          },
+          {
+            quien: 'lestat',
+            es: 'Mmm... el mejor sitio de la casa... calientito... y huele a canela...',
+            en: 'Mmm... the best spot in the house... toasty... and it smells of cinnamon...',
+          },
+        ],
+      },
+      {
+        // El rollo de canela servido en el platito, junto al florero.
+        clave: 'rollo',
+        forma: { elipse: [434, 340, 28, 22] },
+        da: 'rollo',
+        alRecoger: [
+          {
+            es: 'Tomas el rollo de canela del platito. Todavía está tibio.',
+            en: 'You take the cinnamon roll from the little plate. It is still warm.',
+          },
+        ],
+        mirar: [{ es: 'Un rollo de canela recién hecho, servido en un platito.', en: 'A freshly baked cinnamon roll, served on a little plate.' }],
+      },
+      {
+        // La puerta del horno, con los rollos dorándose.
+        clave: 'horno',
+        forma: { elipse: [100, 312, 75, 40] },
+        mirar: [{ es: 'Los rollos de canela se doran en el horno. Les falta un ratito.', en: 'The cinnamon rolls are browning in the oven. They need a little longer.' }],
+      },
+      {
+        // El libro de recetas abierto sobre la mesa.
+        clave: 'recetario',
+        forma: { elipse: [412, 487, 60, 45] },
+        mirar: [
+          {
+            es: 'El recetario está abierto en los rollos de canela. La página tiene huellas de gato.',
+            en: 'The recipe book is open at the cinnamon rolls. The page has paw prints on it.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    clave: 'pociones',
+    nombre: { es: 'Las pociones', en: 'The potions' },
+    fondo: 'dia-04',
+    salidas: [{ hacia: 'cocina', lado: 'derecha', y: 425 }],
+    zonas: [
+      {
+        // Lois, con sombrero azul, empujando un frasco desde la repisa de la ventana.
+        clave: 'lois-repisa',
+        forma: { elipse: [82, 240, 48, 65] },
+        personaje: 'lois',
+        mirar: [
+          {
+            es: 'Lois empuja un frasco con la pata, poquito a poco, hasta el borde de la repisa.',
+            en: 'Lois nudges a bottle with her paw, little by little, to the edge of the shelf.',
+          },
+          {
+            quien: 'lois',
+            es: '¡Yo no fui! ¡Se cayó solo! ¡Además, a la poción le faltaba algo naranja!',
+            en: 'It was not me! It fell on its own! Besides, the potion needed something orange!',
+          },
+        ],
+      },
+      {
+        // Lestat, con sombrero rojo y capa, apoyado en el caldero.
+        clave: 'lestat-caldero',
+        forma: { elipse: [72, 470, 50, 85] },
+        personaje: 'lestat',
+      },
+      {
+        // El caldero con la poción a medio hacer.
+        clave: 'caldero',
+        forma: { elipse: [145, 510, 48, 38] },
+        mirar: [{ es: 'El caldero burbujea despacio. Huele a menta y a lluvia.', en: 'The cauldron bubbles slowly. It smells of mint and rain.' }],
+      },
+      {
+        // Las notas amarillas clavadas en la pared.
+        clave: 'notas',
+        forma: { elipse: [370, 210, 65, 40] },
+        mirar: [
+          {
+            es: 'Notas con dibujos: dos corazones, dos árboles, una vela y una que solo dice «Zzz».',
+            en: 'Notes with drawings: two hearts, two trees, a candle and one that just says "Zzz".',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    clave: 'molino',
+    nombre: { es: 'El molino', en: 'The windmill' },
+    fondo: 'dia-13',
+    salidas: [
+      { hacia: 'ciruelas', lado: 'izquierda', y: 250 },
+      { hacia: 'prado', lado: 'derecha', y: 475 },
+    ],
+    zonas: [
+      {
+        // Lois en pleno salto hacia las aspas del molino.
+        clave: 'lois-aspas',
+        forma: { elipse: [272, 268, 40, 28] },
+        personaje: 'lois',
+        mirar: [
+          {
+            quien: 'lois',
+            es: '¡Salto! ¡Y otro salto! ¡Un día de estos atrapo un aspa y doy la vuelta entera!',
+            en: 'Jump! And another jump! One of these days I will catch a blade and go all the way round!',
+          },
+        ],
+      },
+      {
+        // Lestat asomado a la ventana del molino.
+        clave: 'lestat-ventana',
+        forma: { elipse: [420, 325, 28, 32] },
+        personaje: 'lestat',
+        mirar: [
+          {
+            quien: 'lestat',
+            es: 'Mmm... desde esta ventana... veo girar las aspas... una... y otra... y me da sueño...',
+            en: 'Mmm... from this window... I watch the blades turn... one... and another... and I get sleepy...',
+          },
+        ],
+      },
+      {
+        // Uno de los rehiletes clavados en el campo.
+        clave: 'rehiletes',
+        forma: { elipse: [52, 545, 34, 36] },
+        da: 'rehilete',
+        alRecoger: [{ es: 'Sacas un rehilete de la tierra. Gira en cuanto lo levantas.', en: 'You pull a pinwheel out of the ground. It spins the moment you lift it.' }],
+        mirar: [{ es: 'Rehiletes clavados en el campo, como molinos chiquitos.', en: 'Pinwheels stuck in the field, like tiny windmills.' }],
+      },
+      {
+        // La puerta redonda del molino.
+        clave: 'puerta',
+        forma: { elipse: [420, 410, 34, 34] },
+        mirar: [{ es: 'La puerta del molino está cerrada. Adentro huele a harina.', en: 'The windmill door is closed. Inside, it smells of flour.' }],
+      },
+      {
+        // Las aspas grandes del molino (van al final: son la zona más grande).
+        clave: 'aspas',
+        forma: { elipse: [405, 150, 90, 90] },
+        mirar: [{ es: 'Las aspas giran despacio, sin apuro.', en: 'The blades turn slowly, in no hurry.' }],
+      },
+    ],
+  },
+  {
+    clave: 'prado',
+    nombre: { es: 'El prado', en: 'The meadow' },
+    fondo: 'dia-10',
+    salidas: [
+      { hacia: 'molino', lado: 'izquierda', y: 150 },
+      { hacia: 'barco', lado: 'abajo', y: 420 },
+    ],
+    zonas: [
+      {
+        // Lois panza arriba, a la izquierda (collar azul).
+        clave: 'lois-panza',
+        forma: { elipse: [172, 302, 42, 58] },
+        personaje: 'lois',
+        mirar: [
+          {
+            quien: 'lois',
+            es: '¡Mira! ¡Esa nube parece un pez! ¡Y esa otra, un pez más grande! ¡Me dio hambre!',
+            en: 'Look! That cloud looks like a fish! And that other one, a bigger fish! Now I am hungry!',
+          },
+        ],
+      },
+      {
+        // Lestat echado a la derecha (collar rosado).
+        clave: 'lestat-echado',
+        forma: { elipse: [408, 280, 62, 40] },
+        personaje: 'lestat',
+        mirar: [
+          {
+            quien: 'lestat',
+            es: 'Mmm... el pasto está tibio... no pienso moverme... en todo el día...',
+            en: 'Mmm... the grass is warm... I do not plan to move... all day...',
+          },
+        ],
+      },
+      {
+        // El mapa del tesoro, sobre el pasto.
+        clave: 'mapa',
+        forma: { elipse: [386, 382, 55, 48] },
+        da: 'mapa',
+        alRecoger: [{ es: 'Enrollas el mapa del tesoro con cuidado.', en: 'You roll up the treasure map carefully.' }],
+        mirar: [
+          {
+            es: 'Un mapa del tesoro: un barquito, un camino de puntos y una equis rosada.',
+            en: 'A treasure map: a little boat, a dotted path and a pink X.',
+          },
+        ],
+      },
+      {
+        // La brújula que cuelga del cinturón.
+        clave: 'brujula',
+        forma: { elipse: [247, 332, 16, 18] },
+        mirar: [{ es: 'La brújula señala hacia el mar, como si tuviera prisa.', en: 'The compass points toward the sea, as if it were in a hurry.' }],
+      },
+      {
+        // Una de las flores amarillas del prado.
+        clave: 'flores',
+        forma: { elipse: [92, 245, 28, 26] },
+        da: 'flor',
+        alRecoger: [{ es: 'Cortas una flor amarilla, la más abierta.', en: 'You pick a yellow flower, the most open one.' }],
+        mirar: [{ es: 'Flores amarillas que se mecen con el viento.', en: 'Yellow flowers swaying in the wind.' }],
+      },
+    ],
+  },
+  {
+    clave: 'barco',
+    nombre: { es: 'El barco', en: 'The boat' },
+    fondo: 'dia-11',
+    salidas: [{ hacia: 'prado', lado: 'arriba', y: 430 }],
+    zonas: [
+      {
+        // Lestat con sombrero rojo, echado en la cesta del mástil.
+        clave: 'lestat-vigia',
+        forma: { elipse: [222, 135, 50, 32] },
+        personaje: 'lestat',
+        mirar: [
+          {
+            quien: 'lestat',
+            es: 'Mmm... soy el vigía... vigilo... con los ojos cerrados... se oye mejor el mar...',
+            en: 'Mmm... I am the lookout... I keep watch... with my eyes closed... you hear the sea better...',
+          },
+        ],
+      },
+      {
+        // Lois con parche de pirata, sentada en la cubierta.
+        clave: 'lois-pirata',
+        forma: { elipse: [272, 436, 40, 38] },
+        personaje: 'lois',
+        mirar: [
+          {
+            quien: 'lois',
+            es: '¡Soy la capitana Lois! ¡Terror de los siete mares! ¡Y de los ratones!',
+            en: 'I am Captain Lois! Terror of the seven seas! And of mice!',
+          },
+        ],
+      },
+      {
+        // El salvavidas rosado que cuelga del casco.
+        clave: 'salvavidas',
+        forma: { elipse: [131, 487, 28, 28] },
+        da: 'salvavidas',
+        alRecoger: [{ es: 'Descuelgas el salvavidas. Es blandito, como una almohada.', en: 'You unhook the life ring. It is soft, like a pillow.' }],
+        mirar: [{ es: 'Un salvavidas rosado, por si algún gato se cae al agua.', en: 'A pink life ring, in case some cat falls into the water.' }],
+      },
+      {
+        // La vela blanca con sus dos parches (va al final: es la zona más grande).
+        clave: 'vela',
+        forma: { elipse: [200, 310, 135, 105] },
+        mirar: [{ es: 'La vela tiene dos parches, uno rosado y uno amarillo, cosidos con cariño.', en: 'The sail has two patches, one pink and one yellow, sewn on with love.' }],
       },
     ],
   },

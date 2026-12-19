@@ -65,7 +65,9 @@ const LISTA = {
   margen: 22, // espacio entre el borde del papel y las filas
   cabecera: 84, // espacio de arriba, donde va el título
   yTitulo: 42, // altura del título, contada desde el borde de arriba del papel
-  fila: 58, // alto de cada fila
+  fila: 58, // alto de cada fila cuando hay pocas
+  filaMinima: 36, // alto de cada fila cuando hay tantas que no caben a su alto normal
+  altoMaximo: 640, // alto máximo del cartel (la pantalla mide 675)
   anchoEstado: 104, // espacio reservado a la derecha de cada fila para «Cumplido» / «Pendiente»
   boton: 62, // alto reservado para cada botón de abajo
   pie: 14, // espacio de abajo
@@ -383,7 +385,10 @@ export default class Aventura extends Phaser.Scene {
     const final = todoCumplido(this.estado);
     const filas = Math.max(1, conocidos.length);
     const botones = final ? 2 : 1;
-    const alto = LISTA.cabecera + filas * LISTA.fila + botones * LISTA.boton + LISTA.pie;
+    // Con muchos encargos, las filas se aprietan para que el cartel no se salga de la pantalla.
+    const fijo = LISTA.cabecera + botones * LISTA.boton + LISTA.pie;
+    const altoFila = Phaser.Math.Clamp(Math.floor((LISTA.altoMaximo - fijo) / filas), LISTA.filaMinima, LISTA.fila);
+    const alto = fijo + filas * altoFila;
     const techo = ALTO / 2 - alto / 2;
     const izquierda = cx - LISTA.ancho / 2 + LISTA.margen;
     const derecha = cx + LISTA.ancho / 2 - LISTA.margen;
@@ -396,22 +401,22 @@ export default class Aventura extends Phaser.Scene {
 
     if (conocidos.length === 0) {
       const vacio = { ...estiloTexto(21, '#8a6a4a'), align: 'center', wordWrap: { width: LISTA.ancho - LISTA.margen * 2 } };
-      piezas.push(this.add.text(cx, techo + LISTA.cabecera + LISTA.fila / 2, t('aventura.encargos.vacio'), vacio).setOrigin(0.5));
+      piezas.push(this.add.text(cx, techo + LISTA.cabecera + altoFila / 2, t('aventura.encargos.vacio'), vacio).setOrigin(0.5));
     }
     conocidos.forEach((encargo, i) => {
-      const y = techo + LISTA.cabecera + i * LISTA.fila + LISTA.fila / 2;
+      const y = techo + LISTA.cabecera + i * altoFila + altoFila / 2;
       const cumplido = estadoDelEncargo(this.estado, encargo.clave) === 'cumplido';
       const nombre = { ...estiloTexto(21, '#5a3418'), wordWrap: { width: derecha - izquierda - LISTA.anchoEstado } };
       const estiloEstado = estiloTexto(19, cumplido ? LISTA.colorCumplido : LISTA.colorPendiente);
       piezas.push(
-        this.add.rectangle(cx, y - LISTA.fila / 2, LISTA.ancho - LISTA.margen * 2, 2, COLORES.mostaza, 0.6),
+        this.add.rectangle(cx, y - altoFila / 2, LISTA.ancho - LISTA.margen * 2, 2, COLORES.mostaza, 0.6),
         this.add.text(izquierda, y, t(encargo.titulo), nombre).setOrigin(0, 0.5),
         this.add.text(derecha, y, t(cumplido ? 'aventura.encargos.cumplido' : 'aventura.encargos.pedido'), estiloEstado).setOrigin(1, 0.5)
       );
     });
 
     // Los botones, de arriba abajo: «Volver a empezar» (solo si ya está todo) y «Cerrar».
-    let yBoton = techo + LISTA.cabecera + filas * LISTA.fila + LISTA.boton / 2;
+    let yBoton = techo + LISTA.cabecera + filas * altoFila + LISTA.boton / 2;
     if (final) {
       piezas.push(crearBoton(this, cx, yBoton, t('aventura.reiniciar'), () => this.reiniciar(), LISTA.anchoBoton));
       yBoton += LISTA.boton;

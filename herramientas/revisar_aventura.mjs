@@ -279,6 +279,23 @@ async function grupoDelCatalogo() {
 
 // ---------- 3. Partida automática ----------
 
+// El camino más corto (lista de lugares por los que hay que pasar) desde donde está la protagonista
+// hasta el primer lugar que cumple `sirve`, usando solo salidas abiertas. Si no hay, null.
+function caminoHasta(estado, sirve) {
+  const pendientes = [[estado.lugar, []]];
+  const vistos = new Set([estado.lugar]);
+  while (pendientes.length > 0) {
+    const [lugar, camino] = pendientes.shift();
+    if (camino.length > 0 && sirve(lugar)) return camino;
+    for (const salida of salidasAbiertas({ ...estado, lugar })) {
+      if (vistos.has(salida.hacia)) continue;
+      vistos.add(salida.hacia);
+      pendientes.push([salida.hacia, [...camino, salida.hacia]]);
+    }
+  }
+  return null;
+}
+
 grupo('3. Partida automática', () => {
   const estado = crearAventura();
   const ruta = [`Empieza en «${estado.lugar}»`];
@@ -303,8 +320,9 @@ grupo('3. Partida automática', () => {
       sinProgreso.add(estado.lugar);
       continue;
     }
-    const salida = salidasAbiertas(estado).find((s) => !sinProgreso.has(s.hacia));
-    if (!salida) {
+    // Camina hacia el lugar más cercano que todavía no se probó desde el último avance.
+    const camino = caminoHasta(estado, (lugar) => !sinProgreso.has(lugar));
+    if (!camino) {
       const pendientes = ENCARGOS.filter((e) => estadoDelEncargo(estado, e.clave) !== 'cumplido').map((e) => {
         const situacion = estadoDelEncargo(estado, e.clave);
         if (situacion === 'sin-conocer') return `«${e.clave}» (nunca se llega a pedir: ¿su «requiere» se cumple y su zona es alcanzable?)`;
@@ -312,9 +330,11 @@ grupo('3. Partida automática', () => {
       });
       assert.fail(`la partida se atascó en «${estado.lugar}». No se puede cumplir: ${pendientes.join('; ')}`);
     }
-    irA(estado, salida.hacia);
+    for (const lugar of camino) {
+      irA(estado, lugar);
+      ruta.push(`va a «${estado.lugar}»`);
+    }
     sinProgreso.add(estado.lugar);
-    ruta.push(`va a «${estado.lugar}»`);
   }
   assert.equal(encargosCumplidos(estado), ENCARGOS.length);
   assert.deepEqual(estado.inventario.filter((o) => ENCARGOS.some((e) => e.pide.includes(o))), [], 'al terminar no deben sobrar objetos pedidos');
@@ -343,7 +363,7 @@ grupo('4. Casos de reglas', () => {
   assert.equal(todoCumplido(e), false);
   assert.equal(encargosCumplidos(e), 0);
   assert.deepEqual(pistas(e), [{ zona: 'lestat-banca', tipo: 'pedir' }]);
-  assert.deepEqual(salidasAbiertas(e).map((s) => s.hacia), ['ciruelas']);
+  assert.deepEqual(salidasAbiertas(e).map((s) => s.hacia), ['ciruelas', 'cocina']);
 
   // zonaEn: elipse, fuera, y polígono.
   assert.equal(zonaEn(LUGAR.arbol, 440, 395)?.clave, 'lestat-banca');
