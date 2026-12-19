@@ -9,6 +9,7 @@
 // Las reglas están en juegos/pesca/reglas.js; aquí solo se dibujan.
 import Phaser from 'phaser';
 import { ANCHO, ALTO, COLORES, estiloTexto } from '../../comun/config.js';
+import { t } from '../../comun/idioma.js';
 import { PECES, ZONAS } from './peces.js';
 import { crearBoton, crearRotulo, crearBotonMenu, crearBotonPausa, crearBotonVersiones } from '../../comun/interfaz.js';
 import { marcarCompletado } from '../../comun/progreso.js';
@@ -82,7 +83,7 @@ export default class NivelPesca extends Phaser.Scene {
       const resultado = pesca.avanzarLucha(this.lucha, segundos, this.presionando || espacio);
       this.dibujarLucha();
       if (resultado === 'pescado') this.pescado();
-      if (resultado === 'escapo') this.seEscapo('¡Se soltó!');
+      if (resultado === 'escapo') this.seEscapo('pesca.fallo.suelta');
     }
   }
 
@@ -100,14 +101,8 @@ export default class NivelPesca extends Phaser.Scene {
     this.alerta.setVisible(momento === 'pica');
     this.hundimiento = momento === 'pica' || momento === 'lucha' ? 10 : 0;
 
-    const textos = {
-      listo: 'Toca para lanzar el anzuelo',
-      lanzando: 'Toca otra vez: orilla, media u honda',
-      esperando: `Zona ${this.zona?.nombre.toLowerCase()}. Espera a que pique…`,
-      pica: '¡PICA! ¡Toca ya!',
-      lucha: 'Mantén presionado para subir la red',
-    };
-    this.guia.cambiarTexto(textos[momento]);
+    // Cada momento tiene su frase en src/comun/textos/pesca.js.
+    this.guia.cambiarTexto(t(`pesca.guia.${momento}`, { zona: this.zona ? t(this.zona.dentro) : '' }));
   }
 
   // Un toque en la pantalla (o la barra espaciadora) según el momento.
@@ -122,7 +117,7 @@ export default class NivelPesca extends Phaser.Scene {
       // Algo pica después de un rato que no se puede adivinar.
       this.temporizador = this.time.delayedCall(Phaser.Math.Between(1300, 4200), () => this.picar());
     } else if (this.momento === 'esperando') {
-      this.seEscapo('¡Muy pronto!');
+      this.seEscapo('pesca.fallo.pronto');
     } else if (this.momento === 'pica') {
       this.lucha = pesca.crearLucha(this.pez);
       this.prepararColumna();
@@ -136,12 +131,13 @@ export default class NivelPesca extends Phaser.Scene {
     this.cameras.main.shake(140, 0.004);
     this.tweens.add({ targets: this.alerta, scale: { from: 0.4, to: 1 }, duration: 180, ease: 'Back.easeOut' });
     // Si no se toca a tiempo, se va.
-    this.temporizador = this.time.delayedCall(TIEMPO_PARA_REACCIONAR, () => this.seEscapo('Se fue… ¡toca más rápido!'));
+    this.temporizador = this.time.delayedCall(TIEMPO_PARA_REACCIONAR, () => this.seEscapo('pesca.fallo.tarde'));
   }
 
-  seEscapo(mensaje) {
+  // clave = la frase completa del catálogo que explica por qué se escapó.
+  seEscapo(clave) {
     this.cambiarMomento('listo');
-    this.guia.cambiarTexto(`${mensaje} Toca para lanzar`);
+    this.guia.cambiarTexto(t(clave));
   }
 
   pescado() {
@@ -196,7 +192,7 @@ export default class NivelPesca extends Phaser.Scene {
       this.piezasMedidor.push(
         this.add.rectangle(x, MEDIDOR.y, ancho, MEDIDOR.alto, COLORES_ZONA[i]).setOrigin(0, 0.5).setStrokeStyle(2, COLORES.cafe),
         this.add
-          .text(x + ancho / 2, MEDIDOR.y - 22, zona.nombre, estiloTexto(17, '#ffffff'))
+          .text(x + ancho / 2, MEDIDOR.y - 22, t(zona.nombre), estiloTexto(17, '#ffffff'))
           .setOrigin(0.5)
           .setStroke('#3f5c96', 4)
       );
@@ -229,7 +225,7 @@ export default class NivelPesca extends Phaser.Scene {
 
   prepararColumna() {
     const conocido = Boolean(this.libreta[this.pez.clave]);
-    this.nombreEnLucha.setText(conocido ? this.pez.nombre.split(' ')[0] : '???');
+    this.nombreEnLucha.setText(conocido ? t(this.pez.corto) : '???');
     this.iconoPez.setTexture(this.texturaDe(this.pez));
     this.ajustarAncho(this.iconoPez, 38);
     // Si todavía no lo has pescado, solo se ve la sombra.
@@ -256,7 +252,7 @@ export default class NivelPesca extends Phaser.Scene {
     crearBotonVersiones(this);
     crearBotonPausa(this, 114, 28, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true) }));
 
-    this.botonLibreta = crearRotulo(this, ANCHO - 76, 28, 'Libreta 0/9', 18);
+    this.botonLibreta = crearRotulo(this, ANCHO - 76, 28, t('pesca.libreta.boton', { hechos: 0, total: PECES.length }), 18);
     this.botonLibreta.list[0].setInteractive({ useHandCursor: true });
     this.botonLibreta.list[0].on('pointerdown', () => this.mostrarLibreta());
     this.actualizarLibreta();
@@ -269,7 +265,7 @@ export default class NivelPesca extends Phaser.Scene {
   }
 
   actualizarLibreta() {
-    this.botonLibreta.cambiarTexto(`Libreta ${pesca.especiesPescadas(this.libreta)}/${PECES.length}`);
+    this.botonLibreta.cambiarTexto(t('pesca.libreta.boton', { hechos: pesca.especiesPescadas(this.libreta), total: PECES.length }));
   }
 
   crearControles() {
@@ -333,20 +329,21 @@ export default class NivelPesca extends Phaser.Scene {
 
     const papel = this.add.rectangle(cx, 330, 340, 380, COLORES.crema).setStrokeStyle(4, COLORES.cafe);
     const titulo = this.add
-      .text(cx, 182, aviso.nuevo ? '¡Pesca nueva!' : '¡Lo pescaste!', estiloTexto(36, '#5a3418'))
+      .text(cx, 182, t(aviso.nuevo ? 'pesca.captura.nueva' : 'pesca.captura.repetida'), estiloTexto(36, '#5a3418'))
       .setOrigin(0.5);
     const imagen = this.add.image(cx, 280, this.texturaDe(pez));
     this.ajustarAncho(imagen, 120);
-    const nombre = this.add.text(cx, 366, pez.nombre, estiloTexto(28, '#5a3418')).setOrigin(0.5);
+    const nombre = this.add.text(cx, 366, t(pez.nombre), estiloTexto(28, '#5a3418')).setOrigin(0.5);
 
-    let detalle = `${cm} cm`;
-    if (aviso.record) detalle += ' · ¡nuevo récord!';
-    if (aviso.nuevo && completa) detalle += '\n¡Libreta completa!';
-    else if (aviso.nuevo) detalle += `\n${total} de ${PECES.length} en la libreta`;
+    // Primer renglón: la medida (y si es récord). Segundo: cómo va la libreta (solo si es una especie nueva).
+    const renglones = [t(aviso.record ? 'pesca.captura.medida-record' : 'pesca.captura.medida', { cm })];
+    if (aviso.nuevo && completa) renglones.push(t('pesca.captura.completa'));
+    else if (aviso.nuevo) renglones.push(t('pesca.captura.avance', { hechos: total, total: PECES.length }));
+    const detalle = renglones.join('\n');
     const texto = this.add
       .text(cx, 414, detalle, { ...estiloTexto(20, '#d9737f'), align: 'center' })
       .setOrigin(0.5);
-    const seguir = crearBoton(this, cx, 480, 'Seguir pescando', () => this.cerrarCapa());
+    const seguir = crearBoton(this, cx, 480, t('pesca.captura.seguir'), () => this.cerrarCapa());
 
     this.ponerEnCapa([papel, titulo, imagen, nombre, texto, seguir]);
     this.tweens.add({ targets: imagen, angle: { from: -12, to: 12 }, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -359,7 +356,7 @@ export default class NivelPesca extends Phaser.Scene {
 
     const papel = this.add.rectangle(cx, 338, 490, 590, COLORES.crema).setStrokeStyle(4, COLORES.cafe);
     const titulo = this.add
-      .text(cx, 76, `Libreta de pesca · ${pesca.especiesPescadas(this.libreta)} de ${PECES.length}`, estiloTexto(28, '#5a3418'))
+      .text(cx, 76, t('pesca.libreta.titulo', { hechos: pesca.especiesPescadas(this.libreta), total: PECES.length }), estiloTexto(28, '#5a3418'))
       .setOrigin(0.5);
     const piezas = [papel, titulo];
 
@@ -367,29 +364,29 @@ export default class NivelPesca extends Phaser.Scene {
       const x = 112 + (i % 3) * 158;
       const y = 172 + Math.floor(i / 3) * 150;
       const dato = this.libreta[pez.clave];
-      const zona = ZONAS.find((z) => z.clave === pez.zona).nombre.toLowerCase();
+      const zona = t(ZONAS.find((z) => z.clave === pez.zona).dentro);
 
       const tarjeta = this.add.rectangle(x, y, 146, 138, 0xffffff).setStrokeStyle(2, COLORES.cafe);
       const imagen = this.add.image(x, y - 30, this.texturaDe(pez));
       this.ajustarAncho(imagen, 62);
       if (!dato) imagen.setTintFill(0xc9b08f);
       const nombre = this.add
-        .text(x, y + 16, dato ? pez.nombre : '???', { ...estiloTexto(17, '#5a3418'), align: 'center', wordWrap: { width: 138 } })
+        .text(x, y + 16, dato ? t(pez.nombre) : '???', { ...estiloTexto(17, '#5a3418'), align: 'center', wordWrap: { width: 138 } })
         .setOrigin(0.5, 0);
       const pie = this.add
-        .text(x, y + 62, dato ? `×${dato.veces} · récord ${dato.record} cm` : `zona ${zona}`, estiloTexto(14, '#8a6a4a'))
+        .text(x, y + 62, dato ? t('pesca.libreta.dato', { veces: dato.veces, cm: dato.record }) : t('pesca.libreta.zona', { zona }), estiloTexto(14, '#8a6a4a'))
         .setOrigin(0.5, 1);
       piezas.push(tarjeta, imagen, nombre, pie);
     });
 
-    piezas.push(crearBoton(this, cx, 596, 'Cerrar', () => this.cerrarCapa(), 160));
+    piezas.push(crearBoton(this, cx, 596, t('comun.cerrar'), () => this.cerrarCapa(), 160));
     this.ponerEnCapa(piezas);
   }
 
   // enPausa = true cuando se abre desde el cartel de pausa (lo reemplaza).
   mostrarInstructivo(enPausa = false) {
     if (!enPausa && (this.capa.length > 0 || this.momento === 'lucha' || this.momento === 'pica')) return;
-    mostrarInstructivo(this.carteles, enPausa ? { ...REGLAS, boton: 'Seguir' } : REGLAS);
+    mostrarInstructivo(this.carteles, enPausa ? { ...REGLAS, boton: t('comun.seguir') } : REGLAS);
   }
 
   // Atajos al cartel de esta escena.

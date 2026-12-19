@@ -21,7 +21,7 @@
 // siNoLoToman = 'comer' (se lo lleva a la boca), 'guardar' (baja el brazo y lo conserva) o
 //               'volar' (se le escapa con el viento y se agacha a recoger otro; ver cuerpos.js).
 // alEmpezar  = gesto que hace al empezar el nivel: 'comer' o 'soplar'. Opcional.
-// letrero    = lo que dice al ofrecerlo.
+// letrero    = lo que dice al ofrecerlo, en los dos idiomas: { es, en } (se lee con t()).
 // poses      = a dónde va la muñeca en cada pose. El brazo se acomoda solo.
 //                Cada pose puede traer «giroMano» (grados que gira la mano por su cuenta)
 //                «dura» (milisegundos que tarda en llegar; si falta, sale de cuánto gira)
@@ -45,7 +45,7 @@ export const ESQUELETOS = {
     objeto: { imagen: 'galleta', ancho: 34, agarre: { adelante: 20 } },
     alEmpezar: 'comer',
     siNoLoToman: 'comer',
-    letrero: '¿una galleta?',
+    letrero: { es: '¿una galleta?', en: 'A cookie?' },
     poses: {
       reposo: { x: 225, y: 457, dura: 880 }, // baja sin prisa
       anticipacion: { x: 236, y: 444, dura: 240 }, // lo recoge un poco antes de moverse
@@ -66,7 +66,7 @@ export const ESQUELETOS = {
     tapa: { imagen: 'dia-07-tapa', x: 354, y: 420 },
     objeto: { imagen: 'burbuja', ancho: 37, agarre: { adelante: 4, alLado: 10 }, enMano: true },
     siNoLoToman: 'guardar',
-    letrero: '¿una burbuja?',
+    letrero: { es: '¿una burbuja?', en: 'A bubble?' },
     // El codo se queda apoyado en el borde de la bañera (cerca de 324, 492):
     // las poses solo giran el antebrazo alrededor de él.
     poses: {
@@ -88,7 +88,7 @@ export const ESQUELETOS = {
     tapa: { imagen: 'dia-06-tapa', x: 259, y: 257.5, pivote: { x: 265, y: 300 }, sigue: 0.35 },
     objeto: { imagen: 'ciruela-suelta', ancho: 30, agarre: { adelante: -13, alLado: 12 }, crece: 1.2 }, // sobre la palma, dejando ver los dedos
     siNoLoToman: 'guardar', // la devuelve a la canasta (llevarla a la boca obligaba a cruzar el codo sobre el pecho)
-    letrero: '¿una ciruela?',
+    letrero: { es: '¿una ciruela?', en: 'A plum?' },
     // Ofrece hacia el frente, a la altura del codo: el codo se queda donde está, junto al
     // cuerpo, y el antebrazo apunta hacia quien mira, así que casi solo se ve la mano
     // («escorzo»), con la ciruela sobre la palma. La mano nunca pasa al otro lado del codo.
@@ -115,7 +115,7 @@ export const ESQUELETOS = {
     tapa: { imagen: 'dia-11-tapa', x: 325, y: 400, pivote: { x: 346, y: 406 }, sigue: 0.25 },
     objeto: { imagen: 'salvavidas-mini', ancho: 38, agarre: { adelante: -4 } },
     siNoLoToman: 'guardar',
-    letrero: '¿un salvavidas?',
+    letrero: { es: '¿un salvavidas?', en: 'A life ring?' },
     // En reposo el codo descansa en la borda (cerca de 346, 438) y la mano cuelga sobre el casco.
     poses: {
       reposo: { x: 416, y: 450 },
@@ -140,7 +140,7 @@ export const ESQUELETOS = {
     },
     alEmpezar: 'soplar',
     siNoLoToman: 'volar', // se le escapa con el viento y recoge otro del suelo (necesita cuerpos.js)
-    letrero: '¿un rehilete?',
+    letrero: { es: '¿un rehilete?', en: 'A pinwheel?' },
     poses: {
       reposo: { x: 254, y: 444 },
       anticipacion: { x: 249, y: 449 },

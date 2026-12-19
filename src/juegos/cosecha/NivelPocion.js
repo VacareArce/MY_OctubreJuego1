@@ -14,9 +14,10 @@ export default class NivelPocion extends NivelAtrapar {
       malos: [],
       conReceta: true,
       meta: 16,
-      nombreMeta: 'Poción',
-      textoGanar: '¡Poción lista!',
-      mensajeGanar: 'Los gatos magos están orgullosos.',
+      // Los textos de abajo son { es, en }; la escena los pide con t() al dibujar.
+      nombreMeta: { es: 'Poción', en: 'Potion' }, // nombre de la meta en el marcador
+      textoGanar: { es: '¡Poción lista!', en: 'Potion ready!' }, // título al ganar
+      mensajeGanar: { es: 'Los gatos magos están orgullosos.', en: 'The wizard cats are so proud.' },
       siguiente: null,
     });
   }

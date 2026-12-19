@@ -4,6 +4,8 @@ import Phaser from 'phaser';
 import { ANCHO, ALTO, COLORES, estiloTexto } from '../comun/config.js';
 import { VERSION_ACTUAL, HISTORIA } from './historial.js';
 import { crearRotulo, crearBotonMenu } from '../comun/interfaz.js';
+import { t } from '../comun/idioma.js';
+import { menuDe } from './minijuegos.js';
 
 export default class Versiones extends Phaser.Scene {
   constructor() {
@@ -18,17 +20,18 @@ export default class Versiones extends Phaser.Scene {
   create() {
     const historia = HISTORIA[this.nivel];
 
-    const volver = crearRotulo(this, 62, 28, '← Volver', 18);
+    const volver = crearRotulo(this, 62, 28, t('menu.volver'), 18);
     volver.list[0].setInteractive({ useHandCursor: true });
     volver.list[0].on('pointerdown', () => this.scene.start(this.nivel));
-    crearBotonMenu(this, ANCHO - 52, 28);
+    // «← Menú» lleva a la lista de minijuegos, porque desde aquí se llegó desde un minijuego.
+    crearBotonMenu(this, ANCHO - 52, 28, menuDe(this.nivel));
 
-    this.add.text(ANCHO / 2, 84, 'Así fue creciendo', estiloTexto(22, '#d9737f')).setOrigin(0.5);
-    this.add.text(ANCHO / 2, 116, historia.nombre, estiloTexto(34)).setOrigin(0.5);
+    this.add.text(ANCHO / 2, 84, t('menu.versiones.titulo'), estiloTexto(22, '#d9737f')).setOrigin(0.5);
+    this.add.text(ANCHO / 2, 116, t(historia.nombre), estiloTexto(34)).setOrigin(0.5);
 
-    this.crearTarjeta(190, VERSION_ACTUAL, 'Versión actual', historia.actual, null);
+    this.crearTarjeta(190, VERSION_ACTUAL, t('menu.versionActual'), t(historia.actual), null);
     historia.antes.forEach((version, i) => {
-      this.crearTarjeta(300 + i * 110, version.numero, version.titulo, version.descripcion, version);
+      this.crearTarjeta(300 + i * 110, version.numero, t(version.titulo), t(version.descripcion), version);
     });
 
     // Las versiones antiguas solo existen en el juego publicado.
@@ -50,7 +53,7 @@ export default class Versiones extends Phaser.Scene {
     if (actual) return;
 
     const fondo = this.add.rectangle(452, y, 76, 40, COLORES.mostaza).setStrokeStyle(2, COLORES.cafe);
-    this.add.text(452, y - 1, 'Ver', estiloTexto(20, '#5a3418')).setOrigin(0.5);
+    this.add.text(452, y - 1, t('menu.verVersion'), estiloTexto(20, '#5a3418')).setOrigin(0.5);
     fondo.setInteractive({ useHandCursor: true });
     // Abre la versión antigua directamente en ese juego. Es una página aparte,
     // con un enlace para volver aquí.

@@ -13,9 +13,10 @@ export default class NivelCosecha extends NivelAtrapar {
       malos: ['hoja', 'bellota'],
       conReceta: false,
       meta: 20,
-      nombreMeta: 'Ciruelas',
-      textoGanar: '¡Canasta llena!',
-      mensajeGanar: 'Veinte ciruelas y ni una hoja de más.',
+      // Los textos de abajo son { es, en }; la escena los pide con t() al dibujar.
+      nombreMeta: { es: 'Ciruelas', en: 'Plums' }, // nombre de la meta en el marcador
+      textoGanar: { es: '¡Canasta llena!', en: 'Basket full!' }, // título al ganar
+      mensajeGanar: { es: 'Veinte ciruelas y ni una hoja de más.', en: 'Twenty plums, and not one stray leaf.' },
       siguiente: 'NivelPocion',
     });
   }

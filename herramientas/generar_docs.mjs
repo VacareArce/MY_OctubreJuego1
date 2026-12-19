@@ -16,6 +16,8 @@ import { PLANTAS } from '../src/juegos/jardin/plantas.js';
 import { POSTALES } from '../src/juegos/jardin/postales.js';
 import { DURACION_DIA, DURACION_NOCHE, COLUMNAS } from '../src/juegos/jardin/reglas.js';
 import { BITACORA, HISTORIA, VERSION_ACTUAL } from '../src/menu/historial.js';
+// Los textos del juego vienen en dos idiomas; t() da el español, que es el de la documentación.
+import { t } from '../src/comun/idioma.js';
 
 // Carpeta del proyecto: así funciona igual sin importar desde dónde se ejecute.
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,7 +45,7 @@ function referencia() {
   md += tabla(
     ['Nivel', 'Lugar', 'Ilustración', 'Asomado', 'Gatos a la vez', 'Escondites', 'Amagues', 'Señuelos', 'Meta', 'Fallos permitidos'],
     RONDAS.map((ronda, i) => [
-      i + 1, ronda.lugar, ronda.escenario, segundos(ronda.asomado), ronda.aLaVez, ronda.escondites,
+      i + 1, t(ronda.lugar), ronda.escenario, segundos(ronda.asomado), ronda.aLaVez, ronda.escondites,
       porciento(ronda.amague), porciento(ronda.senuelo), `${ronda.meta} gatos`, ronda.fallos,
     ])
   );
@@ -59,7 +61,7 @@ function referencia() {
   md += tabla(
     ['Ilustración', 'Qué ofrece', 'Ya lo lleva en la mano', 'Si no lo toman', 'Largo del brazo'],
     Object.entries(ESQUELETOS).map(([dia, esqueleto]) => [
-      dia, esqueleto.letrero.replace(/[¿?]/g, ''), esqueleto.objeto.enMano ? 'sí' : 'no',
+      dia, t(esqueleto.letrero).replace(/[¿?]/g, ''), esqueleto.objeto.enMano ? 'sí' : 'no',
       esqueleto.siNoLoToman === 'comer' ? 'se lo come' : 'lo guarda',
       `${Math.round(esqueleto.largoBrazo + esqueleto.largoAntebrazo)} px`,
     ])
@@ -69,7 +71,7 @@ function referencia() {
   md += `\n## El jardín\n\nDatos: \`src/juegos/jardin/plantas.js\`, \`postales.js\` y \`reglas.js\`.\n\nEl jardín tiene ${COLUMNAS * COLUMNAS} parcelas. El día dura ${DURACION_DIA} s y la noche ${DURACION_NOCHE} s.\n\n`;
   md += tabla(
     ['Planta', 'Tarda en crecer', 'Crece de', 'Cosecha que da', 'Semillas al empezar'],
-    PLANTAS.map((planta) => [planta.nombre, `${planta.segundos} s`, planta.cuando === 'dia' ? 'día' : 'noche', planta.valor, planta.semillas])
+    PLANTAS.map((planta) => [t(planta.nombre), `${planta.segundos} s`, planta.cuando === 'dia' ? 'día' : 'noche', planta.valor, planta.semillas])
   );
   md += '\n### Postales del álbum\n\nCosecha acumulada que desbloquea cada una.\n\n';
   md += tabla(['Postal', 'Ilustración', 'Cosecha'], POSTALES.map((postal, i) => [i + 1, postal.clave, postal.costo]));
@@ -77,11 +79,11 @@ function referencia() {
   // Pesca
   md += '\n## La pesca\n\nDatos: `src/juegos/pesca/peces.js`.\n\nLa red y el pez se mueven en una columna de alto 1: «red» es qué parte de la columna cubre tu red (más pequeña, más difícil).\n\n';
   for (const zona of ZONAS) {
-    md += `### Zona ${zona.nombre.toLowerCase()}\n\n`;
+    md += `### Zona ${t(zona.nombre).toLowerCase()}\n\n`;
     md += tabla(
       ['Captura', 'Qué tan seguido', 'Tamaño', 'Red', 'Rapidez', 'Fuerza al escapar', 'Maña'],
       PECES.filter((pez) => pez.zona === zona.clave).map((pez) => [
-        pez.nombre, pez.peso, `${pez.cm[0]}–${pez.cm[1]} cm`, porciento(pez.red), pez.rapidez, pez.fuerza,
+        t(pez.nombre), pez.peso, `${pez.cm[0]}–${pez.cm[1]} cm`, porciento(pez.red), pez.rapidez, pez.fuerza,
         pez.tendencia ? `tira hacia ${pez.tendencia}` : '—',
       ])
     );
@@ -151,7 +153,7 @@ function bitacora() {
   md += tabla(
     ['Juego', 'Versiones antiguas'],
     Object.values(HISTORIA).map((juego) => [
-      juego.nombre, juego.antes.length ? juego.antes.map((antes) => `versión ${antes.numero} («${antes.titulo}»)`).join(', ') : 'ninguna todavía',
+      t(juego.nombre), juego.antes.length ? juego.antes.map((antes) => `versión ${antes.numero} («${t(antes.titulo)}»)`).join(', ') : 'ninguna todavía',
     ])
   );
   return md;

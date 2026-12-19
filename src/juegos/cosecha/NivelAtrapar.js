@@ -3,6 +3,7 @@
 // reglas (ver NivelCosecha.js y NivelPocion.js).
 import Phaser from 'phaser';
 import { ANCHO, ALTO, COLORES, estiloTexto } from '../../comun/config.js';
+import { t } from '../../comun/idioma.js';
 import { ESCALA_CALCOMANIA } from '../../comun/calcomanias.js';
 import { Corazones } from '../../comun/corazones.js';
 import { crearRotulo, crearBotonMenu, crearBotonPausa, crearBotonVersiones } from '../../comun/interfaz.js';
@@ -73,19 +74,19 @@ export default class NivelAtrapar extends Phaser.Scene {
     crearBotonMenu(this, 52, 24);
     crearBotonVersiones(this);
     const datosReglas = minijuego(this.scene.key).reglas;
-    const reglas = () => mostrarInstructivo(this.carteles, { ...datosReglas, boton: 'Seguir' });
+    const reglas = () => mostrarInstructivo(this.carteles, { ...datosReglas, boton: t('comun.seguir') });
     crearBotonPausa(this, 114, 24, () => mostrarPausa(this.carteles, { reglas }));
     this.rotuloPuntos = crearRotulo(this, ANCHO / 2, 24, '');
     this.corazones = new Corazones(this, ANCHO - 10, 24, this.vidas);
 
     if (o.conReceta) {
       this.objetivo = Phaser.Utils.Array.GetRandom(o.buenos);
-      this.rotuloReceta = crearRotulo(this, ANCHO / 2 - 22, 60, 'La receta pide:', 18);
+      this.rotuloReceta = crearRotulo(this, ANCHO / 2 - 22, 60, t('cosecha.receta'), 18);
       this.iconoReceta = this.add.image(ANCHO / 2 + 68, 60, this.objetivo).setScale(ESCALA_CALCOMANIA * 0.8).setDepth(21);
     }
     this.actualizarMarcadores();
 
-    const ayuda = crearRotulo(this, ANCHO / 2, ALTO / 2, 'Mueve con ← → o arrastrando', 22);
+    const ayuda = crearRotulo(this, ANCHO / 2, ALTO / 2, t('cosecha.ayuda'), 22);
     this.tweens.add({ targets: ayuda, alpha: 0, delay: 2500, duration: 600, onComplete: () => ayuda.destroy() });
 
     this.programarCaida();
@@ -167,7 +168,7 @@ export default class NivelAtrapar extends Phaser.Scene {
       if (this.puntos >= o.meta) this.terminar(true);
     } else {
       this.vidas -= 1;
-      this.avisar(x, '¡ups!', '#d9737f');
+      this.avisar(x, t('cosecha.ups'), '#d9737f');
       this.cameras.main.shake(160, 0.008);
       if (this.vidas <= 0) this.terminar(false);
     }
@@ -189,7 +190,7 @@ export default class NivelAtrapar extends Phaser.Scene {
 
   actualizarMarcadores() {
     const o = this.opciones;
-    this.rotuloPuntos.cambiarTexto(`${o.nombreMeta}: ${this.puntos}/${o.meta}`);
+    this.rotuloPuntos.cambiarTexto(t('cosecha.marcador', { nombre: t(o.nombreMeta), n: this.puntos, meta: o.meta }));
     this.corazones.mostrar(Math.max(0, this.vidas));
   }
 
@@ -207,8 +208,8 @@ export default class NivelAtrapar extends Phaser.Scene {
     this.time.delayedCall(700, () => {
       this.scene.start('FinNivel', {
         gano,
-        titulo: gano ? o.textoGanar : '¡Ay, los gatos!',
-        mensaje: gano ? o.mensajeGanar : 'Hicieron de las suyas. ¿Otra vez?',
+        titulo: gano ? t(o.textoGanar) : t('cosecha.perder.titulo'),
+        mensaje: gano ? t(o.mensajeGanar) : t('cosecha.perder.mensaje'),
         repetir: this.scene.key,
         siguiente: o.siguiente,
       });

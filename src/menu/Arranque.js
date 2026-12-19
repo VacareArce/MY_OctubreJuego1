@@ -7,6 +7,7 @@ import { GENERADAS } from '../comun/generadas.js';
 import { GATOS, ESCENARIOS, PIEZAS } from '../juegos/gatos/piezas.js';
 import { crearCaras } from '../juegos/gatos/caras.js';
 import { crearCalcomania } from '../comun/calcomanias.js';
+import { t } from '../comun/idioma.js';
 
 export default class Arranque extends Phaser.Scene {
   constructor() {
@@ -15,7 +16,7 @@ export default class Arranque extends Phaser.Scene {
 
   preload() {
     this.add
-      .text(ANCHO / 2, ALTO / 2, `Cargando los días de ${MARCA}…`, estiloTexto(22))
+      .text(ANCHO / 2, ALTO / 2, t('comun.cargando', { marca: MARCA }), estiloTexto(22))
       .setOrigin(0.5);
 
     for (const ilustracion of ILUSTRACIONES) {
