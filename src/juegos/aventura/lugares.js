@@ -4,7 +4,7 @@
 // Cada lugar tiene:
 //   clave   = nombre corto del lugar.
 //   nombre  = cómo se llama, en cada idioma ({ es, en }).
-//   fondo   = ilustración de fondo (ver comun/ilustraciones.js).
+//   fondo   = ilustración de fondo (ver comun/ilustraciones.js), o { dia, noche } si cambia con el momento.
 //   salidas = por dónde se puede ir a otro lugar:
 //               hacia = clave del lugar al que lleva;
 //               lado  = 'izquierda', 'derecha', 'arriba' o 'abajo' (en qué borde está la flecha);
@@ -21,19 +21,22 @@
 //   da        = (opcional) objeto que se recoge aquí (ver objetos.js), pero solo cuando hace falta.
 //               Si todavía no hace falta y la zona tiene `mirar`, se muestra `mirar`.
 //   alRecoger = (opcional) lo que se cuenta al recoger el objeto de `da`: lista de líneas.
+//   juego     = (opcional) { escena, da }: el objeto `da` se consigue ganando ese minijuego (ver puerta.js).
+//   cambia    = (opcional) 'noche' o 'dia': al tocarla cambia el momento. `alCambiar` = lo que se cuenta al hacerlo.
+//   requiere  = (opcional) condición para que la zona exista (por ejemplo { momento: 'noche' }).
 //   pide      = (opcional, reservado) objeto que hay que llevar para poder usar la zona. Todavía no se usa.
-//   requiere  = (opcional, reservado) condición para que la zona responda. Todavía no se usa en zonas.
 //   puerta    = (opcional, reservado) clave de una salida que esta zona abre al tocarla. Todavía no se usa.
 //
 // Una línea de texto es { quien?, es, en }: sin `quien` es narración; con `quien` habla ese personaje.
 // Una `requiere` es un objeto con cualquiera de estos campos (todos tienen que cumplirse):
 //   cumplidos = encargos ya cumplidos; pedidos = encargos ya pedidos; tiene = objetos que se llevan;
-//   momento   = (reservado) momento de la historia; todavía no se tiene en cuenta.
+//   momento   = 'dia' o 'noche'.
 //
 // Las coordenadas de los gatos y objetos de los días 1 y 6 salen de las medidas de gatos/escondites.js;
 // las de los demás lugares se midieron sobre cada ilustración (con ?debug se ven los contornos).
 //
 // El mapa: pociones ← cocina ← árbol → ciruelas → molino → prado; y del prado, hacia abajo, el barco.
+// Del árbol se sube al cielo, y de las ciruelas se baja a las moras.
 
 export const LUGAR_INICIAL = 'arbol';
 
@@ -45,6 +48,7 @@ export const LUGARES = [
     salidas: [
       { hacia: 'ciruelas', lado: 'derecha', y: 250 },
       { hacia: 'cocina', lado: 'izquierda', y: 320 },
+      { hacia: 'cielo', lado: 'arriba', y: 400 },
     ],
     zonas: [
       {
@@ -112,6 +116,7 @@ export const LUGARES = [
     salidas: [
       { hacia: 'arbol', lado: 'izquierda', y: 337 },
       { hacia: 'molino', lado: 'derecha', y: 240 },
+      { hacia: 'moras', lado: 'abajo', y: 340 },
     ],
     zonas: [
       {
@@ -158,6 +163,13 @@ export const LUGARES = [
             en: "But climbing down to pick them... no... That is what... other people's hands are for...",
           },
         ],
+      },
+      {
+        // La canasta que ella lleva: para llenarla hay que ganar el minijuego de la cosecha.
+        clave: 'canasta',
+        forma: { elipse: [192, 362, 50, 38] },
+        juego: { escena: 'NivelCosecha', da: 'canasta' },
+        mirar: [{ es: 'La canasta lleva unas pocas ciruelas. Caben muchas más.', en: 'The basket holds a few plums. There is room for many more.' }],
       },
       {
         // El árbol pequeño de la derecha: de aquí se coge la ciruela.
@@ -277,6 +289,7 @@ export const LUGARES = [
         // El caldero con la poción a medio hacer.
         clave: 'caldero',
         forma: { elipse: [145, 510, 48, 38] },
+        juego: { escena: 'NivelPocion', da: 'brebaje' },
         mirar: [{ es: 'El caldero burbujea despacio. Huele a menta y a lluvia.', en: 'The cauldron bubbles slowly. It smells of mint and rain.' }],
       },
       {
@@ -458,6 +471,157 @@ export const LUGARES = [
         clave: 'vela',
         forma: { elipse: [200, 310, 135, 105] },
         mirar: [{ es: 'La vela tiene dos parches, uno rosado y uno amarillo, cosidos con cariño.', en: 'The sail has two patches, one pink and one yellow, sewn on with love.' }],
+      },
+    ],
+  },
+  {
+    // El cielo cambia de dibujo: de día es el sol (día 15) y de noche la luna (día 16).
+    // Sus zonas llevan `requiere.momento`, porque en cada dibujo hay cosas distintas.
+    clave: 'cielo',
+    nombre: { es: 'El cielo', en: 'The sky' },
+    fondo: { dia: 'dia-15', noche: 'dia-16' },
+    salidas: [{ hacia: 'arbol', lado: 'derecha', y: 340 }],
+    zonas: [
+      {
+        // De día: Lois, con su flor morada.
+        clave: 'lois-flor',
+        requiere: { momento: 'dia' },
+        forma: { elipse: [100, 545, 85, 95] },
+        personaje: 'lois',
+        mirar: [
+          {
+            quien: 'lois',
+            es: '¡Soy una flor! ¡La flor más rápida del jardín! ¡Mira mis pétalos!',
+            en: 'I am a flower! The fastest flower in the garden! Look at my petals!',
+          },
+        ],
+      },
+      {
+        // De día: Lestat, con su flor rosada.
+        clave: 'lestat-flor',
+        requiere: { momento: 'dia' },
+        forma: { elipse: [425, 555, 90, 90] },
+        personaje: 'lestat',
+        mirar: [
+          {
+            quien: 'lestat',
+            es: 'Mmm... ser flor... es lo mío... no hay que moverse... solo tomar el sol...',
+            en: 'Mmm... being a flower... suits me... no moving at all... just soaking up the sun...',
+          },
+        ],
+      },
+      {
+        // De día: el sol. Al tocarlo se va a dormir y se hace de noche.
+        clave: 'sol',
+        requiere: { momento: 'dia' },
+        forma: { elipse: [270, 190, 150, 140] },
+        cambia: 'noche',
+        alCambiar: [
+          {
+            es: 'Le haces cosquillas al sol. Bosteza, se pone colorado y se va a dormir.',
+            en: 'You tickle the sun. It yawns, blushes and goes off to sleep.',
+          },
+          { es: 'Se hace de noche en todos los dibujos.', en: 'Night falls over every drawing.' },
+        ],
+      },
+      {
+        // De noche: la estrella blanca que ella sostiene, sentada en la luna.
+        clave: 'estrella',
+        requiere: { momento: 'noche' },
+        forma: { elipse: [75, 352, 24, 24] },
+        da: 'estrella',
+        alRecoger: [{ es: 'La estrella cabe en la mano y da un poquito de calor.', en: 'The star fits in your hand and feels a little bit warm.' }],
+        mirar: [{ es: 'Una estrella pequeña que se dejó atrapar.', en: 'A small star that let itself be caught.' }],
+      },
+      {
+        // De noche: Lestat, estirado en la punta de la luna.
+        clave: 'lestat-luna',
+        requiere: { momento: 'noche' },
+        forma: { elipse: [385, 97, 75, 45] },
+        personaje: 'lestat',
+        mirar: [
+          {
+            quien: 'lestat',
+            es: 'Mmm... la luna... es la mejor cama... que he probado... y he probado... muchas...',
+            en: 'Mmm... the moon... is the best bed... I have ever tried... and I have tried... many...',
+          },
+        ],
+      },
+      {
+        // De noche: Lois, colgada de la parte de abajo de la luna.
+        clave: 'lois-luna',
+        requiere: { momento: 'noche' },
+        forma: { elipse: [205, 440, 52, 55] },
+        personaje: 'lois',
+        mirar: [
+          {
+            quien: 'lois',
+            es: '¡Estoy en la luna! ¡De verdad! ¡Desde aquí se ven todas las estrellas! ¡Todas!',
+            en: 'I am on the moon! For real! You can see every star from here! Every single one!',
+          },
+        ],
+      },
+      {
+        // De noche: la cara dormida de la luna. Al tocarla despierta al sol y se hace de día.
+        clave: 'luna',
+        requiere: { momento: 'noche' },
+        forma: { elipse: [400, 340, 85, 150] },
+        cambia: 'dia',
+        alCambiar: [
+          {
+            es: 'Le soplas despacito a la luna. Sin abrir los ojos, le hace sitio al sol.',
+            en: 'You blow softly on the moon. Without opening her eyes, she makes room for the sun.',
+          },
+          { es: 'Se hace de día en todos los dibujos.', en: 'Day breaks over every drawing.' },
+        ],
+      },
+    ],
+  },
+  {
+    clave: 'moras',
+    nombre: { es: 'Las moras', en: 'The berries' },
+    fondo: 'dia-12',
+    salidas: [{ hacia: 'ciruelas', lado: 'arriba', y: 430 }],
+    zonas: [
+      {
+        // Lestat sentado en una hoja, a la derecha.
+        clave: 'lestat-hoja',
+        forma: { elipse: [407, 320, 42, 58] },
+        personaje: 'lestat',
+      },
+      {
+        // Lois acurrucada en el tazón que ella lleva en el brazo.
+        clave: 'lois-tazon',
+        forma: { elipse: [200, 395, 50, 36] },
+        personaje: 'lois',
+        mirar: [
+          {
+            quien: 'lois',
+            es: '¡Este tazón era para moras! ¡Ahora es para mí! ¡Yo soy la mora más grande!',
+            en: 'This bowl was for berries! Now it is for me! I am the biggest berry of all!',
+          },
+        ],
+      },
+      {
+        // La mora grande que ella está por tocar. De día todavía no se deja coger…
+        clave: 'moras-de-dia',
+        requiere: { momento: 'dia' },
+        forma: { elipse: [367, 217, 34, 34] },
+        mirar: [
+          {
+            es: 'De día las moras están duras y agarradas a su rama. Dicen que maduran con la luna.',
+            en: 'By day the berries are hard and cling to their vine. They say they ripen by moonlight.',
+          },
+        ],
+      },
+      {
+        // …y de noche sí: es la misma mora, en el mismo sitio.
+        clave: 'moras-de-noche',
+        requiere: { momento: 'noche' },
+        forma: { elipse: [367, 217, 34, 34] },
+        da: 'mora',
+        alRecoger: [{ es: 'A la luz de la luna, la mora se suelta sola y cae en tu mano.', en: 'In the moonlight, the berry lets go by itself and drops into your hand.' }],
+        mirar: [{ es: 'Las moras brillan un poquito a la luz de la luna.', en: 'The berries glow a little in the moonlight.' }],
       },
     ],
   },

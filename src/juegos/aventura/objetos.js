@@ -19,6 +19,11 @@ export const OBJETOS = [
   { clave: 'rehilete', nombre: { es: 'Rehilete', en: 'Pinwheel' }, uno: { es: 'un rehilete', en: 'a pinwheel' }, icono: 'rehilete' },
   { clave: 'mapa', nombre: { es: 'Mapa', en: 'Map' }, uno: { es: 'el mapa del tesoro', en: 'the treasure map' }, icono: 'mapa' },
   { clave: 'salvavidas', nombre: { es: 'Salvavidas', en: 'Life ring' }, uno: { es: 'el salvavidas', en: 'the life ring' }, icono: 'salvavidas' },
+  { clave: 'mora', nombre: { es: 'Mora', en: 'Berry' }, uno: { es: 'una mora', en: 'a berry' }, icono: 'mora' },
+  { clave: 'estrella', nombre: { es: 'Estrella', en: 'Star' }, uno: { es: 'una estrella', en: 'a star' }, icono: 'estrella' },
+  // Estos dos se consiguen ganando un minijuego (zonas con `juego` en lugares.js).
+  { clave: 'canasta', nombre: { es: 'Canasta', en: 'Basket' }, uno: { es: 'la canasta de ciruelas', en: 'the basket of plums' }, icono: 'canasta' },
+  { clave: 'brebaje', nombre: { es: 'Brebaje', en: 'Brew' }, uno: { es: 'la poción de burbujas', en: 'the bubble potion' }, icono: 'burbuja' },
 ];
 
 // Para buscar un objeto por su clave: OBJETO.ciruela…

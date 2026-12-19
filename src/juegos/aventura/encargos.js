@@ -7,8 +7,7 @@
 // pide      = lista de objetos que hay que entregar (ver objetos.js).
 // premio    = objeto que se recibe al cumplirlo, o null si no hay.
 // requiere  = condición para que el encargo esté disponible; {} = siempre. Admite
-//             { cumplidos: [encargos], pedidos: [encargos], tiene: [objetos], momento }.
-//             (`momento` está reservado: todavía no se tiene en cuenta.)
+//             { cumplidos: [encargos], pedidos: [encargos], tiene: [objetos], momento: 'dia' | 'noche' }.
 // dialogos  = cuatro listas de líneas { quien?, es, en } (sin `quien` es narración):
 //   pedir    = al hablar por primera vez, cuando el gato cuenta lo que quiere;
 //   recordar = al volver sin lo que pidió;
@@ -526,6 +525,201 @@ export const ENCARGOS = [
           quien: 'lestat',
           es: 'Zzz... Zzz... Zzz...',
           en: 'Zzz... Zzz... Zzz...',
+        },
+      ],
+    },
+  },
+  {
+    // Lestat, en su hoja de las moras. Enseña que hay cosas que solo pasan de noche.
+    clave: 'moras-de-luna',
+    titulo: { es: 'Moras de luna', en: 'Moonlight berries' },
+    lugar: 'moras',
+    zona: 'lestat-hoja',
+    pide: ['mora'],
+    premio: null,
+    requiere: { cumplidos: ['flor-para-la-pocion'] },
+    dialogos: {
+      pedir: [
+        {
+          quien: 'lestat',
+          es: 'Mmm... llevo todo el día... mirando esa mora... y no se suelta...',
+          en: 'Mmm... I have spent all day... staring at that berry... and it will not let go...',
+        },
+        {
+          quien: 'lestat',
+          es: 'Solo maduran de noche... Sube al cielo... por el árbol... y manda al sol a dormir...',
+          en: 'They only ripen at night... Go up to the sky... by the tree... and send the sun to bed...',
+        },
+      ],
+      recordar: [
+        {
+          quien: 'lestat',
+          es: 'La mora... de noche... El cielo queda... arriba del árbol... Toca el sol... con cariño...',
+          en: 'The berry... at night... The sky is... above the tree... Tap the sun... gently...',
+        },
+      ],
+      gracias: [
+        {
+          es: 'Lestat se come la mora muy despacio. Le queda el bigote morado.',
+          en: 'Lestat eats the berry very slowly. His whiskers end up purple.',
+        },
+        {
+          quien: 'lestat',
+          es: 'Mmm... dulce... como la noche... Gracias... valió la espera...',
+          en: 'Mmm... sweet... like the night... Thank you... worth the wait...',
+        },
+      ],
+      despues: [
+        {
+          quien: 'lestat',
+          es: 'Mmm... ahora espero... la siguiente... sin prisa...',
+          en: 'Mmm... now I wait... for the next one... no rush...',
+        },
+      ],
+    },
+  },
+  {
+    // La capitana Lois, cuando ya tiene su mapa: para navegar de noche hace falta una estrella.
+    clave: 'estrella-para-navegar',
+    titulo: { es: 'Una estrella para el barco', en: 'A star for the boat' },
+    lugar: 'barco',
+    zona: 'lois-pirata',
+    pide: ['estrella'],
+    premio: null,
+    requiere: { cumplidos: ['mapa-del-tesoro'] },
+    dialogos: {
+      pedir: [
+        {
+          quien: 'lois',
+          es: '¡Ya tengo mapa! ¡Pero las capitanas de verdad navegan siguiendo una estrella!',
+          en: 'Now I have a map! But real captains sail by following a star!',
+        },
+        {
+          quien: 'lois',
+          es: '¡Quiero una! ¡Una mía! ¡De noche hay un montón en el cielo, arriba del árbol!',
+          en: 'I want one! One of my own! At night there are loads in the sky, above the tree!',
+        },
+      ],
+      recordar: [
+        {
+          quien: 'lois',
+          es: '¿Mi estrella? ¡Solo salen de noche! ¡Sube al cielo y duerme al sol, marinera!',
+          en: 'My star? They only come out at night! Go up to the sky and put the sun to bed, sailor!',
+        },
+      ],
+      gracias: [
+        {
+          es: 'Lois cuelga la estrella en lo alto del mástil. El barco entero se ilumina.',
+          en: 'Lois hangs the star at the top of the mast. The whole boat lights up.',
+        },
+        {
+          quien: 'lois',
+          es: '¡Mi estrella! ¡Brilla! ¡Con mapa y con estrella no se me escapa ningún tesoro!',
+          en: 'My star! It shines! With a map and a star, no treasure can get away from me!',
+        },
+      ],
+      despues: [
+        {
+          quien: 'lois',
+          es: '¡Capitana con estrella! ¡Que tiemblen los siete mares!',
+          en: 'A captain with a star! Let the seven seas tremble!',
+        },
+      ],
+    },
+  },
+  {
+    // Lestat, encima del horno. La canasta se consigue ganando el minijuego de la cosecha.
+    clave: 'canasta-de-ciruelas',
+    titulo: { es: 'Tarta de ciruela', en: 'Plum pie' },
+    lugar: 'cocina',
+    zona: 'lestat-horno',
+    pide: ['canasta'],
+    premio: null,
+    requiere: { cumplidos: ['pan-para-el-molinero'] },
+    dialogos: {
+      pedir: [
+        {
+          quien: 'lestat',
+          es: 'Mmm... el rollo estaba bueno... pero este horno... pide una tarta de ciruela...',
+          en: 'Mmm... the roll was good... but this oven... is asking for a plum pie...',
+        },
+        {
+          quien: 'lestat',
+          es: 'Hace falta... una canasta llena... Hay que atraparlas... cuando caen del árbol...',
+          en: 'It takes... a full basket... You have to catch them... as they fall from the tree...',
+        },
+      ],
+      recordar: [
+        {
+          quien: 'lestat',
+          es: 'La canasta... en las ciruelas... Veinte ciruelas... yo las contaría... pero me duermo...',
+          en: 'The basket... at the plum trees... Twenty plums... I would count them... but I doze off...',
+        },
+      ],
+      gracias: [
+        {
+          es: 'Dejas la canasta junto al horno. Lestat la huele sin levantarse.',
+          en: 'You set the basket down by the oven. Lestat sniffs it without getting up.',
+        },
+        {
+          quien: 'lestat',
+          es: 'Mmm... veinte... las conté con la nariz... Habrá tarta... Gracias...',
+          en: 'Mmm... twenty... I counted them with my nose... There will be pie... Thank you...',
+        },
+      ],
+      despues: [
+        {
+          quien: 'lestat',
+          es: 'Zzz... tarta... tibia... Zzz...',
+          en: 'Zzz... pie... warm... Zzz...',
+        },
+      ],
+    },
+  },
+  {
+    // Lois, en la repisa de las pociones. El brebaje se consigue ganando el minijuego de la poción.
+    clave: 'pocion-de-burbujas',
+    titulo: { es: 'La poción de Lois', en: "Lois's potion" },
+    lugar: 'pociones',
+    zona: 'lois-repisa',
+    pide: ['brebaje'],
+    premio: null,
+    requiere: { cumplidos: ['algo-que-gire'] },
+    dialogos: {
+      pedir: [
+        {
+          quien: 'lois',
+          es: '¡Lestat hizo una poción! ¡Yo también quiero una! ¡Una que haga burbujas!',
+          en: 'Lestat made a potion! I want one too! One that makes bubbles!',
+        },
+        {
+          quien: 'lois',
+          es: '¡Pero no me dejan tocar el caldero! ¡Hazla tú! ¡Con cuidado! ¡Pero rápido!',
+          en: 'But I am not allowed to touch the cauldron! You make it! Carefully! But fast!',
+        },
+      ],
+      recordar: [
+        {
+          quien: 'lois',
+          es: '¿Mi poción? ¡El caldero está ahí abajo! ¡Echa lo que dice la receta y nada más!',
+          en: 'My potion? The cauldron is right down there! Put in what the recipe says and nothing else!',
+        },
+      ],
+      gracias: [
+        {
+          es: 'Destapas el brebaje y la repisa se llena de burbujas de colores.',
+          en: 'You uncork the brew and the shelf fills up with coloured bubbles.',
+        },
+        {
+          quien: 'lois',
+          es: '¡¡Burbujas!! ¡Esa es mía! ¡Y esa! ¡Y esa! ¡Esta es la mejor poción del mundo!',
+          en: 'Bubbles!! That one is mine! And that one! And that one! This is the best potion in the world!',
+        },
+      ],
+      despues: [
+        {
+          es: 'Lois salta de burbuja en burbuja. Ya rompió casi todas.',
+          en: 'Lois leaps from bubble to bubble. She has popped nearly all of them.',
         },
       ],
     },

@@ -35,11 +35,13 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
     - `Aventura.js` — Escena de la campaña: la aventura de los encargos, que dibuja lo que dice el estado guardado.
     - `dialogo.js` — Diálogos de la aventura: una caja de papel con el retrato y el nombre de quien habla, y su texto, que avanza al tocar.
     - `encargos.js` — Encargos de la aventura: lo que un gato le pide a la protagonista y cómo lo agradece.
+    - `Final.js` — Escena final de la campaña: el dibujo del día 14 (ella dibujando a los gatos), la despedida y la firma de la artista.
     - `guardado.js` — Guardado de la aventura en el navegador (localStorage), siempre con un estado válido al cargar.
     - `Inventario.js` — Inventario de la aventura: la fila de casillas de abajo con lo que lleva la protagonista, y los vuelos de los objetos.
     - `lugares.js` — Lugares de la aventura: cada ilustración es un sitio con salidas y zonas que se tocan.
     - `objetos.js` — Objetos que la protagonista puede recoger y entregar en la aventura.
     - `personajes.js` — Personajes que hablan en la aventura: los dos gatos grises, Lois y Lestat.
+    - `puerta.js` — La «puerta» de la aventura: recuerda que se salió a un minijuego para ganar un objeto.
     - `reglas.js` — Reglas de la aventura: qué pasa al tocar cada zona.
   - **cosecha/**
     - `NivelAtrapar.js` — Minijuego «La cosecha»: caen cosas y se atrapan moviéndose de lado a lado.

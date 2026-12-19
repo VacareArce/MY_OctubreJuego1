@@ -43,6 +43,9 @@ El detalle archivo por archivo está en `docs/mapa.md`. Las recetas de cambios c
 
 - Una sola escena (`Aventura`) que dibuja lo que dice el estado guardado; cambiar de lugar la reinicia. Los lugares, objetos, encargos y personajes son datos: añadir contenido no debería pedir tocar la escena.
 - Las claves de lugares, zonas, objetos y encargos se guardan en el progreso: una vez publicadas no se renombran.
+- El estado guarda también el `momento` (`dia` o `noche`), que se cambia en «El cielo». De noche se pinta un velo azul sobre el dibujo; la ilustración no se toca.
+- Un objeto puede ganarse en un minijuego (zona con `juego`): `puerta.js` recuerda, solo en memoria, que se salió de la campaña, y `FinNivel` devuelve a ella con el objeto.
+- Al cumplir el último encargo se abre la escena `Final` (el dibujo del día 14).
 - `npm run revisar` comprueba los datos y los textos y juega la partida sola; `node herramientas/revisar_aventura.mjs --guion en` imprime los diálogos de corrido.
 
 ## Cómo se prueba

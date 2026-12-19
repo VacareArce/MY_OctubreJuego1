@@ -21,6 +21,7 @@ import { PERSONAJES, PERSONAJE } from '../src/juegos/aventura/personajes.js';
 import {
   crearAventura, seCumple, tiene, estadoDelEncargo, encargoDeLaZona, haceFalta, zonaEn,
   salidasAbiertas, pistas, objetivo, encargosCumplidos, todoCumplido, irA, tocarZona,
+  zonasDe, fondoDe, viajarA, recibir, MOMENTOS, CABEN,
 } from '../src/juegos/aventura/reglas.js';
 import { LLAVE, guardar, cargar, limpiar, borrar } from '../src/juegos/aventura/guardado.js';
 
@@ -29,7 +30,7 @@ const ALTO = 675;
 const MAX_LETRAS = 110; // letras por línea de diálogo
 const IDIOMAS = ['es', 'en'];
 const LADOS = ['izquierda', 'derecha', 'arriba', 'abajo'];
-const CAMPOS_DE_TEXTO = ['mirar', 'alRecoger'];
+const CAMPOS_DE_TEXTO = ['mirar', 'alRecoger', 'alCambiar'];
 
 // ---------- Opción --guion ----------
 
@@ -174,7 +175,11 @@ grupo('1. Datos', () => {
 
   const seConsigue = new Set(); // objetos que se pueden conseguir
   for (const lugar of LUGARES) {
-    assert.ok(ilustraciones.has(lugar.fondo), `lugar ${lugar.clave}: el fondo «${lugar.fondo}» no está en ilustraciones.js`);
+    // El fondo es una ilustración, o una para cada momento ({ dia, noche }).
+    for (const momento of MOMENTOS) {
+      const fondo = fondoDe(lugar, momento);
+      assert.ok(ilustraciones.has(fondo), `lugar ${lugar.clave}: el fondo «${fondo}» (${momento}) no está en ilustraciones.js`);
+    }
     sinRepetidas(lugar.zonas.map((z) => z.clave), `zonas de ${lugar.clave}`);
     for (const s of lugar.salidas) {
       assert.ok(LUGAR[s.hacia], `lugar ${lugar.clave}: la salida hacia «${s.hacia}» no existe`);
@@ -189,6 +194,14 @@ grupo('1. Datos', () => {
         assert.ok(OBJETO[z.da], `${donde}: el objeto «${z.da}» de «da» no existe`);
         seConsigue.add(z.da);
       }
+      if (z.juego) {
+        assert.ok(typeof z.juego.escena === 'string' && z.juego.escena, `${donde}: «juego» necesita la escena del minijuego`);
+        assert.ok(OBJETO[z.juego.da], `${donde}: el objeto «${z.juego.da}» de «juego» no existe`);
+        assert.ok(!z.da, `${donde}: una zona no puede tener «da» y «juego» a la vez`);
+        seConsigue.add(z.juego.da);
+      }
+      if (z.cambia) assert.ok(MOMENTOS.includes(z.cambia), `${donde}: «cambia» debe ser ${MOMENTOS.join(' o ')}`);
+      if (z.requiere?.momento) assert.ok(MOMENTOS.includes(z.requiere.momento), `${donde}: «requiere.momento» debe ser ${MOMENTOS.join(' o ')}`);
       if (z.pide) assert.ok(OBJETO[z.pide], `${donde}: el objeto «${z.pide}» de «pide» no existe`);
       if (z.puerta) assert.ok(lugar.salidas.some((s) => s.hacia === z.puerta || s.clave === z.puerta), `${donde}: la puerta «${z.puerta}» no es una salida`);
     }
@@ -299,29 +312,60 @@ function caminoHasta(estado, sirve) {
 grupo('3. Partida automática', () => {
   const estado = crearAventura();
   const ruta = [`Empieza en «${estado.lugar}»`];
-  const sinProgreso = new Set([estado.lugar]); // lugares ya probados desde el último avance
+  // Lugares ya probados desde el último avance; se apuntan con su momento («moras|noche»),
+  // porque un mismo lugar puede dar cosas distintas de día y de noche.
+  const marca = () => `${estado.lugar}|${estado.momento}`;
+  const sinProgreso = new Set([marca()]);
+  let cambios = 0; // veces que se cambió el momento desde el último avance
   let pasos = 0;
 
   while (!todoCumplido(estado)) {
-    assert.ok(++pasos < 200, 'la partida automática da vueltas sin terminar');
+    assert.ok(++pasos < 400, 'la partida automática da vueltas sin terminar');
     let avanzo = false;
-    for (const zona of LUGAR[estado.lugar].zonas) {
+    for (const zona of zonasDe(estado.lugar, estado)) {
+      if (zona.cambia) continue; // el sol y la luna solo se tocan a propósito (más abajo)
       for (let intento = 0; intento < 5; intento++) {
         const r = tocarZona(estado, zona.clave);
+        if (r.tipo === 'puerta') {
+          // Un minijuego: aquí se da por ganado, y el objeto entra como al volver de él.
+          assert.ok(recibir(estado, r.objeto), `no se pudo recibir «${r.objeto}» al ganar ${r.escena}`);
+          avanzo = true;
+          ruta.push(`[${estado.lugar}] toca ${zona.clave}: gana ${r.escena} y recibe «${r.objeto}»`);
+          continue;
+        }
         if (!['pedido', 'cumplido', 'recogido'].includes(r.tipo)) break;
         avanzo = true;
         const que = r.tipo === 'recogido' ? `recoge «${r.objeto}»` : `${r.tipo === 'pedido' ? 'le piden' : 'cumple'} «${r.encargo}»`;
         ruta.push(`[${estado.lugar}] toca ${zona.clave}: ${que}`);
       }
+      assert.ok(estado.inventario.length <= CABEN, `se llevan ${estado.inventario.length} objetos y solo caben ${CABEN}`);
     }
     if (todoCumplido(estado)) break;
     if (avanzo) {
       sinProgreso.clear();
-      sinProgreso.add(estado.lugar);
+      sinProgreso.add(marca());
+      cambios = 0;
       continue;
     }
     // Camina hacia el lugar más cercano que todavía no se probó desde el último avance.
-    const camino = caminoHasta(estado, (lugar) => !sinProgreso.has(lugar));
+    let camino = caminoHasta(estado, (lugar) => !sinProgreso.has(`${lugar}|${estado.momento}`));
+    if (!camino && cambios < MOMENTOS.length) {
+      // Ya se probó todo en este momento: se va a donde se cambia (el sol o la luna) y se toca.
+      const cambia = (lugar) => zonasDe(lugar, estado).find((z) => z.cambia);
+      const hasta = cambia(estado.lugar) ? [] : caminoHasta(estado, (lugar) => Boolean(cambia(lugar)));
+      if (hasta) {
+        for (const lugar of hasta) {
+          irA(estado, lugar);
+          ruta.push(`va a «${estado.lugar}»`);
+        }
+        const zona = cambia(estado.lugar);
+        assert.equal(tocarZona(estado, zona.clave).tipo, 'momento');
+        ruta.push(`[${estado.lugar}] toca ${zona.clave}: se hace de ${estado.momento}`);
+        cambios += 1;
+        sinProgreso.add(marca());
+        continue;
+      }
+    }
     if (!camino) {
       const pendientes = ENCARGOS.filter((e) => estadoDelEncargo(estado, e.clave) !== 'cumplido').map((e) => {
         const situacion = estadoDelEncargo(estado, e.clave);
@@ -334,7 +378,7 @@ grupo('3. Partida automática', () => {
       irA(estado, lugar);
       ruta.push(`va a «${estado.lugar}»`);
     }
-    sinProgreso.add(estado.lugar);
+    sinProgreso.add(marca());
   }
   assert.equal(encargosCumplidos(estado), ENCARGOS.length);
   assert.deepEqual(estado.inventario.filter((o) => ENCARGOS.some((e) => e.pide.includes(o))), [], 'al terminar no deben sobrar objetos pedidos');
@@ -349,7 +393,7 @@ grupo('4. Casos de reglas', () => {
   const e = crearAventura();
 
   // Estado inicial y consultas.
-  assert.deepEqual(e, { version: 1, lugar: 'arbol', inventario: [], encargos: {}, visitados: ['arbol'] });
+  assert.deepEqual(e, { version: 1, lugar: 'arbol', inventario: [], encargos: {}, visitados: ['arbol'], momento: 'dia' });
   assert.equal(seCumple(e, undefined), true);
   assert.equal(seCumple(e, {}), true);
   assert.equal(seCumple(e, { cumplidos: [ID] }), false);
@@ -363,7 +407,7 @@ grupo('4. Casos de reglas', () => {
   assert.equal(todoCumplido(e), false);
   assert.equal(encargosCumplidos(e), 0);
   assert.deepEqual(pistas(e), [{ zona: 'lestat-banca', tipo: 'pedir' }]);
-  assert.deepEqual(salidasAbiertas(e).map((s) => s.hacia), ['ciruelas', 'cocina']);
+  assert.deepEqual(salidasAbiertas(e).map((s) => s.hacia), ['ciruelas', 'cocina', 'cielo']);
 
   // zonaEn: elipse, fuera, y polígono.
   assert.equal(zonaEn(LUGAR.arbol, 440, 395)?.clave, 'lestat-banca');
@@ -455,6 +499,47 @@ grupo('4. Casos de reglas', () => {
   assert.deepEqual(e.inventario, ['galleta'], 'el premio queda en el inventario');
   // Lois todavía no pide la galleta: falta cumplir el encargo de la bellota.
   assert.equal(tocarZona(e, 'lois-pasto').tipo, 'mirar');
+
+  // El mapa: solo se salta a lugares ya visitados, y no al mismo donde se está.
+  assert.equal(viajarA(e, 'barco'), false, 'no se viaja a un lugar sin visitar');
+  assert.equal(viajarA(e, 'ciruelas'), false, 'no se viaja al lugar donde ya se está');
+  assert.equal(viajarA(e, 'lugar-que-no-existe'), false);
+  assert.equal(viajarA(e, 'arbol'), true);
+  assert.equal(e.lugar, 'arbol');
+
+  // Día y noche: en el cielo, el sol trae la noche y la luna trae el día; las zonas cambian con el momento.
+  const n = crearAventura();
+  assert.equal(seCumple(n, { momento: 'dia' }), true);
+  assert.equal(seCumple(n, { momento: 'noche' }), false);
+  irA(n, 'cielo');
+  assert.equal(fondoDe(LUGAR.cielo, 'dia'), 'dia-15');
+  assert.equal(fondoDe(LUGAR.cielo, 'noche'), 'dia-16');
+  assert.equal(fondoDe(LUGAR.arbol, 'noche'), 'dia-01', 'un lugar con un solo dibujo lo usa siempre');
+  assert.ok(zonasDe('cielo', n).some((z) => z.clave === 'sol'));
+  assert.ok(!zonasDe('cielo', n).some((z) => z.clave === 'luna'), 'de día no existe la zona de la luna');
+  assert.equal(tocarZona(n, 'luna').tipo, 'nada', 'una zona que no existe ahora no responde');
+  const anochece = tocarZona(n, 'sol');
+  assert.deepEqual([anochece.tipo, anochece.momento, n.momento], ['momento', 'noche', 'noche']);
+  assert.equal(tocarZona(n, 'sol').tipo, 'nada', 'de noche ya no existe la zona del sol');
+  assert.equal(tocarZona(n, 'estrella').tipo, 'mirar', 'la estrella se mira mientras nadie la pide');
+  assert.equal(tocarZona(n, 'luna').tipo, 'momento');
+  assert.equal(n.momento, 'dia');
+
+  // Una puerta: el objeto se consigue ganando un minijuego, y solo cuando hace falta y cabe.
+  const p = crearAventura();
+  irA(p, 'ciruelas');
+  assert.equal(tocarZona(p, 'canasta').tipo, 'mirar', 'sin encargo, la canasta solo se mira');
+  p.encargos['canasta-de-ciruelas'] = 'pedido';
+  assert.deepEqual(pistas(p).filter((x) => x.zona === 'canasta'), [{ zona: 'canasta', tipo: 'recoger' }]);
+  assert.deepEqual(tocarZona(p, 'canasta'), { tipo: 'puerta', escena: 'NivelCosecha', objeto: 'canasta' });
+  assert.deepEqual(p.inventario, [], 'tocar la puerta no da el objeto: hay que ganar');
+  p.inventario = ['bellota', 'leche', 'galleta', 'flor'];
+  assert.deepEqual(tocarZona(p, 'canasta'), { tipo: 'nada', motivo: 'no-cabe', objeto: 'canasta' });
+  assert.equal(recibir(p, 'canasta'), false, 'con el inventario lleno no entra nada');
+  p.inventario = ['bellota'];
+  assert.equal(recibir(p, 'canasta'), true);
+  assert.equal(recibir(p, 'canasta'), false, 'no se recibe dos veces');
+  assert.deepEqual(tocarZona(p, 'canasta'), { tipo: 'nada', motivo: 'ya-lo-llevas', objeto: 'canasta' });
 });
 
 // ---------- 5. Guardado ----------
@@ -500,8 +585,11 @@ grupo('5. Guardado', () => {
   });
   assert.deepEqual(viejo, {
     version: 1, lugar: LUGAR_INICIAL, inventario: ['ciruela'],
-    encargos: { 'antojo-de-ciruela': 'cumplido' }, visitados: ['arbol', 'ciruelas'],
+    encargos: { 'antojo-de-ciruela': 'cumplido' }, visitados: ['arbol', 'ciruelas'], momento: 'dia',
   });
+  // El momento: se respeta si es válido; si falta o es raro, es de día.
+  assert.equal(limpiar({ momento: 'noche' }).momento, 'noche');
+  assert.equal(limpiar({ momento: 'tarde' }).momento, 'dia');
   assert.equal(limpiar({ lugar: 'ciruelas' }).lugar, 'ciruelas');
   assert.ok(limpiar({ lugar: 'ciruelas' }).visitados.includes('ciruelas'), 'el lugar actual cuenta como visitado');
 

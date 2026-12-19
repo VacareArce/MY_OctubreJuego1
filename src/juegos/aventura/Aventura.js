@@ -12,11 +12,12 @@ import { marcarCompletado } from '../../comun/progreso.js';
 import { activa } from '../../comun/desarrollo.js';
 import { idioma, t } from '../../comun/idioma.js';
 import { CAMPANA } from '../../menu/minijuegos.js';
-import { LUGAR } from './lugares.js';
+import { LUGAR, LUGARES } from './lugares.js';
 import { OBJETO } from './objetos.js';
 import { ENCARGOS, ENCARGO } from './encargos.js';
 import { PERSONAJE } from './personajes.js';
-import { zonaEn, tocarZona, irA, salidasAbiertas, pistas, objetivo, encargosCumplidos, todoCumplido, estadoDelEncargo, tiene } from './reglas.js';
+import { zonaEn, zonasDe, fondoDe, tocarZona, irA, viajarA, salidasAbiertas, pistas, objetivo, encargosCumplidos, todoCumplido, estadoDelEncargo, tiene } from './reglas.js';
+import { abrirPuerta, cerrarPuerta } from './puerta.js';
 import { cargar, guardar, borrar } from './guardado.js';
 import Inventario from './Inventario.js';
 import { mostrarDialogo } from './dialogo.js';
@@ -26,6 +27,8 @@ const BARRA = {
   y: 28, // altura de la barra de arriba
   xMenu: 52, // botón «← Menú»
   xPausa: 114, // botón de pausa
+  xMapa: 166, // botón «Mapa»
+  tamanoMapa: 18, // tamaño de letra del botón «Mapa»
   margenDerecho: 10, // espacio entre el rótulo de encargos y el borde derecho
   tamanoLugar: 20, // tamaño de letra del nombre del lugar
   tamanoEncargos: 18, // tamaño de letra del rótulo «Encargos 0/1»
@@ -44,6 +47,8 @@ const SALIDA = {
 const GIRO_FLECHA = { derecha: 0, abajo: 90, izquierda: 180, arriba: -90 };
 const CAJA_ARRIBA_DESDE_Y = 430; // si la zona que habla está más abajo que esto, el diálogo va arriba
 const PROFUNDIDAD = { pistas: 22, estrellas: 24, aviso: 25, guias: 30 }; // los rótulos están en 20 y los carteles desde 60
+// De noche, los dibujos se ven a través de un velo azul (la ilustración no se toca). El cielo tiene su propio dibujo de noche.
+const NOCHE = { color: 0x1b2a5a, alfa: 0.38, profundidad: 1 };
 const FUNDIDO = { r: 247, g: 236, b: 214, entrada: 350, salida: 300 }; // el color es el papel; tiempos en milisegundos
 const FESTEJO = 750; // milisegundos entre las estrellas y el cartel de «Encargo cumplido»
 
@@ -66,24 +71,43 @@ const LISTA = {
   cabecera: 84, // espacio de arriba, donde va el título
   yTitulo: 42, // altura del título, contada desde el borde de arriba del papel
   fila: 58, // alto de cada fila cuando hay pocas
-  filaMinima: 36, // alto de cada fila cuando hay tantas que no caben a su alto normal
+  filaMinima: 29, // alto de cada fila cuando hay tantas que no caben a su alto normal
   altoMaximo: 640, // alto máximo del cartel (la pantalla mide 675)
   anchoEstado: 104, // espacio reservado a la derecha de cada fila para «Cumplido» / «Pendiente»
   boton: 62, // alto reservado para cada botón de abajo
   pie: 14, // espacio de abajo
   anchoBoton: 220,
+  filaChica: 40, // por debajo de este alto de fila, la letra se achica
+  letra: 21, // tamaño de letra del nombre del encargo…
+  letraChica: 18, // …y cuando las filas van apretadas
   colorCumplido: '#5a8a55',
   colorPendiente: '#b07a1c',
 };
 // El cartel de «¡Encargo cumplido!». Las alturas se cuentan desde el centro del papel.
 const CARTEL_CUMPLIDO = { ancho: 380, alto: 270, yEstrella: -88, radioEstrella: 30, yTitulo: -26, yEncargo: 24, yBoton: 92 };
-// El cartel final, cuando ya están todos los encargos.
-const CARTEL_FINAL = { ancho: 400, alto: 330, yTitulo: -112, yMensaje: -66, yReiniciar: 54, yMenu: 118 };
+// El cartel que pregunta si se quiere jugar un minijuego para conseguir un objeto.
+const CARTEL_PUERTA = { ancho: 420, alto: 320, yIcono: -104, icono: 72, yPregunta: -30, yJugar: 48, yAhoraNo: 110, anchoBoton: 200 };
+// El mapa: una cuadrícula con la miniatura de cada lugar visitado.
+const MAPA = {
+  ancho: 480, // medidas del papel
+  alto: 610,
+  yTitulo: -272, // altura del título, contada desde el centro del papel
+  columnas: 3,
+  miniatura: { ancho: 104, alto: 130 }, // cada ilustración en pequeño
+  pasoX: 146, // distancia entre columnas y entre filas
+  pasoY: 158,
+  yPrimera: -178, // centro de la primera fila de miniaturas, desde el centro del papel
+  yNombre: 78, // el nombre va debajo de la miniatura, a esta distancia de su centro
+  tamanoNombre: 17,
+  yCerrar: 272,
+  anchoBoton: 200,
+};
 
 // Los textos del catálogo (src/comun/textos/aventura.js) que dependen de un dato.
 const TEXTO_NADA = {
   'ya-lo-llevas': 'aventura.nada.ya-lo-llevas',
   'no-hace-falta': 'aventura.nada.no-hace-falta',
+  'no-cabe': 'aventura.nada.no-cabe',
 };
 
 // Medidas útiles de una forma: su centro y la altura de su parte de arriba.
@@ -112,13 +136,18 @@ export default class Aventura extends Phaser.Scene {
     // Por si se salió con un cartel abierto: los relojes en marcha.
     this.time.paused = false;
     this.carteles = new Carteles(this);
+    cerrarPuerta(); // si se volvió de un minijuego sin terminarlo, la puerta se olvida
     this.estado = cargar();
     this.lugar = LUGAR[this.estado.lugar];
     this.pistasPuestas = []; // los destellos que se ven ahora
     // Los toques se ignoran mientras algo se anima (también durante el fundido de entrada).
     this.ocupada = true;
 
-    this.fondo = this.add.image(0, 0, this.lugar.fondo).setOrigin(0).setDisplaySize(ANCHO, ALTO);
+    this.fondo = this.add.image(0, 0, fondoDe(this.lugar, this.estado.momento)).setOrigin(0).setDisplaySize(ANCHO, ALTO);
+    // El velo de la noche, solo en los lugares que no tienen un dibujo propio para la noche.
+    if (this.estado.momento === 'noche' && typeof this.lugar.fondo === 'string') {
+      this.add.rectangle(0, 0, ANCHO, ALTO, NOCHE.color, NOCHE.alfa).setOrigin(0).setDepth(NOCHE.profundidad);
+    }
     this.fondo.setInteractive();
     this.fondo.on('pointerdown', (puntero) => this.alTocar(puntero.worldX, puntero.worldY));
 
@@ -142,6 +171,13 @@ export default class Aventura extends Phaser.Scene {
   crearBarra() {
     crearBotonMenu(this, BARRA.xMenu, BARRA.y, 'Menu', t('comun.menu'));
     crearBotonPausa(this, BARRA.xPausa, BARRA.y, () => this.abrirPausa());
+
+    const mapa = crearRotulo(this, BARRA.xMapa, BARRA.y, t('aventura.mapa.boton'), BARRA.tamanoMapa);
+    mapa.list[0].setInteractive({ useHandCursor: true });
+    mapa.list[0].on('pointerdown', (puntero, x, y, evento) => {
+      evento.stopPropagation();
+      this.mostrarMapa();
+    });
 
     this.rotuloLugar = crearRotulo(this, ANCHO / 2, BARRA.y, t(this.lugar.nombre), BARRA.tamanoLugar);
 
@@ -222,7 +258,7 @@ export default class Aventura extends Phaser.Scene {
     this.pistasPuestas.forEach((destello) => destello.destroy());
     this.pistasPuestas = [];
     for (const pista of pistas(this.estado)) {
-      const zona = this.lugar.zonas.find((z) => z.clave === pista.zona);
+      const zona = zonasDe(this.lugar, this.estado).find((z) => z.clave === pista.zona);
       if (!zona) continue;
       const { x, techo } = medidasDe(zona.forma);
       const destello = this.add
@@ -246,7 +282,7 @@ export default class Aventura extends Phaser.Scene {
   dibujarGuias() {
     const guia = this.add.graphics().setDepth(PROFUNDIDAD.guias);
     guia.lineStyle(2, 0xff00ff);
-    for (const zona of this.lugar.zonas) {
+    for (const zona of zonasDe(this.lugar, this.estado)) {
       const { forma } = zona;
       if (forma.elipse) {
         const [x, y, rx, ry] = forma.elipse;
@@ -263,17 +299,19 @@ export default class Aventura extends Phaser.Scene {
 
   alTocar(x, y) {
     if (activa('debug')) {
-      const zona = zonaEn(this.lugar, x, y);
+      const zona = zonaEn(this.lugar, x, y, this.estado);
       console.log(`[aventura] toque en (${Math.round(x)}, ${Math.round(y)}) · ${this.lugar.clave} · ${zona ? zona.clave : 'sin zona'}`);
     }
     if (this.ocupada || this.carteles.abierto) return;
     this.ondita(x, y);
 
-    const zona = zonaEn(this.lugar, x, y);
+    const zona = zonaEn(this.lugar, x, y, this.estado);
     if (!zona) return;
     const resultado = tocarZona(this.estado, zona.clave);
     // Lo que cambió ya está en el estado: se guarda antes de animar, así no se pierde si se sale a medias.
-    if (['pedido', 'cumplido', 'recogido'].includes(resultado.tipo)) guardar(this.estado);
+    if (['pedido', 'cumplido', 'recogido', 'momento'].includes(resultado.tipo)) guardar(this.estado);
+    // La estrella de la campaña se anota ya, por si se sale al menú antes de que termine la celebración.
+    if (resultado.fin) CAMPANA.numeros.forEach(marcarCompletado);
     this.mostrarResultado(zona, resultado);
   }
 
@@ -295,6 +333,13 @@ export default class Aventura extends Phaser.Scene {
         break;
       case 'cumplido':
         this.entregar(centro, resultado, arriba);
+        break;
+      case 'momento':
+        // Se hizo de día o de noche: se cuenta y el lugar se vuelve a dibujar con su nuevo aspecto.
+        this.hablar(resultado.dialogo, arriba, () => this.reiniciarConFundido());
+        break;
+      case 'puerta':
+        this.preguntarPuerta(resultado);
         break;
       case 'nada':
         if (resultado.motivo) {
@@ -329,7 +374,6 @@ export default class Aventura extends Phaser.Scene {
       this.flotar(centro.x, centro.y - AVISO.sube, t('aventura.miau'));
       // Si el encargo da un premio, vuela de la zona al inventario mientras se celebra.
       if (resultado.premio) this.inventario.anadir(resultado.premio, centro);
-      if (resultado.fin) CAMPANA.numeros.forEach(marcarCompletado);
       this.esperar(FESTEJO, () => this.cartelCumplido(encargo, resultado.fin));
     };
     const alEntregar = () => this.hablar(resultado.dialogo, arriba, celebrar);
@@ -406,8 +450,9 @@ export default class Aventura extends Phaser.Scene {
     conocidos.forEach((encargo, i) => {
       const y = techo + LISTA.cabecera + i * altoFila + altoFila / 2;
       const cumplido = estadoDelEncargo(this.estado, encargo.clave) === 'cumplido';
-      const nombre = { ...estiloTexto(21, '#5a3418'), wordWrap: { width: derecha - izquierda - LISTA.anchoEstado } };
-      const estiloEstado = estiloTexto(19, cumplido ? LISTA.colorCumplido : LISTA.colorPendiente);
+      const letra = altoFila < LISTA.filaChica ? LISTA.letraChica : LISTA.letra;
+      const nombre = { ...estiloTexto(letra, '#5a3418'), wordWrap: { width: derecha - izquierda - LISTA.anchoEstado } };
+      const estiloEstado = estiloTexto(letra - 2, cumplido ? LISTA.colorCumplido : LISTA.colorPendiente);
       piezas.push(
         this.add.rectangle(cx, y - altoFila / 2, LISTA.ancho - LISTA.margen * 2, 2, COLORES.mostaza, 0.6),
         this.add.text(izquierda, y, t(encargo.titulo), nombre).setOrigin(0, 0.5),
@@ -441,24 +486,75 @@ export default class Aventura extends Phaser.Scene {
       crearBoton(this, cx, cy + CARTEL_CUMPLIDO.yBoton, t('comun.seguir'), () => {
         this.carteles.cerrar();
         this.refrescar();
-        if (fin) this.cartelFinal();
+        if (fin) this.irAlFinal();
         else this.ocupada = false;
       }),
     ]);
   }
 
-  // Ya están todos los encargos: se puede volver a empezar o ir al menú.
-  cartelFinal() {
+  // Ya están todos los encargos: se pasa a la escena final (el dibujo del día 14).
+  irAlFinal() {
+    this.ocupada = true;
+    this.cameras.main.fadeOut(FUNDIDO.salida, FUNDIDO.r, FUNDIDO.g, FUNDIDO.b);
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Final'));
+  }
+
+  // El mapa: una miniatura por cada lugar visitado; al tocar una, se va directo allí.
+  mostrarMapa() {
+    if (this.ocupada || this.carteles.abierto) return;
     const cx = ANCHO / 2;
     const cy = ALTO / 2;
     this.carteles.abrir();
-    const mensaje = { ...estiloTexto(22, '#8a6a4a'), align: 'center', wordWrap: { width: CARTEL_FINAL.ancho - 60 } };
+    const piezas = [
+      this.add.rectangle(cx, cy, MAPA.ancho, MAPA.alto, COLORES.crema).setStrokeStyle(4, COLORES.cafe),
+      this.add.text(cx, cy + MAPA.yTitulo, t('aventura.mapa.titulo'), estiloTexto(34, '#5a3418')).setOrigin(0.5),
+    ];
+    const visitados = LUGARES.filter((lugar) => this.estado.visitados.includes(lugar.clave));
+    visitados.forEach((lugar, i) => {
+      const columna = i % MAPA.columnas;
+      const fila = Math.floor(i / MAPA.columnas);
+      const x = cx + (columna - (MAPA.columnas - 1) / 2) * MAPA.pasoX;
+      const y = cy + MAPA.yPrimera + fila * MAPA.pasoY;
+      const aqui = lugar.clave === this.estado.lugar;
+      const miniatura = this.add.image(x, y, fondoDe(lugar, this.estado.momento)).setDisplaySize(MAPA.miniatura.ancho, MAPA.miniatura.alto);
+      // El lugar donde ya se está lleva el marco más grueso y no se puede tocar.
+      const marco = this.add.rectangle(x, y, MAPA.miniatura.ancho, MAPA.miniatura.alto).setStrokeStyle(aqui ? 5 : 3, aqui ? COLORES.mostaza : COLORES.cafe);
+      const nombre = this.add.text(x, y + MAPA.yNombre, t(lugar.nombre), estiloTexto(MAPA.tamanoNombre, '#5a3418')).setOrigin(0.5);
+      if (!aqui) {
+        miniatura.setInteractive({ useHandCursor: true });
+        miniatura.on('pointerdown', (puntero, lx, ly, evento) => {
+          evento.stopPropagation();
+          if (!viajarA(this.estado, lugar.clave)) return;
+          guardar(this.estado);
+          this.carteles.cerrar();
+          this.reiniciarConFundido();
+        });
+      }
+      piezas.push(miniatura, marco, nombre);
+    });
+    piezas.push(crearBoton(this, cx, cy + MAPA.yCerrar, t('comun.cerrar'), () => this.carteles.cerrar(), MAPA.anchoBoton));
+    this.carteles.poner(piezas);
+  }
+
+  // Para conseguir este objeto hay que ganar un minijuego: se pregunta antes de salir de la aventura.
+  preguntarPuerta({ escena, objeto }) {
+    const cx = ANCHO / 2;
+    const cy = ALTO / 2;
+    this.carteles.abrir();
+    // El papel se crea antes que el icono: en un cartel, lo que se crea después queda encima.
+    const papel = this.add.rectangle(cx, cy, CARTEL_PUERTA.ancho, CARTEL_PUERTA.alto, COLORES.crema).setStrokeStyle(4, COLORES.cafe);
+    const icono = this.add.image(cx, cy + CARTEL_PUERTA.yIcono, OBJETO[objeto].icono);
+    icono.setScale(CARTEL_PUERTA.icono / Math.max(icono.width, icono.height));
+    const pregunta = { ...estiloTexto(24, '#5a3418'), align: 'center', wordWrap: { width: CARTEL_PUERTA.ancho - 50 } };
     this.carteles.poner([
-      this.add.rectangle(cx, cy, CARTEL_FINAL.ancho, CARTEL_FINAL.alto, COLORES.crema).setStrokeStyle(4, COLORES.cafe),
-      this.add.text(cx, cy + CARTEL_FINAL.yTitulo, t('aventura.fin.titulo'), estiloTexto(40, '#5a3418')).setOrigin(0.5),
-      this.add.text(cx, cy + CARTEL_FINAL.yMensaje, t('aventura.fin.mensaje'), mensaje).setOrigin(0.5, 0),
-      crearBoton(this, cx, cy + CARTEL_FINAL.yReiniciar, t('aventura.reiniciar'), () => this.reiniciar()),
-      crearBoton(this, cx, cy + CARTEL_FINAL.yMenu, t('comun.menu'), () => this.scene.start('Menu')),
+      papel,
+      icono,
+      this.add.text(cx, cy + CARTEL_PUERTA.yPregunta, t('aventura.puerta.pregunta', { objeto: t(OBJETO[objeto].uno) }), pregunta).setOrigin(0.5),
+      crearBoton(this, cx, cy + CARTEL_PUERTA.yJugar, t('aventura.puerta.jugar'), () => {
+        abrirPuerta(escena, objeto);
+        this.scene.start(escena);
+      }, CARTEL_PUERTA.anchoBoton),
+      crearBoton(this, cx, cy + CARTEL_PUERTA.yAhoraNo, t('aventura.puerta.ahoraNo'), () => this.carteles.cerrar(), CARTEL_PUERTA.anchoBoton),
     ]);
   }
 

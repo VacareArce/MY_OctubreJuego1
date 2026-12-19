@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { COLORES } from '../../comun/config.js';
 import { ESCALA_CALCOMANIA } from '../../comun/calcomanias.js';
 import { OBJETO } from './objetos.js';
+import { CABEN } from './reglas.js';
 
 // Medidas del inventario, en píxeles del juego (la pantalla mide 540 x 675).
 const FILA = {
@@ -10,7 +11,7 @@ const FILA = {
   xMinimo: 170, // la fila cabe entre estas dos posiciones (así no tapa la firma de la artista)
   xMaximo: 370,
   casilla: 46, // lado de cada casilla
-  maximo: 4, // casillas que caben (si se llevaran más, las demás no se dibujan)
+  maximo: CABEN, // casillas que caben (las reglas no dejan llevar más)
   icono: 36, // lado del cuadrado donde se ajusta el icono dentro de la casilla
 };
 const PROFUNDIDAD = { casillas: 21, vuelo: 28 }; // los rótulos están en 20 y los carteles desde 60

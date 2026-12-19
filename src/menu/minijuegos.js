@@ -14,6 +14,7 @@
 // Las medidas de las reglas son del cartel: cada renglón en inglés procura no ser más
 // largo que el más largo del español.
 import { RONDAS } from '../juegos/gatos/rondas.js';
+import { esPuerta } from '../juegos/aventura/puerta.js';
 
 export const MINIJUEGOS = [
   {
@@ -206,6 +207,8 @@ export function minijuego(clave) {
 // la lista 'Minijuegos'; la campaña y todo lo demás, al menú principal ('Menu').
 // Lo usan los botones «← Menú», la pausa y el fin de nivel.
 export function menuDe(claveEscena) {
+  // Si este minijuego se está jugando para conseguir un objeto de la campaña, se vuelve a ella.
+  if (esPuerta(claveEscena)) return 'Aventura';
   const esMinijuego = MINIJUEGOS.some((juego) => juego.clave === claveEscena || juego.niveles?.some((nivel) => nivel.escena === claveEscena));
   return esMinijuego ? 'Minijuegos' : 'Menu';
 }

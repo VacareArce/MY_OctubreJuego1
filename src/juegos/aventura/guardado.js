@@ -1,5 +1,5 @@
 // Guardado de la aventura en el navegador (localStorage), siempre con un estado válido al cargar.
-import { crearAventura } from './reglas.js';
+import { crearAventura, MOMENTOS } from './reglas.js';
 import { LUGAR } from './lugares.js';
 import { OBJETO } from './objetos.js';
 import { ENCARGO } from './encargos.js';
@@ -84,6 +84,9 @@ export function limpiar(dato) {
     }
   }
   if (!estado.visitados.includes(estado.lugar)) estado.visitados.push(estado.lugar);
+
+  // Las partidas guardadas antes de que existiera la noche empiezan de día.
+  if (MOMENTOS.includes(dato.momento)) estado.momento = dato.momento;
 
   return estado;
 }
