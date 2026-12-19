@@ -179,7 +179,9 @@ export function tocarZona(estado, claveZona) {
       estado.inventario.push(zona.da);
       return { tipo: 'recogido', objeto: zona.da, dialogo: zona.alRecoger ?? [] };
     }
-    return { tipo: 'nada', motivo: tiene(estado, zona.da) ? 'ya-lo-llevas' : 'no-hace-falta', objeto: zona.da };
+    if (tiene(estado, zona.da)) return { tipo: 'nada', motivo: 'ya-lo-llevas', objeto: zona.da };
+    // Todavía no hace falta: si la zona tiene algo que mirar, se mira (más abajo); si no, se avisa.
+    if (!zona.mirar) return { tipo: 'nada', motivo: 'no-hace-falta', objeto: zona.da };
   }
 
   // 6. Algo que decir: lo que cuenta un encargo ya cumplido (`despues`) o lo que se ve en la zona (`mirar`).

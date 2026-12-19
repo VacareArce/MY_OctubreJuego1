@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { ILUSTRACIONES } from '../src/comun/ilustraciones.js';
 import { CALCOMANIAS } from '../src/comun/listaCalcomanias.js';
+import { PIEZAS } from '../src/juegos/gatos/piezas.js';
 import { LUGARES, LUGAR, LUGAR_INICIAL } from '../src/juegos/aventura/lugares.js';
 import { OBJETOS, OBJETO } from '../src/juegos/aventura/objetos.js';
 import { ENCARGOS, ENCARGO } from '../src/juegos/aventura/encargos.js';
@@ -135,6 +136,8 @@ function todosLosTextos(valor, ruta, lista = []) {
 const clavesDe = (lista) => new Set(lista.map((e) => e.clave));
 const ilustraciones = clavesDe(ILUSTRACIONES);
 const calcomanias = clavesDe(CALCOMANIAS);
+// Un icono puede ser una calcomanía o un recorte (una pieza) de las ilustraciones.
+const iconos = new Set([...calcomanias, ...PIEZAS.map((pieza) => pieza.clave)]);
 
 function formaDentro(forma, donde) {
   if (forma?.elipse) {
@@ -166,7 +169,7 @@ grupo('1. Datos', () => {
     assert.ok(calcomanias.has(p.retrato), `personaje ${p.clave}: el retrato «${p.retrato}» no está en listaCalcomanias.js`);
   }
   for (const o of OBJETOS) {
-    assert.ok(calcomanias.has(o.icono), `objeto ${o.clave}: el icono «${o.icono}» no está en listaCalcomanias.js`);
+    assert.ok(iconos.has(o.icono), `objeto ${o.clave}: el icono «${o.icono}» no está en listaCalcomanias.js ni en gatos/piezas.js`);
   }
 
   const seConsigue = new Set(); // objetos que se pueden conseguir
@@ -400,11 +403,12 @@ grupo('4. Casos de reglas', () => {
   assert.equal(cumplido.encargo, ID);
   assert.deepEqual(cumplido.entregado, ['ciruela']);
   assert.equal(cumplido.premio, null);
-  assert.equal(cumplido.fin, true);
+  // Solo es el final si no queda ningún otro encargo.
+  assert.equal(cumplido.fin, ENCARGOS.length === 1);
   assert.equal(cumplido.dialogo, ENCARGO[ID].dialogos.gracias);
   assert.deepEqual(e.inventario, []);
   assert.equal(estadoDelEncargo(e, ID), 'cumplido');
-  assert.equal(todoCumplido(e), true);
+  assert.equal(todoCumplido(e), ENCARGOS.length === 1);
   assert.equal(encargosCumplidos(e), 1);
   assert.equal(objetivo(e), null);
   assert.equal(haceFalta(e, 'ciruela'), false);
@@ -416,6 +420,21 @@ grupo('4. Casos de reglas', () => {
   assert.equal(despues.dialogo, ENCARGO[ID].dialogos.despues);
   irA(e, 'ciruelas');
   assert.equal(tocarZona(e, 'ciruelo').motivo, 'no-hace-falta');
+
+  // Encargos encadenados: al cumplir el primero se abren otros, y uno da un premio.
+  assert.equal(tocarZona(e, 'lestat-pozo').tipo, 'pedido', 'Lestat pide la leche cuando ya tiene su ciruela');
+  irA(e, 'arbol');
+  // Una zona con `da` y `mirar`: se mira mientras el objeto no hace falta, y se recoge cuando sí.
+  assert.equal(tocarZona(e, 'bellotas').tipo, 'mirar');
+  assert.equal(tocarZona(e, 'leche').tipo, 'recogido');
+  assert.deepEqual(tocarZona(e, 'leche'), { tipo: 'nada', motivo: 'ya-lo-llevas', objeto: 'leche' });
+  irA(e, 'ciruelas');
+  const conPremio = tocarZona(e, 'lestat-pozo');
+  assert.equal(conPremio.tipo, 'cumplido');
+  assert.equal(conPremio.premio, 'galleta');
+  assert.deepEqual(e.inventario, ['galleta'], 'el premio queda en el inventario');
+  // Lois todavía no pide la galleta: falta cumplir el encargo de la bellota.
+  assert.equal(tocarZona(e, 'lois-pasto').tipo, 'mirar');
 });
 
 // ---------- 5. Guardado ----------

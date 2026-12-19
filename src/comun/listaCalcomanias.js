@@ -34,6 +34,9 @@ export const CALCOMANIAS = [
   // Nivel 5 · La pesca
   { clave: 'salvavidas', origen: 'dia-11', x: 262, y: 975, rx: 54, ry: 54, ancho: 48 },
 
+  // La campaña
+  { clave: 'leche', origen: 'dia-01', x: 182, y: 832, rx: 44, ry: 54, ancho: 40 },
+
   // Nivel 1 · Atrapa a los gatos (señuelo)
   { clave: 'sombrero', origen: 'dia-11', x: 490, y: 240, rx: 58, ry: 36, ancho: 60 },
 ];

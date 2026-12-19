@@ -6,7 +6,7 @@ import { CALCOMANIAS } from '../comun/listaCalcomanias.js';
 import { GENERADAS } from '../comun/generadas.js';
 import { GATOS, ESCENARIOS, PIEZAS } from '../juegos/gatos/piezas.js';
 import { crearCaras } from '../juegos/gatos/caras.js';
-import { crearCalcomania } from '../comun/calcomanias.js';
+import { crearCalcomania, crearGota } from '../comun/calcomanias.js';
 import { t } from '../comun/idioma.js';
 
 export default class Arranque extends Phaser.Scene {
@@ -39,6 +39,7 @@ export default class Arranque extends Phaser.Scene {
     for (const datos of CALCOMANIAS) {
       crearCalcomania(this, datos);
     }
+    crearGota(this); // la gotita del jardín, dibujada con código
     for (const gato of GATOS) {
       crearCaras(this, gato);
     }

@@ -11,6 +11,7 @@ import { marcarCompletado } from '../../comun/progreso.js';
 import * as jardin from './reglas.js';
 import { Carteles, instructivoVisto, mostrarInstructivo, mostrarPausa } from '../../comun/carteles.js';
 import { activa } from '../../comun/desarrollo.js';
+import { crearGota } from '../../comun/calcomanias.js';
 import { minijuego } from '../../menu/minijuegos.js';
 import { t } from '../../comun/idioma.js';
 
@@ -160,7 +161,7 @@ export default class Jardin extends Phaser.Scene {
   }
 
   crearParcelas() {
-    this.crearTexturaGota();
+    crearGota(this); // por si se abre el jardín sin pasar por el arranque
     const hayTierra = this.textures.exists('parcela');
 
     this.parcelas = [];
@@ -184,19 +185,6 @@ export default class Jardin extends Phaser.Scene {
       // «dibujado» recuerda lo último que se pintó, para no repintar cada cuadro.
       this.parcelas.push({ tierra, planta, gota, lista, dibujado: '' });
     }
-  }
-
-  // Gotita de agua dibujada con código (no existe en las ilustraciones).
-  crearTexturaGota() {
-    if (this.textures.exists('gota')) return;
-    const g = this.make.graphics({ add: false });
-    g.fillStyle(0x6fb3d9);
-    g.fillTriangle(12, 0, 2, 18, 22, 18);
-    g.fillCircle(12, 20, 10);
-    g.lineStyle(2, 0xffffff);
-    g.strokeCircle(12, 20, 10);
-    g.generateTexture('gota', 24, 32);
-    g.destroy();
   }
 
   dibujarParcela(vista, indice) {

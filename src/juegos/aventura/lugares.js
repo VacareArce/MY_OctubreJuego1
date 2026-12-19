@@ -19,6 +19,7 @@
 //   personaje = (opcional) gato que está ahí (ver personajes.js).
 //   mirar     = (opcional) lo que se ve o se dice al tocarla cuando no pasa otra cosa: lista de líneas.
 //   da        = (opcional) objeto que se recoge aquí (ver objetos.js), pero solo cuando hace falta.
+//               Si todavía no hace falta y la zona tiene `mirar`, se muestra `mirar`.
 //   alRecoger = (opcional) lo que se cuenta al recoger el objeto de `da`: lista de líneas.
 //   pide      = (opcional, reservado) objeto que hay que llevar para poder usar la zona. Todavía no se usa.
 //   requiere  = (opcional, reservado) condición para que la zona responda. Todavía no se usa en zonas.
@@ -70,8 +71,29 @@ export const LUGARES = [
         forma: { elipse: [150, 400, 36, 44] },
         mirar: [
           {
-            es: 'Un frasco de galletas junto a la banca. Está vacío... Alguien se las comió todas.',
-            en: 'A cookie jar beside the bench. It is empty... Someone ate every last one.',
+            es: 'Un frasco lleno de galletas. La tapa está amarrada con un nudo que no hay quien suelte.',
+            en: 'A jar full of cookies. The lid is tied down with a knot nobody could ever undo.',
+          },
+        ],
+      },
+      {
+        // El cartón de leche, en la punta izquierda de la banca.
+        clave: 'leche',
+        forma: { elipse: [91, 416, 24, 30] },
+        da: 'leche',
+        alRecoger: [{ es: 'Tomas el cartón de leche. Todavía está fresco.', en: 'You take the milk carton. It is still cool.' }],
+        mirar: [{ es: 'Un cartón de leche sobre la banca.', en: 'A carton of milk on the bench.' }],
+      },
+      {
+        // Las bellotas que el árbol dejó caer al suelo.
+        clave: 'bellotas',
+        forma: { elipse: [192, 545, 28, 26] },
+        da: 'bellota',
+        alRecoger: [{ es: 'Escoges la bellota más redonda de todas.', en: 'You pick the roundest acorn of them all.' }],
+        mirar: [
+          {
+            es: 'Bellotas y hojas secas. El árbol las deja caer cuando le da la gana.',
+            en: 'Acorns and dry leaves. The tree drops them whenever it feels like it.',
           },
         ],
       },

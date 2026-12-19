@@ -201,9 +201,9 @@ Todo lo que lee quien juega va en los dos idiomas y se pide con `t()` de `src/co
 La campaña (`src/juegos/aventura/`) se arma con datos; la escena no se toca.
 
 1. **Un lugar:** una entrada nueva en `lugares.js` con su `clave`, su `nombre`, el `fondo` (la clave de la ilustración) y sus `zonas`. Para llegar a él, añadir una `salida` en un lugar vecino y otra de vuelta.
-2. **Una zona:** dentro del lugar, con su `forma` (`elipse: [x, y, radioX, radioY]`, en píxeles del juego). Abrir el juego con `?debug` dibuja las zonas y escribe en la consola la coordenada de cada toque, para medirlas. Una zona puede dar un objeto (`da`), hablar (`mirar`) o ser de un gato (`personaje`).
+2. **Una zona:** dentro del lugar, con su `forma` (`elipse: [x, y, radioX, radioY]`, en píxeles del juego). Abrir el juego con `?debug` dibuja las zonas y escribe en la consola la coordenada de cada toque, para medirlas. Una zona puede dar un objeto (`da`), hablar (`mirar`) o ser de un gato (`personaje`). El objeto de `da` solo se recoge cuando algún encargo ya pedido lo necesita; mientras tanto, la zona muestra su `mirar`.
 3. **Un objeto:** una entrada en `objetos.js` con su `nombre`, `uno` («una ciruela») e `icono` (una calcomanía de `src/comun/listaCalcomanias.js`).
-4. **Un encargo:** una entrada en `encargos.js`: en qué `lugar` y `zona` se pide, qué objetos `pide`, y los diálogos `pedir`, `recordar`, `gracias` y `despues`. Cada línea es `{ quien: 'lois', es: '…', en: '…' }`; sin `quien` es narración. Máximo 110 letras por línea.
+4. **Un encargo:** una entrada en `encargos.js`: en qué `lugar` y `zona` se pide, qué objetos `pide`, qué `premio` da (un objeto, o `null`), qué `requiere` para aparecer (por ejemplo `{ cumplidos: ['antojo-de-ciruela'] }`, para encadenarlo con otro), y los diálogos `pedir`, `recordar`, `gracias` y `despues`. Cada línea es `{ quien: 'lois', es: '…', en: '…' }`; sin `quien` es narración. Máximo 110 letras por línea.
 5. Correr `npm run revisar`: comprueba que todo exista, que no falte ningún idioma y juega la partida sola para ver que se puede terminar. Con `node herramientas/revisar_aventura.mjs --guion en` se imprimen los diálogos de corrido para corregirlos.
 
 Las claves de lugares, zonas, objetos y encargos quedan guardadas en el progreso de quien juega: después de publicar, no se renombran.
