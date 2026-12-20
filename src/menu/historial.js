@@ -8,7 +8,7 @@
 //   se leen con t() al dibujar (src/menu/Versiones.js). La BITACORA es solo para la
 //   documentación y se queda en español.
 
-export const VERSION_ACTUAL = 5;
+export const VERSION_ACTUAL = 6;
 
 export const VERSIONES_PUBLICADAS = [
   { numero: 1, carpeta: 'v1', etiqueta: 'v1' },
@@ -120,6 +120,17 @@ export const BITACORA = [
       'Proyecto reordenado por juegos y con documentación viva.',
       'Minijuegos con portada (empezar, reglas, niveles), pausa y modo desarrollador.',
       'La cosecha y la poción, unidas como dos niveles. Corazones pintados a mano.',
+    ],
+  },
+  {
+    numero: 6,
+    titulo: 'Llega la campaña',
+    cambios: [
+      'Campaña: una aventura por nueve lugares con catorce encargos de Lois y Lestat.',
+      'Inventario, mapa, día y noche, y dos minijuegos que sirven de puerta para ganar objetos.',
+      'Pantalla final con el dibujo del día 14.',
+      'El menú principal ofrece dos caminos: la campaña o los minijuegos.',
+      'Todo el juego en español e inglés, con el idioma en «Opciones».',
     ],
   },
 ];

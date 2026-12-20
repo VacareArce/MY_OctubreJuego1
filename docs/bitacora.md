@@ -2,7 +2,15 @@
 
 # Bitácora
 
-Cómo fue creciendo el juego. La versión actual es la 5. Se edita en `src/menu/historial.js`.
+Cómo fue creciendo el juego. La versión actual es la 6. Se edita en `src/menu/historial.js`.
+
+## Versión 6 · Llega la campaña
+
+- Campaña: una aventura por nueve lugares con catorce encargos de Lois y Lestat.
+- Inventario, mapa, día y noche, y dos minijuegos que sirven de puerta para ganar objetos.
+- Pantalla final con el dibujo del día 14.
+- El menú principal ofrece dos caminos: la campaña o los minijuegos.
+- Todo el juego en español e inglés, con el idioma en «Opciones».
 
 ## Versión 5 · Los gatos cobran vida
 
