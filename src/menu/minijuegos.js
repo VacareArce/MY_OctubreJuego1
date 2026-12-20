@@ -183,9 +183,9 @@ export const CAMPANA = {
     pasos: [
       ['1', { es: 'Toca a los gatos para hablar\ncon ellos.', en: 'Tap the cats to talk to them.' }],
       ['2', { es: 'Te piden encargos: cumple\ncada uno con calma.', en: 'They will ask you for errands:\ntake each one at your own pace.' }],
-      ['3', { es: 'Toca las cosas del dibujo para\nrecogerlas.', en: 'Tap things in the drawing\nto pick them up.' }],
-      ['4', { es: 'Lo que llevas se ve abajo,\nen la pantalla.', en: 'What you are carrying shows up\nat the bottom of the screen.' }],
-      ['5', { es: 'Toca los letreros de los bordes\npara ir a otro dibujo.', en: 'Tap the signs at the edges\nto go to another drawing.' }],
+      ['3', { es: 'Toca las cosas del dibujo para\nrecogerlas: lo que llevas se ve abajo.', en: 'Tap things in the drawing to pick\nthem up: they show at the bottom.' }],
+      ['4', { es: 'Toca los letreros de los bordes\npara ir a otro dibujo, o usa el mapa.', en: 'Tap the signs at the edges to go\nto another drawing, or use the map.' }],
+      ['5', { es: 'Algunas cosas solo salen de noche,\ny otras se ganan en un minijuego.', en: 'Some things only come out at night,\nand some are won in a minigame.' }],
       ['6', { es: 'El progreso se guarda solo.', en: 'Your progress is saved\nautomatically.' }],
     ],
     boton: { es: '¡A ayudar!', en: "Let's help!" },

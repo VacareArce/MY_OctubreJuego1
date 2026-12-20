@@ -7,9 +7,8 @@ export const AVENTURA = {
   'aventura.encargos.boton': { es: 'Encargos {hechos}/{total}', en: 'Errands {hechos}/{total}' },
   'aventura.encargos.titulo': { es: 'Encargos', en: 'Errands' },
   'aventura.encargos.vacio': { es: 'Todavía nadie te ha pedido nada.', en: 'Nobody has asked you for anything yet.' },
-  'aventura.encargos.pedido': { es: 'Pendiente', en: 'To do' },
   'aventura.encargos.cumplido': { es: 'Cumplido', en: 'Done' },
-  'aventura.reiniciar': { es: 'Volver a empezar', en: 'Start over' },
+  'aventura.reiniciar': { es: 'Empezar de nuevo', en: 'Start over' },
 
   // La guía de debajo de la barra: dice qué toca hacer ahora.
   'aventura.guia.pide': { es: '{quien} quiere {que}', en: '{quien} wants {que}' },
@@ -50,4 +49,5 @@ export const AVENTURA = {
     en: 'Lois and Lestat sit still, and she draws them both.',
   },
   'aventura.fin.seguir': { es: 'Seguir paseando', en: 'Keep wandering' },
+  'aventura.fin.ver': { es: 'Ver el final', en: 'See the ending' },
 };

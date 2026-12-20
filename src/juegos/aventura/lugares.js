@@ -169,7 +169,12 @@ export const LUGARES = [
         clave: 'canasta',
         forma: { elipse: [192, 362, 50, 38] },
         juego: { escena: 'NivelCosecha', da: 'canasta' },
-        mirar: [{ es: 'La canasta lleva unas pocas ciruelas. Caben muchas más.', en: 'The basket holds a few plums. There is room for many more.' }],
+        mirar: [
+          {
+            es: 'Esta canasta ya tiene dueña: es la merienda. Para una tarta habría que llenar otra.',
+            en: 'This basket is already spoken for: it is the snack. A pie would need another one.',
+          },
+        ],
       },
       {
         // El árbol pequeño de la derecha: de aquí se coge la ciruela.

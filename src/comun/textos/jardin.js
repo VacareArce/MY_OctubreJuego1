@@ -15,9 +15,9 @@ export const JARDIN = {
 
   // --- Mensajes de la línea de abajo ---
   'jardin.elige': { es: 'Elige una semilla y toca una parcela', en: 'Pick a seed and tap a plot' },
-  'jardin.sembrada': { es: '{planta} sembrada', en: '{planta} planted' },
-  'jardin.sembrada.dia': { es: '{planta} sembrada: crece de día', en: '{planta} planted: grows by day' },
-  'jardin.sembrada.noche': { es: '{planta} sembrada: crece de noche', en: '{planta} planted: grows at night' },
+  'jardin.sembrada': { es: '{planta}: ¡a crecer!', en: '{planta} planted' },
+  'jardin.sembrada.dia': { es: '{planta}: crece de día', en: '{planta} planted: grows by day' },
+  'jardin.sembrada.noche': { es: '{planta}: crece de noche', en: '{planta} planted: grows at night' },
   'jardin.sinSemillas': { es: 'No te quedan semillas de {planta}', en: 'No {planta} seeds left' },
   'jardin.regada': { es: '¡Regada!', en: 'Watered!' },
   'jardin.semillaExtra': { es: '¡Salió una semilla de más!', en: 'An extra seed popped out!' },

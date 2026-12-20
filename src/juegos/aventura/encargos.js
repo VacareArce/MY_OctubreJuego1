@@ -554,8 +554,8 @@ export const ENCARGOS = [
       recordar: [
         {
           quien: 'lestat',
-          es: 'La mora... de noche... El cielo queda... arriba del árbol... Toca el sol... con cariño...',
-          en: 'The berry... at night... The sky is... above the tree... Tap the sun... gently...',
+          es: 'La mora... de noche... El cielo queda... arriba del árbol... Hazle cosquillas al sol... con cariño...',
+          en: 'The berry... at night... The sky is... above the tree... Tickle the sun... gently...',
         },
       ],
       gracias: [
@@ -645,8 +645,8 @@ export const ENCARGOS = [
         },
         {
           quien: 'lestat',
-          es: 'Hace falta... una canasta llena... Hay que atraparlas... cuando caen del árbol...',
-          en: 'It takes... a full basket... You have to catch them... as they fall from the tree...',
+          es: 'Hace falta... otra canasta llena... Hay que atraparlas... cuando caen del árbol...',
+          en: 'It takes... another full basket... You have to catch them... as they fall from the tree...',
         },
       ],
       recordar: [

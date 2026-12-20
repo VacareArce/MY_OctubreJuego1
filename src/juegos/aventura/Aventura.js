@@ -77,6 +77,8 @@ const LISTA = {
   boton: 62, // alto reservado para cada botón de abajo
   pie: 14, // espacio de abajo
   anchoBoton: 220,
+  anchoPareja: 198, // ancho de cada botón cuando van dos en la misma fila…
+  xPareja: 103, // …y cuánto se aparta cada uno del centro
   filaChica: 40, // por debajo de este alto de fila, la letra se achica
   letra: 21, // tamaño de letra del nombre del encargo…
   letraChica: 18, // …y cuando las filas van apretadas
@@ -421,14 +423,15 @@ export default class Aventura extends Phaser.Scene {
     });
   }
 
-  // La lista de los encargos que ya conoce, con su estado. Si ya están todos, ofrece volver a empezar.
+  // La lista de los encargos que ya conoce: los pendientes dicen dónde espera el gato.
+  // Si ya están todos, ofrece ver el final otra vez o volver a empezar.
   mostrarEncargos() {
     if (this.ocupada || this.carteles.abierto) return;
     const cx = ANCHO / 2;
     const conocidos = ENCARGOS.filter((encargo) => estadoDelEncargo(this.estado, encargo.clave) !== 'sin-conocer');
     const final = todoCumplido(this.estado);
     const filas = Math.max(1, conocidos.length);
-    const botones = final ? 2 : 1;
+    const botones = final ? 2 : 1; // filas de botones
     // Con muchos encargos, las filas se aprietan para que el cartel no se salga de la pantalla.
     const fijo = LISTA.cabecera + botones * LISTA.boton + LISTA.pie;
     const altoFila = Phaser.Math.Clamp(Math.floor((LISTA.altoMaximo - fijo) / filas), LISTA.filaMinima, LISTA.fila);
@@ -456,14 +459,21 @@ export default class Aventura extends Phaser.Scene {
       piezas.push(
         this.add.rectangle(cx, y - altoFila / 2, LISTA.ancho - LISTA.margen * 2, 2, COLORES.mostaza, 0.6),
         this.add.text(izquierda, y, t(encargo.titulo), nombre).setOrigin(0, 0.5),
-        this.add.text(derecha, y, t(cumplido ? 'aventura.encargos.cumplido' : 'aventura.encargos.pedido'), estiloEstado).setOrigin(1, 0.5)
+        // A la derecha: «Cumplido», o el lugar donde espera el gato si todavía está pendiente.
+        this.add.text(derecha, y, cumplido ? t('aventura.encargos.cumplido') : t(LUGAR[encargo.lugar].nombre), estiloEstado).setOrigin(1, 0.5)
       );
     });
 
-    // Los botones, de arriba abajo: «Volver a empezar» (solo si ya está todo) y «Cerrar».
+    // Los botones: «Ver el final» y «Empezar de nuevo», uno junto al otro (solo si ya está todo), y debajo «Cerrar».
     let yBoton = techo + LISTA.cabecera + filas * altoFila + LISTA.boton / 2;
     if (final) {
-      piezas.push(crearBoton(this, cx, yBoton, t('aventura.reiniciar'), () => this.reiniciar(), LISTA.anchoBoton));
+      piezas.push(
+        crearBoton(this, cx - LISTA.xPareja, yBoton, t('aventura.fin.ver'), () => {
+          this.carteles.cerrar();
+          this.irAlFinal();
+        }, LISTA.anchoPareja),
+        crearBoton(this, cx + LISTA.xPareja, yBoton, t('aventura.reiniciar'), () => this.reiniciar(), LISTA.anchoPareja)
+      );
       yBoton += LISTA.boton;
     }
     piezas.push(crearBoton(this, cx, yBoton, t('comun.cerrar'), () => this.carteles.cerrar(), LISTA.anchoBoton));
