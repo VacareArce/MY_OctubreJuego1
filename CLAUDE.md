@@ -2,20 +2,22 @@
 
 ## Qué es
 
-Juego web (Phaser 3 + Vite, JavaScript) con cuatro minijuegos (gatos, cosecha, jardín y pesca). Los que tienen etapas las llaman **niveles**: gatos tiene 5; la cosecha, 2 (ciruelas y poción). Es un **regalo para la autora de las ilustraciones**, que firma como «mayedecolores». Quien lo desarrolla está aprendiendo a hacer videojuegos.
+Juego web (Phaser 3 + Vite, JavaScript) con una **campaña** (una aventura de exploración con encargos, protagonizada por los gatos Lois y Lestat) y cuatro minijuegos (gatos, cosecha, jardín y pesca). El menú principal ofrece los dos caminos. Los minijuegos que tienen etapas las llaman **niveles**: gatos tiene 5; la cosecha, 2 (ciruelas y poción). Es un **regalo para la autora de las ilustraciones**, que firma como «mayedecolores». Quien lo desarrolla está aprendiendo a hacer videojuegos.
 
 ## Lo que no se negocia
 
 - **Se conserva su estilo y su marca.** Personajes y escenarios salen de sus 16 ilustraciones (`public/ilustraciones/`), que no se modifican. «mayedecolores» se mantiene visible en el juego.
 - **Lo derivado va aparte.** Recortes y escenarios sin gatos viven en `public/derivados/` y los produce un script de `herramientas/imagenes/`; no se retocan a mano. Para regenerar: `python herramientas/imagenes/regenerar.py [dia-NN]` (corre los scripts en orden: `preparar_dia01.py`, `preparar_escenarios.py`, `preparar_brazos.py`, `preparar_cuerpos.py`). Para revisar un recorte: `python herramientas/imagenes/ver_recortes.py dia-NN` (compara el reposo con el original y deja la imagen en `temp/recortes/`).
 - **Imágenes generadas con IA:** permitidas solo para lo que no exista en sus dibujos, en `public/generadas/`, declaradas en `src/comun/generadas.js` y reconocidas en los créditos. El álbum de postales contiene solo originales.
-- **Español en todo:** nombres, comentarios y textos. Comentarios pensados para principiante.
+- **Español en el código:** nombres y comentarios, pensados para principiante.
+- **Dos idiomas para quien juega:** todo texto que se lee en el juego va en español e inglés (ver «Textos e idioma»). «Días de gatos» y «mayedecolores» no se traducen.
 
 ## Cómo está organizado
 
 - `src/comun/` — lo que comparten todos los juegos (configuración, botones, carteles, calcomanías).
-- `src/menu/` — arranque, menú, fin de nivel, versiones.
-- `src/juegos/<juego>/` — cada juego con su escena, sus datos y sus reglas: `gatos`, `cosecha`, `jardin`, `pesca`.
+- `src/comun/textos/` — el catálogo de textos de interfaz, un archivo por parte del juego.
+- `src/menu/` — arranque, menú, lista de minijuegos, opciones, fin de nivel, versiones.
+- `src/juegos/<juego>/` — cada juego con su escena, sus datos y sus reglas: `aventura` (la campaña), `gatos`, `cosecha`, `jardin`, `pesca`.
 - `herramientas/` — publicar, generar documentación y preparar imágenes.
 - `docs/` — documentación; `mapa.md`, `referencia.md` y `bitacora.md` se generan.
 
@@ -29,11 +31,28 @@ El detalle archivo por archivo está en `docs/mapa.md`. Las recetas de cambios c
 - El juego mide 540×675 (se pinta al doble con zoom de cámara). Las coordenadas de las ilustraciones originales son 1080×1350; las del juego, la mitad.
 - El progreso se guarda en `localStorage` con llaves `dias-de-gatos.*`.
 
+## Textos e idioma
+
+- El idioma se elige en «Opciones», en el menú principal, y se guarda en `dias-de-gatos.idioma`. Todo texto se pide con `t()` de `src/comun/idioma.js`.
+- El texto que es **contenido de un dato** (un nombre, un diálogo, un paso de las reglas) va junto al dato: `{ es: 'Ciruela', en: 'Plum' }`.
+- El texto de **interfaz** escrito en una escena va al catálogo, en `src/comun/textos/<parte>.js`, con una clave: `'jardin.lista': { es: '¡lista!', en: 'ready!' }`.
+- `t()` se llama al dibujar, nunca en constantes de módulo ni al declarar datos. Frases completas con huecos (`{n}`), nunca trozos pegados.
+- Lo que se guarda en `localStorage` son claves, nunca textos.
+
+## La campaña
+
+- Una sola escena (`Aventura`) que dibuja lo que dice el estado guardado; cambiar de lugar la reinicia. Los lugares, objetos, encargos y personajes son datos: añadir contenido no debería pedir tocar la escena.
+- Las claves de lugares, zonas, objetos y encargos se guardan en el progreso: una vez publicadas no se renombran.
+- El estado guarda también el `momento` (`dia` o `noche`), que se cambia en «El cielo». De noche se pinta un velo azul sobre el dibujo; la ilustración no se toca.
+- Un objeto puede ganarse en un minijuego (zona con `juego`): `puerta.js` recuerda, solo en memoria, que se salió de la campaña, y `FinNivel` devuelve a ella con el objeto.
+- Al cumplir el último encargo se abre la escena `Final` (el dibujo del día 14).
+- `npm run revisar` comprueba los datos y los textos y juega la partida sola; `node herramientas/revisar_aventura.mjs --guion en` imprime los diálogos de corrido.
+
 ## Cómo se prueba
 
 - `npm run dev` y abrir `http://localhost:5173`. `window.juego` es la instancia de Phaser y `window.pruebas` (`src/comun/pruebas.js`, solo en local o con `?debug`) trae atajos: `await pruebas.nivel(4)`, `pruebas.ofrecer()`, `pruebas.acercar(x, y, veces)`, `pruebas.congelar()`, `pruebas.estado()`.
 - `?debug` (escondites y huesos), `?rapido` (jardín ×10), `?laboratorio` (animación del brazo), `?nivel=<Escena>` (abre un juego directo). Las tres primeras también se encienden con el engranaje de la portada (modo desarrollador, `src/comun/desarrollo.js`).
-- Cada minijuego se declara en `src/menu/minijuegos.js` (título, reglas, niveles, opciones de desarrollo); su portada es `src/menu/Portada.js`.
+- Cada minijuego, y la campaña, se declara en `src/menu/minijuegos.js` (título, reglas, niveles, opciones de desarrollo); su portada es `src/menu/Portada.js`.
 - Las animaciones corren lento si la pestaña está en segundo plano: probar con la pestaña visible.
 - Tras cambiar datos: `npm run docs`. Antes de publicar no hace falta: `npm run publicar` lo hace.
 

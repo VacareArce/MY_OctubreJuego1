@@ -154,7 +154,7 @@ Los interruptores se apagan al cerrar la pestaña. La misma clave funciona en la
 
 ## Cambiar las reglas de un minijuego
 
-Los pasos que muestra el botón «Reglas» (y el «?» o la pausa dentro del juego) están en `reglas.pasos` de cada minijuego, en `src/menu/minijuegos.js`. Cada paso es `[icono, texto]`.
+Los pasos que muestra el botón «Reglas» (y el «?» o la pausa dentro del juego) están en `reglas.pasos` de cada minijuego, en `src/menu/minijuegos.js`. Cada paso es `[icono, texto]`, y el texto va en los dos idiomas: `{ es: '…', en: '…' }`.
 
 ## Dar cuerpo articulado a una protagonista (agacharse, inclinarse)
 
@@ -184,3 +184,31 @@ Un brazo que se mueve pegado a un cuerpo inmóvil se ve como un títere. En las 
 5. **Mirar.** En el laboratorio, `laboratorio.mostrar('poses')` ya coloca el cuerpo en cada pose, y la tira muestra la secuencia.
 
 Qué no mover: lo que sirve de escondite a un gato (la canasta) y lo que toca el suelo. Declarar las piezas nuevas en `src/juegos/gatos/piezas.js`.
+
+## Agregar o cambiar un texto (español e inglés)
+
+Todo lo que lee quien juega va en los dos idiomas y se pide con `t()` de `src/comun/idioma.js`.
+
+- **Si el texto pertenece a un dato** (el nombre de un pez, un diálogo, un paso de las reglas): se escribe junto al dato como `{ es: 'Ciruela', en: 'Plum' }` y se pinta con `t(dato.nombre)`.
+- **Si es un texto de la pantalla** (un botón, un aviso): se añade al archivo de esa parte del juego en `src/comun/textos/` con una clave, por ejemplo `'pesca.aviso': { es: '…', en: '…' }`, y se pinta con `t('pesca.aviso')`.
+- **Si lleva un número o un nombre dentro**, se deja un hueco: `'Encargos {hechos}/{total}'` y `t('aventura.encargos.boton', { hechos: 1, total: 3 })`. Nunca se pegan trozos de frases: cada idioma ordena las palabras a su manera.
+- `t()` se llama al dibujar (dentro de `create` o de una función que pinta), no en una constante al principio del archivo: así el texto cambia con el idioma.
+
+`npm run revisar` avisa si a algún texto le falta un idioma.
+
+## Agregar un lugar, un objeto o un encargo a la campaña
+
+La campaña (`src/juegos/aventura/`) se arma con datos; la escena no se toca.
+
+1. **Un lugar:** una entrada nueva en `lugares.js` con su `clave`, su `nombre`, el `fondo` (la clave de la ilustración) y sus `zonas`. Para llegar a él, añadir una `salida` en un lugar vecino y otra de vuelta.
+2. **Una zona:** dentro del lugar, con su `forma` (`elipse: [x, y, radioX, radioY]`, en píxeles del juego). Abrir el juego con `?debug` dibuja las zonas y escribe en la consola la coordenada de cada toque, para medirlas. Una zona puede dar un objeto (`da`), hablar (`mirar`) o ser de un gato (`personaje`). El objeto de `da` solo se recoge cuando algún encargo ya pedido lo necesita; mientras tanto, la zona muestra su `mirar`.
+   - **Que el objeto se gane en un minijuego:** en vez de `da`, la zona lleva `juego: { escena: 'NivelCosecha', da: 'canasta' }`. Al tocarla se pregunta si se quiere jugar; al ganar (o al perder dos veces) se vuelve con el objeto. Solo sirven los minijuegos que terminan en la pantalla de fin de nivel.
+   - **Que solo exista de día o de noche:** `requiere: { momento: 'noche' }`. Para algo que cambia con el momento se ponen dos zonas con la misma `forma`, una para cada uno (ver las moras).
+   - **Que cambie el momento:** `cambia: 'noche'` (o `'dia'`) y, si se quiere contar algo, `alCambiar`. Así funcionan el sol y la luna de «El cielo», que además usa `fondo: { dia, noche }`.
+3. **Un objeto:** una entrada en `objetos.js` con su `nombre`, `uno` («una ciruela») e `icono` (una calcomanía de `src/comun/listaCalcomanias.js`).
+4. **Un encargo:** una entrada en `encargos.js`: en qué `lugar` y `zona` se pide, qué objetos `pide`, qué `premio` da (un objeto, o `null`), qué `requiere` para aparecer (por ejemplo `{ cumplidos: ['antojo-de-ciruela'] }`, para encadenarlo con otro; también admite `momento`), y los diálogos `pedir`, `recordar`, `gracias` y `despues`. Cada línea es `{ quien: 'lois', es: '…', en: '…' }`; sin `quien` es narración. Máximo 110 letras por línea.
+5. Correr `npm run revisar`: comprueba que todo exista, que no falte ningún idioma y juega la partida sola para ver que se puede terminar. Con `node herramientas/revisar_aventura.mjs --guion en` se imprimen los diálogos de corrido para corregirlos.
+
+En el inventario caben cuatro objetos (`CABEN`, en `reglas.js`): al encadenar encargos conviene que no se puedan llevar más a la vez. El revisor avisa si su partida se pasa.
+
+Las claves de lugares, zonas, objetos y encargos quedan guardadas en el progreso de quien juega: después de publicar, no se renombran.

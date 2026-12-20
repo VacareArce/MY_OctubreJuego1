@@ -1,6 +1,7 @@
 // El crédito de la artista: «ilustraciones de», el icono de Instagram y su cuenta con @.
 // Al tocarlo se abre su perfil en una pestaña nueva.
 import { INSTAGRAM, estiloTexto } from './config.js';
+import { t } from './idioma.js';
 
 const LADO = 96; // tamaño de la textura del icono
 
@@ -105,7 +106,7 @@ function crearIcono(escena) {
 // Crea el crédito centrado en (x, y). tamano = tamaño de la letra.
 export function crearCredito(escena, x, y, tamano = 20) {
   crearIcono(escena);
-  const texto = escena.add.text(0, 0, 'ilustraciones de', estiloTexto(tamano, '#d9737f')).setOrigin(0, 0.5);
+  const texto = escena.add.text(0, 0, t('comun.credito'), estiloTexto(tamano, '#d9737f')).setOrigin(0, 0.5);
   const icono = escena.add.image(0, 0, 'icono-instagram').setScale((tamano * 1.55) / LADO);
   const cuenta = escena.add.text(0, 0, `@${INSTAGRAM}`, estiloTexto(tamano, '#8c6bb1')).setOrigin(0, 0.5);
 

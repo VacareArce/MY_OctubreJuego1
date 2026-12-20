@@ -40,3 +40,17 @@ export function crearCalcomania(escena, datos) {
 
 // Las calcomanías se crean al doble de tamaño; con esta escala se ven al tamaño pedido.
 export const ESCALA_CALCOMANIA = 1 / NITIDEZ;
+
+// Gotita de agua dibujada con código (no existe en las ilustraciones).
+// La usan el jardín y sus reglas; se crea una sola vez, al arrancar.
+export function crearGota(escena) {
+  if (escena.textures.exists('gota')) return;
+  const g = escena.make.graphics({ add: false });
+  g.fillStyle(0x6fb3d9);
+  g.fillTriangle(12, 0, 2, 18, 22, 18);
+  g.fillCircle(12, 20, 10);
+  g.lineStyle(2, 0xffffff);
+  g.strokeCircle(12, 20, 10);
+  g.generateTexture('gota', 24, 32);
+  g.destroy();
+}

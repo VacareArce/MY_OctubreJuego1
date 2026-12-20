@@ -1,11 +1,26 @@
-// Menú principal: título, crédito de la artista y una tarjeta por minijuego.
+// Menú principal: título, crédito de la artista y dos tarjetas grandes, Campaña y Minijuegos.
 import Phaser from 'phaser';
 import { ANCHO, COLORES, estiloTexto } from '../comun/config.js';
 import { ESCALA_CALCOMANIA } from '../comun/calcomanias.js';
 import { nivelesCompletados } from '../comun/progreso.js';
-import { crearRotulo } from '../comun/interfaz.js';
+import { crearRotulo, ajustarPagina } from '../comun/interfaz.js';
 import { crearCredito } from '../comun/creditos.js';
-import { MINIJUEGOS } from './minijuegos.js';
+import { Carteles } from '../comun/carteles.js';
+import { t } from '../comun/idioma.js';
+import { mostrarOpciones } from './opciones.js';
+import { CAMPANA } from './minijuegos.js';
+
+// Las dos tarjetas grandes, en píxeles del juego (la pantalla mide 540 x 675).
+const TARJETA = {
+  ancho: 480,
+  alto: 224,
+  yPrimera: 272, // centro de la tarjeta de arriba
+  separacion: 240, // cuánto más abajo está la segunda
+  miniatura: { x: -148, ancho: 140, alto: 175 }, // la ilustración, a la izquierda
+  xTexto: -56, // donde empiezan el título y la descripción
+  anchoTexto: 270, // la descripción se parte en líneas para no pasar de aquí
+};
+const SEPARACION_ROTULOS = 12; // espacio entre «Álbum de postales» y «Opciones»
 
 export default class Menu extends Phaser.Scene {
   constructor() {
@@ -15,6 +30,9 @@ export default class Menu extends Phaser.Scene {
   create() {
     // Al volver al menú, los minijuegos con niveles empiezan otra vez desde el primero.
     this.registry.remove('atrapa.ronda');
+    this.carteles = new Carteles(this);
+    ajustarPagina(); // al cambiar el idioma en Opciones, el menú se redibuja y la página se actualiza
+
     this.add.text(ANCHO / 2, 42, 'Días de gatos', estiloTexto(46)).setOrigin(0.5);
     crearCredito(this, ANCHO / 2, 82, 19);
 
@@ -24,37 +42,67 @@ export default class Menu extends Phaser.Scene {
     this.tweens.add({ targets: gatoIzq, angle: 6, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.tweens.add({ targets: gatoDer, angle: -6, duration: 1900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-    const album = crearRotulo(this, ANCHO / 2, 118, 'Álbum de postales', 18);
-    album.list[0].setInteractive({ useHandCursor: true });
-    album.list[0].on('pointerdown', () => this.scene.start('Album'));
+    this.crearRotulosDeAbajo();
 
     const completados = nivelesCompletados();
-    MINIJUEGOS.forEach((juego, i) => {
-      const completo = juego.numeros.every((numero) => completados.includes(numero));
-      this.crearTarjeta(juego, 204 + i * 124, completo);
+    const campanaCompleta = CAMPANA.numeros.every((numero) => completados.includes(numero));
+    this.crearTarjeta({
+      y: TARJETA.yPrimera,
+      miniatura: CAMPANA.miniatura,
+      titulo: t('menu.campana'),
+      descripcion: t('menu.campana.descripcion'),
+      completo: campanaCompleta,
+      alPulsar: () => this.scene.start('Portada', { juego: CAMPANA.clave }),
+    });
+    this.crearTarjeta({
+      y: TARJETA.yPrimera + TARJETA.separacion,
+      miniatura: 'dia-01',
+      titulo: t('menu.minijuegos'),
+      descripcion: t('menu.minijuegos.descripcion'),
+      completo: false,
+      alPulsar: () => this.scene.start('Minijuegos'),
     });
   }
 
-  crearTarjeta(juego, y, completo) {
-    const fondo = this.add.rectangle(0, 0, 480, 114, COLORES.crema).setStrokeStyle(3, COLORES.cafe);
-    const miniatura = this.add.image(-186, 0, juego.miniatura).setDisplaySize(78, 98);
-    const marco = this.add.rectangle(-186, 0, 78, 98).setStrokeStyle(2, COLORES.cafe);
-    const titulo = this.add.text(-134, -40, juego.titulo, estiloTexto(27));
-    const descripcion = this.add.text(-134, -4, juego.descripcion, estiloTexto(17, '#8a6a4a')).setLineSpacing(-3);
+  // Los rótulos «Álbum de postales» y «Opciones», lado a lado y centrados juntos
+  // (su ancho cambia con el idioma, por eso se colocan al final).
+  crearRotulosDeAbajo() {
+    const y = 118;
+    const album = crearRotulo(this, 0, y, t('menu.album'), 18);
+    album.list[0].setInteractive({ useHandCursor: true });
+    album.list[0].on('pointerdown', () => this.scene.start('Album'));
 
-    const piezas = [fondo, miniatura, marco, titulo, descripcion];
-    // Los que tienen varios niveles lo dicen en una esquina.
-    if (juego.niveles) {
-      piezas.push(this.add.text(228, 40, `${juego.niveles.length} niveles`, estiloTexto(15, '#d9737f')).setOrigin(1, 0.5));
-    }
+    const opciones = crearRotulo(this, 0, y, t('menu.opciones'), 18);
+    opciones.list[0].setInteractive({ useHandCursor: true });
+    // Al cerrar las opciones se vuelve a dibujar el menú, ya en el idioma elegido.
+    opciones.list[0].on('pointerdown', () => mostrarOpciones(this.carteles, () => this.scene.restart()));
+
+    const anchoAlbum = album.list[0].width;
+    const anchoOpciones = opciones.list[0].width;
+    const izquierda = (ANCHO - (anchoAlbum + SEPARACION_ROTULOS + anchoOpciones)) / 2;
+    album.x = izquierda + anchoAlbum / 2;
+    opciones.x = izquierda + anchoAlbum + SEPARACION_ROTULOS + anchoOpciones / 2;
+  }
+
+  // Una tarjeta grande de papel crema con borde café: ilustración, título y descripción.
+  crearTarjeta({ y, miniatura, titulo, descripcion, completo, alPulsar }) {
+    const fondo = this.add.rectangle(0, 0, TARJETA.ancho, TARJETA.alto, COLORES.crema).setStrokeStyle(3, COLORES.cafe);
+    const imagen = this.add.image(TARJETA.miniatura.x, 0, miniatura).setDisplaySize(TARJETA.miniatura.ancho, TARJETA.miniatura.alto);
+    const marco = this.add.rectangle(TARJETA.miniatura.x, 0, TARJETA.miniatura.ancho, TARJETA.miniatura.alto).setStrokeStyle(3, COLORES.cafe);
+    const textoTitulo = this.add.text(TARJETA.xTexto, -64, titulo, estiloTexto(38)).setOrigin(0, 0.5);
+    const textoDescripcion = this.add
+      .text(TARJETA.xTexto, -36, descripcion, { ...estiloTexto(20, '#8a6a4a'), wordWrap: { width: TARJETA.anchoTexto } })
+      .setLineSpacing(-3);
+
+    const piezas = [fondo, imagen, marco, textoTitulo, textoDescripcion];
     if (completo) {
-      piezas.push(this.add.text(214, -34, '★', estiloTexto(30, '#e0a93b')).setOrigin(0.5));
+      piezas.push(this.add.text(TARJETA.ancho / 2 - 30, -TARJETA.alto / 2 + 30, '★', estiloTexto(34, '#e0a93b')).setOrigin(0.5));
     }
     const tarjeta = this.add.container(ANCHO / 2, y, piezas);
 
     fondo.setInteractive({ useHandCursor: true });
     fondo.on('pointerover', () => tarjeta.setScale(1.03));
     fondo.on('pointerout', () => tarjeta.setScale(1));
-    fondo.on('pointerdown', () => this.scene.start('Portada', { juego: juego.clave }));
+    fondo.on('pointerdown', alPulsar);
   }
 }

@@ -1,4 +1,4 @@
-// Portada de un minijuego: se ve al elegirlo en el menú. Desde aquí se puede
+// Portada de un minijuego o de la campaña: se ve al elegirlo en el menú. Desde aquí se puede
 // empezar, leer las reglas o elegir nivel (si tiene). El engranaje abre el
 // modo desarrollador, con ayudas para probar y ajustar.
 import Phaser from 'phaser';
@@ -7,14 +7,15 @@ import { crearBoton, crearBotonMenu } from '../comun/interfaz.js';
 import { Carteles, mostrarInstructivo } from '../comun/carteles.js';
 import { nivelesCompletados, nivelAlcanzado, borrarNivelAlcanzado } from '../comun/progreso.js';
 import { activa, cambiar, borrarGuardado } from '../comun/desarrollo.js';
-import { minijuego } from './minijuegos.js';
+import { t } from '../comun/idioma.js';
+import { minijuego, menuDe } from './minijuegos.js';
 
 export default class Portada extends Phaser.Scene {
   constructor() {
     super('Portada');
   }
 
-  // datos.juego = clave del minijuego.
+  // datos.juego = clave del minijuego (o de la campaña).
   init(datos) {
     this.juego = minijuego(datos.juego);
   }
@@ -22,9 +23,12 @@ export default class Portada extends Phaser.Scene {
   create() {
     const juego = this.juego;
     const cx = ANCHO / 2;
+    // Por si se salió con un cartel abierto: los relojes en marcha.
+    this.time.paused = false;
     this.carteles = new Carteles(this);
 
-    crearBotonMenu(this, 52, 28);
+    // Un minijuego vuelve a la lista de minijuegos; la campaña, al menú principal.
+    crearBotonMenu(this, 62, 28, menuDe(juego.clave), t('menu.volver'));
     this.crearEngranaje();
 
     // La ilustración del minijuego, con su marco.
@@ -37,18 +41,18 @@ export default class Portada extends Phaser.Scene {
       this.add.text(cx + 112, 66, '★', estiloTexto(40, '#e0a93b')).setOrigin(0.5).setStroke('#fff8e7', 6);
     }
 
-    this.add.text(cx, 348, juego.titulo, estiloTexto(38)).setOrigin(0.5);
+    this.add.text(cx, 348, t(juego.titulo), estiloTexto(38)).setOrigin(0.5);
     this.add
-      .text(cx, 396, juego.descripcion, { ...estiloTexto(19, '#8a6a4a'), align: 'center' })
+      .text(cx, 396, t(juego.descripcion), { ...estiloTexto(19, '#8a6a4a'), align: 'center' })
       .setOrigin(0.5)
       .setLineSpacing(-3);
 
     // Botones: Empezar, Reglas y, si el minijuego los tiene, Niveles.
     const botones = [
-      ['Empezar', () => this.empezar(0)],
-      ['Reglas', () => this.mostrarReglas()],
+      [t('menu.empezar'), () => this.empezar(0)],
+      [t('comun.reglas'), () => this.mostrarReglas()],
     ];
-    if (juego.niveles) botones.push(['Niveles', () => this.mostrarNiveles()]);
+    if (juego.niveles) botones.push([t('menu.nivelesTitulo'), () => this.mostrarNiveles()]);
     const primero = botones.length === 3 ? 468 : 484;
     botones.forEach(([texto, alPulsar], i) => crearBoton(this, cx, primero + i * 62, texto, alPulsar, 260));
 
@@ -64,12 +68,15 @@ export default class Portada extends Phaser.Scene {
       return;
     }
     // Los niveles sin escena propia son rondas de la escena principal.
-    this.registry.set('atrapa.ronda', nivel);
+    // (La campaña no tiene niveles: no necesita este dato.)
+    if (juego.niveles) this.registry.set('atrapa.ronda', nivel);
     this.scene.start(juego.clave);
   }
 
   mostrarReglas() {
-    mostrarInstructivo(this.carteles, { ...this.juego.reglas, boton: 'Entendido' });
+    // mostrarInstructivo traduce el título y los pasos; aquí solo se cambia el botón,
+    // que desde la portada cierra el cartel («Entendido») en vez de empezar.
+    mostrarInstructivo(this.carteles, { ...this.juego.reglas, boton: t('comun.entendido') });
   }
 
   // ---------- Niveles ----------
@@ -84,7 +91,7 @@ export default class Portada extends Phaser.Scene {
     const arriba = ALTO / 2 - alto / 2;
     const piezas = [
       this.add.rectangle(cx, ALTO / 2, 400, alto, COLORES.crema).setStrokeStyle(4, COLORES.cafe),
-      this.add.text(cx, arriba + 42, 'Niveles', estiloTexto(34, '#5a3418')).setOrigin(0.5),
+      this.add.text(cx, arriba + 42, t('menu.nivelesTitulo'), estiloTexto(34, '#5a3418')).setOrigin(0.5),
     ];
 
     juego.niveles.forEach((nivel, i) => {
@@ -94,7 +101,7 @@ export default class Portada extends Phaser.Scene {
       const miniatura = this.add.image(cx - 136, y, nivel.miniatura).setDisplaySize(42, 52);
       const numero = this.add.text(cx - 100, y, `${i + 1}`, estiloTexto(28, abierto ? '#d9737f' : '#c9b08f')).setOrigin(0, 0.5);
       const nombre = this.add
-        .text(cx - 72, y, abierto ? nivel.nombre : 'Aún no llegas aquí', estiloTexto(22, abierto ? '#5a3418' : '#b39a7c'))
+        .text(cx - 72, y, abierto ? t(nivel.nombre) : t('menu.nivelBloqueado'), estiloTexto(22, abierto ? '#5a3418' : '#b39a7c'))
         .setOrigin(0, 0.5);
       if (!abierto) miniatura.setAlpha(0.35);
       piezas.push(fondo, miniatura, numero, nombre);
@@ -105,7 +112,7 @@ export default class Portada extends Phaser.Scene {
       }
     });
 
-    piezas.push(crearBoton(this, cx, arriba + alto - 40, 'Cerrar', () => this.carteles.cerrar(), 160));
+    piezas.push(crearBoton(this, cx, arriba + alto - 40, t('comun.cerrar'), () => this.carteles.cerrar(), 160));
     this.carteles.poner(piezas);
   }
 
@@ -162,7 +169,7 @@ export default class Portada extends Phaser.Scene {
         valor.setText(encendido ? 'sí' : 'no');
         fondo.setFillStyle(encendido ? COLORES.verde : COLORES.papel);
       };
-      const piezasFila = fila(texto, '', () => {
+      const piezasFila = fila(t(texto), '', () => {
         cambiar(clave, !activa(clave));
         pintar(piezasFila);
       });

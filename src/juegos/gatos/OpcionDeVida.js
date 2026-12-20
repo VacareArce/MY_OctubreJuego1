@@ -5,6 +5,7 @@
 // Qué ofrece cada una y con qué poses está en esqueletos.js; aquí va la secuencia.
 import Phaser from 'phaser';
 import { OFERTA_DE_VIDA } from './rondas.js';
+import { t } from '../../comun/idioma.js';
 
 export default class OpcionDeVida {
   // escena = el nivel; debe tener marcar(), estrellas(), corazones, jugando y recuperarVida().
@@ -106,7 +107,7 @@ export default class OpcionDeVida {
     cuerpo?.irA('soplar');
     this.despues(brazo.irA('soplar', { hombro: cuerpo?.hombroEn('soplar') }) + 150, () => {
       if (!this.objeto) return;
-      this.escena.marcar(this.objeto.x + 6, this.objeto.y - 46, 'fuuu…'); // encima del rehilete, sin taparle la cara
+      this.escena.marcar(this.objeto.x + 6, this.objeto.y - 46, t('gatos.sopla')); // encima del rehilete, sin taparle la cara
       const gira = this.objeto.aspas ?? this.objeto;
       this.escena.tweens.add({ targets: gira, angle: gira.angle + 360 * 5, duration: 2300, ease: 'Cubic.easeOut' });
       this.despues(1500, () => {
@@ -195,7 +196,7 @@ export default class OpcionDeVida {
     this.objeto.setInteractive({ useHandCursor: true });
     this.objeto.off('pointerdown'); // (por si ya se había ofrecido antes este mismo objeto)
     this.objeto.on('pointerdown', () => this.aceptar());
-    this.escena.marcar(this.objeto.x, this.objeto.y - objeto.ancho / 2 - 18, letrero);
+    this.escena.marcar(this.objeto.x, this.objeto.y - objeto.ancho / 2 - 18, t(letrero));
     this.despues(4100, () => this.nadieLoTomo());
   }
 
@@ -269,7 +270,7 @@ export default class OpcionDeVida {
     this.despues(this.brazo.irA('boca'), () => {
       const objeto = this.brazo.soltar();
       this.objeto = null;
-      this.escena.marcar(objeto.x, objeto.y - 26, '¡ñam!');
+      this.escena.marcar(objeto.x, objeto.y - 26, t('gatos.mordisco'));
       this.escena.tweens.add({ targets: objeto, scale: 0, duration: 220, onComplete: () => objeto.destroy() });
       this.escena.boca?.masticar(1300);
       this.despues(340 + this.pausa('boca'), alTerminar);
@@ -281,7 +282,7 @@ export default class OpcionDeVida {
     this.despues(this.brazo.irA('soltar'), () => {
       const objeto = this.brazo.soltar();
       this.objeto = null;
-      this.escena.marcar(objeto.x, objeto.y - 40, '¡se voló!');
+      this.escena.marcar(objeto.x, objeto.y - 40, t('gatos.seVolo'));
       // El viento se lo lleva hacia la derecha: sube en curva, girando cada vez más rápido.
       this.escena.tweens.add({ targets: objeto, x: 620, duration: 1500, ease: 'Sine.easeIn' });
       this.escena.tweens.add({ targets: objeto, y: objeto.y - 190, duration: 1500, ease: 'Sine.easeOut' });

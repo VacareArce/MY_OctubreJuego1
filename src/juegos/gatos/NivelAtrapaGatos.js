@@ -19,6 +19,7 @@ import { Carteles, instructivoVisto, mostrarInstructivo, mostrarPausa } from '..
 import { crearBoton, crearRotulo, crearBotonMenu, crearBotonPausa, crearBotonVersiones } from '../../comun/interfaz.js';
 import { marcarCompletado, guardarNivelAlcanzado } from '../../comun/progreso.js';
 import { activa } from '../../comun/desarrollo.js';
+import { t } from '../../comun/idioma.js';
 import { minijuego } from '../../menu/minijuegos.js';
 
 const REGLAS = minijuego('NivelAtrapaGatos').reglas;
@@ -103,8 +104,8 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     this.vidas = this.ronda.fallos;
     this.actualizarMarcador();
 
-    const titulo = `Nivel ${this.numeroRonda + 1} de ${RONDAS.length} · ${this.ronda.lugar}`;
-    this.anunciar(titulo, `Atrapa ${this.ronda.meta} gatos cuando se asomen`, () => {
+    const titulo = t('gatos.anuncio.titulo', { n: this.numeroRonda + 1, total: RONDAS.length, lugar: t(this.ronda.lugar) });
+    this.anunciar(titulo, t('gatos.anuncio.detalle', { meta: this.ronda.meta }), () => {
       this.jugando = true;
       this.rellenar();
       // Al pulsar «Empezar» hace su gesto de entrada (comerse una galleta, soplar el
@@ -115,7 +116,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
   }
 
   actualizarMarcador() {
-    this.rotulo.cambiarTexto(`Nivel ${this.numeroRonda + 1} · Gatos ${this.atrapados}/${this.ronda.meta}`);
+    this.rotulo.cambiarTexto(t('gatos.marcador', { n: this.numeroRonda + 1, atrapados: this.atrapados, meta: this.ronda.meta }));
     this.corazones.mostrar(Math.max(0, this.vidas));
   }
 
@@ -198,7 +199,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
     if (activo.tipo === 'senuelo') {
       // No era un gato: cuenta como fallo.
-      this.marcar(sprite.x, sprite.y - 46, '¡eso no es un gato!');
+      this.marcar(sprite.x, sprite.y - 46, t('gatos.senuelo'));
       this.cameras.main.shake(140, 0.006);
       this.mover(activo, 0, 220, 'Sine.easeIn', () => this.retirar(activo));
       this.fallar();
@@ -207,7 +208,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
     // ¡Atrapado! Cara de sorpresa, saltito, estrellas y se esconde rápido.
     sprite.setTexture(`${activo.textura}-sorpresa`);
-    this.marcar(sprite.x, sprite.y - 60, '¡miau!');
+    this.marcar(sprite.x, sprite.y - 60, t('gatos.atrapado'));
     this.estrellas(sprite.x, sprite.y - 20);
     this.tweens.add({
       targets: sprite,
@@ -238,7 +239,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
 
     // Burla: saca la lengua, se menea y baja despacio.
     sprite.setTexture(`${activo.textura}-burla`);
-    this.marcar(sprite.x, sprite.y - 60, '¡ñaña!');
+    this.marcar(sprite.x, sprite.y - 60, t('gatos.burla'));
     const angulo = sprite.angle;
     this.tweens.add({
       targets: sprite,
@@ -310,8 +311,8 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
       this.registry.remove(LLAVE_RONDA); // «Jugar otra vez» empieza desde el principio
       this.scene.start('FinNivel', {
         gano: true,
-        titulo: '¡Los atrapaste a todos!',
-        mensaje: 'Ningún gato se burló de ti al final.',
+        titulo: t('gatos.fin.gano.titulo'),
+        mensaje: t('gatos.fin.gano.mensaje'),
         repetir: 'NivelAtrapaGatos',
         siguiente: 'NivelCosecha',
       });
@@ -324,8 +325,8 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     this.time.delayedCall(1100, () =>
       this.scene.start('FinNivel', {
         gano: false,
-        titulo: '¡Se burlaron de ti!',
-        mensaje: `Llegaste al nivel ${nivel} de ${RONDAS.length}.`,
+        titulo: t('gatos.fin.perdio.titulo'),
+        mensaje: t('gatos.fin.perdio.mensaje', { n: nivel, total: RONDAS.length }),
         repetir: 'NivelAtrapaGatos',
       })
     );
@@ -433,7 +434,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
         papel,
         this.add.text(0, -36, titulo, estiloTexto(36, '#5a3418')).setOrigin(0.5),
         this.add.text(0, 8, detalle, estiloTexto(21, '#8a6a4a')).setOrigin(0.5),
-        crearBoton(this, 0, 66, 'Empezar', seguir, 180),
+        crearBoton(this, 0, 66, t('gatos.empezar'), seguir, 180),
       ])
       .setDepth(40)
       .setScale(0.3);
@@ -448,7 +449,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
   // enPausa = true cuando se abre desde el cartel de pausa (lo reemplaza).
   mostrarInstructivo(enPausa = false) {
     if (this.carteles.abierto && !enPausa) return;
-    mostrarInstructivo(this.carteles, enPausa ? { ...REGLAS, boton: 'Seguir' } : REGLAS);
+    mostrarInstructivo(this.carteles, enPausa ? { ...REGLAS, boton: t('comun.seguir') } : REGLAS);
   }
 
   // Piezas del cartel abierto (vacío si no hay ninguno).
