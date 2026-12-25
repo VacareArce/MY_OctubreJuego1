@@ -39,7 +39,6 @@ export const AVENTURA = {
   // El cartel de «Encargo cumplido» y la escena final.
   'aventura.cumplido.titulo': { es: '¡Encargo cumplido!', en: 'Errand complete!' },
   'aventura.fin.titulo': { es: '¡Bien hecho!', en: 'Well done!' },
-  'aventura.fin.mensaje': { es: 'Lois y Lestat están felices. ¡Gracias por ayudarlos!', en: 'Lois and Lestat are happy. Thank you for helping them!' },
   'aventura.fin.cuento1': {
     es: 'Con todos los encargos cumplidos, por fin hay un rato de calma.',
     en: 'With every errand done, there is finally a quiet moment.',

@@ -9,13 +9,18 @@
     "preview": "vite preview",
     "publicar": "node herramientas/publicar.mjs",
     "docs": "node herramientas/generar_docs.mjs",
-    "revisar": "node herramientas/revisar_aventura.mjs"
+    "revisar": "node herramientas/revisar_aventura.mjs",
+    "lint": "eslint .",
+    "comprobar": "node herramientas/comprobar.mjs"
   },
   "dependencies": {
     "@fontsource/patrick-hand": "^5.1.0",
     "phaser": "^3.90.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "vite": "^6.0.0"
   }
 }

@@ -18,7 +18,7 @@ Juego web (Phaser 3 + Vite, JavaScript) con una **campaña** (una aventura de ex
 - `src/comun/textos/` — el catálogo de textos de interfaz, un archivo por parte del juego.
 - `src/menu/` — arranque, menú, lista de minijuegos, opciones, fin de nivel, versiones.
 - `src/juegos/<juego>/` — cada juego con su escena, sus datos y sus reglas: `aventura` (la campaña), `gatos`, `cosecha`, `jardin`, `pesca`.
-- `herramientas/` — publicar, generar documentación y preparar imágenes.
+- `herramientas/` — comprobar el proyecto, publicar, generar documentación y preparar imágenes.
 - `docs/` — documentación; `mapa.md`, `referencia.md` y `bitacora.md` se generan.
 
 El detalle archivo por archivo está en `docs/mapa.md`. Las recetas de cambios comunes, en `docs/guia.md`.
@@ -50,6 +50,8 @@ El detalle archivo por archivo está en `docs/mapa.md`. Las recetas de cambios c
 
 ## Cómo se prueba
 
+- **Antes de dar un cambio por terminado: `npm run comprobar`.** Corre el linter, los revisores (campaña, textos y minijuegos), mira que la documentación generada esté al día y compila el juego. Tarda unos diez segundos; si un paso falla, muestra lo que dijo y cómo repetir solo ese. No reemplaza abrir el juego: cómo se ve y se siente solo se comprueba jugando.
+- Los revisores viven en `herramientas/`: `revisar_aventura.mjs` (la campaña), `revisar_textos.mjs` (claves del catálogo que faltan o sobran, y textos sin algún idioma, en todo `src/`) y `revisar_minijuegos.mjs` (imágenes, datos y las reglas del jardín y la pesca). Una regla nueva en `reglas.js` lleva su prueba en el revisor que le toca.
 - `npm run dev` y abrir `http://localhost:5173`. `window.juego` es la instancia de Phaser y `window.pruebas` (`src/comun/pruebas.js`, solo en local o con `?debug`) trae atajos: `await pruebas.nivel(4)`, `pruebas.ofrecer()`, `pruebas.acercar(x, y, veces)`, `pruebas.congelar()`, `pruebas.estado()`.
 - `?debug` (escondites y huesos), `?rapido` (jardín ×10), `?laboratorio` (animación del brazo), `?nivel=<Escena>` (abre un juego directo). Las tres primeras también se encienden con el engranaje de la portada (modo desarrollador, `src/comun/desarrollo.js`).
 - Cada minijuego, y la campaña, se declara en `src/menu/minijuegos.js` (título, reglas, niveles, opciones de desarrollo); su portada es `src/menu/Portada.js`.

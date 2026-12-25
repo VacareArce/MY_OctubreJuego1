@@ -34,6 +34,14 @@ Estas ayudas también se encienden con el engranaje ⚙ de la portada de cada mi
 - `?rapido` hace correr el tiempo del jardín diez veces más rápido.
 - `?nivel=Jardin` abre un juego directamente (`NivelAtrapaGatos`, `NivelCosecha`, `NivelPocion`, `Jardin`, `NivelPesca`).
 
+## Comprobar que todo sigue bien
+
+```
+npm run comprobar
+```
+
+Revisa el código, los datos y los textos, prueba las reglas y compila el juego, todo en unos diez segundos. Conviene correrlo después de cualquier cambio: si algo falla, dice qué y dónde. El detalle de cada paso está en [docs/guia.md](docs/guia.md).
+
 ## Publicar
 
 ```

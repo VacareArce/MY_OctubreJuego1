@@ -84,10 +84,14 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
 
 ## `herramientas/` — lo que se corre a mano
 
+- `ayudas_de_revision.mjs` — Ayudas que comparten los revisores (revisar_textos.mjs y revisar_minijuegos.mjs): correr grupos de comprobaciones y dar el resultado.
+- `comprobar.mjs` — Comprueba todo el proyecto de una vez: el linter, los revisores, la documentación y que el juego compile.
 - `generar_docs.mjs` — Genera la documentación viva: tablas y mapas que salen del propio código.
 - `publicar.mjs` — Publica el juego en GitHub Pages, con las versiones antiguas incluidas.
 - `revisar_aventura.mjs` — Revisa la aventura: datos, textos, una partida automática, las reglas y el guardado.
+- `revisar_minijuegos.mjs` — Revisa los minijuegos: que sus datos e imágenes estén completos y que las reglas del jardín y de la pesca funcionen.
 - `revisar_poses.mjs` — Revisa las poses de los brazos: dice cuánto se dobla el codo en cada una y avisa si alguna es incómoda.
+- `revisar_textos.mjs` — Revisa los textos de todo el juego: claves del catálogo que faltan o sobran, y textos sin alguno de sus idiomas.
 - **imagenes/**
   - `preparar_brazos.py` — Prepara el brazo de la protagonista en cada ilustración del nivel 1.
   - `preparar_cuerpos.py` — Prepara el cuerpo articulado de la protagonista (día 13: cuerpo entero; día 6: de la cintura para arriba).
