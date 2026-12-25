@@ -29,11 +29,11 @@ En la pesca hay nueve capturas. Tres ya son recortes de sus dibujos; las otras s
 | Trucha saltarina | media | 25 a 50 cm; muy rápida | silueta normal, rosa | pedido | `pez-trucha.png` |
 | Pez globo | honda | 20 a 35 cm; nervioso, se mueve a cada rato | silueta redonda, verde | pedido | `pez-globo.png` |
 | Pez dorado | honda | 40 a 80 cm; el más raro de todos | silueta normal, dorada | pedido | `pez-dorado.png` |
-| Patito de hule | orilla | 8 a 12 cm | recorte de su dibujo del baño | ya es suyo | — |
-| Salvavidas perdido | media | 40 a 45 cm | recorte de su dibujo del barco | ya es suyo | — |
-| Estrella caída | honda | 5 a 9 cm; tira hacia arriba | recorte de su dibujo de la luna | ya es suyo | — |
+| Patito de hule | orilla | 8 a 12 cm | recorte de su dibujo del baño | ya es suyo | `pez-patito.png`, si lo redibuja |
+| Salvavidas perdido | media | 40 a 45 cm | recorte de su dibujo del barco | ya es suyo | `pez-salvavidas.png`, si lo redibuja |
+| Estrella caída | honda | 5 a 9 cm; tira hacia arriba | recorte de su dibujo de la luna | ya es suyo | `pez-estrella.png`, si lo redibuja |
 
-Falta confirmar si el pedido incluye redibujar también las tres que hoy son recortes.
+Falta confirmar si el pedido incluye redibujar también las tres que hoy son recortes. Si llegan, el juego usa el dibujo nuevo en lugar del recorte.
 
 Los datos de cada pez (zona, tamaño, cómo pelea) están en `src/juegos/pesca/peces.js`.
 
@@ -69,6 +69,15 @@ Reglas:
 
 ## Cómo entra al juego un dibujo nuevo
 
-Pendiente: se arma cuando llegue el primero. La propuesta es una carpeta propia, `public/arte/`, con su lista en `src/comun/arte.js`, aparte de las 16 ilustraciones originales y de las imágenes generadas, para que el arte nuevo de ella no se confunda con ninguna de las dos.
+El arte nuevo tiene su propia carpeta, `public/arte/`, y su lista, `src/comun/arte.js`, aparte de las 16 ilustraciones originales y de las imágenes generadas, para que no se confunda con ninguna de las dos.
 
-El juego ya busca las imágenes por los nombres de las tablas: al declarar el archivo, lo usa en lugar de la silueta o del recorte, sin tocar las escenas.
+Cuando llega un dibujo:
+
+1. Guardar el archivo en `public/arte/` con el nombre que dice su tabla.
+2. Agregar su línea en `src/comun/arte.js`: `{ clave: 'pez-sardina', archivo: 'pez-sardina.png' },`. La clave es el nombre del archivo sin «.png».
+3. Si había un temporal con esa clave en `src/comun/generadas.js`, quitarlo de allí y borrar su archivo.
+4. Marcarlo aquí como «puesto en el juego» y correr `npm run comprobar`, que avisa si falta el archivo, si el nombre no coincide o si el temporal sigue puesto.
+
+No hay que tocar las escenas: el juego busca las imágenes por esos nombres y usa el dibujo en lugar de la silueta, del recorte o del temporal. Se probó el 2026-12-25 con dos dibujos de prueba en la pesca, que después se retiraron.
+
+Un dibujo para algo que no está en estas tablas pide, además, enseñarle a la escena a usarlo.

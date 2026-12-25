@@ -138,6 +138,7 @@ function mapa() {
   md += '- **ilustraciones/** — las 16 ilustraciones originales de mayedecolores. No se modifican.\n';
   md += '- **derivados/recortes/** — gatos, brazos y objetos recortados de las ilustraciones (los generan los scripts de `herramientas/imagenes/`).\n';
   md += '- **derivados/escenarios/** — ilustraciones sin gatos ni brazo, para el minijuego de los gatos (también generadas).\n';
+  md += '- **arte/** — el arte nuevo que mayedecolores dibuja para el juego (ver `src/comun/arte.js` y `docs/arte.md`).\n';
   md += '- **generadas/** — imágenes hechas con IA, si algún día se agregan (ver `src/comun/generadas.js`).\n';
   return md;
 }

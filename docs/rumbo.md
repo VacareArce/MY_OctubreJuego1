@@ -13,7 +13,7 @@ Lo que está en marcha: como mucho una cosa por carril, porque cada una depende 
 - **Qué cambia para quien juega:** los seis peces que hoy son siluetas de un color pasan a ser dibujos de mayedecolores.
 - **Qué queda fuera:** las reglas de la pesca y los tres objetos que ya son recortes suyos.
 - **Cómo se sabe que está:** en la lucha, en la libreta y en el cartel de captura se ve su dibujo, y `docs/arte.md` los marca «puesto en el juego».
-- **Mientras llegan:** preparar dónde va el arte nuevo (ver «Cómo entra al juego un dibujo nuevo» en `docs/arte.md`).
+- **Preparado el 2026-12-25:** ya existe dónde va el arte nuevo (`public/arte/` y `src/comun/arte.js`). Falta recibir los dibujos; los pasos para ponerlos están en `docs/arte.md`.
 
 ### Código · Idea 6: textos y elementos más grandes en móvil
 

@@ -297,7 +297,11 @@ export default class NivelPesca extends Phaser.Scene {
 
   // Clave de la imagen de un pez: generada, recorte o dibujo con código.
   texturaDe(pez) {
-    return pez.calcomania ?? `pez-${pez.clave}`;
+    // Si hay un dibujo propio de esta captura ('pez-<clave>', ver src/comun/arte.js), se usa ese,
+    // aunque la captura tuviera un recorte.
+    const propia = `pez-${pez.clave}`;
+    if (this.textures.exists(propia)) return propia;
+    return pez.calcomania ?? propia;
   }
 
   // Para los peces sin imagen se pinta una silueta sencilla, mirando a la izquierda.
@@ -418,8 +422,9 @@ export default class NivelPesca extends Phaser.Scene {
     this.carteles.cerrar();
   }
 
-  // Pone una imagen a un ancho dado sin deformarla.
+  // Pone una imagen a un ancho dado sin deformarla. Si es más alta que ancha, se ajusta
+  // por el alto: así un dibujo alargado hacia arriba tampoco se sale de su sitio.
   ajustarAncho(imagen, ancho) {
-    imagen.setScale(ancho / imagen.width);
+    imagen.setScale(ancho / Math.max(imagen.width, imagen.height));
   }
 }

@@ -6,7 +6,7 @@ Juego web (Phaser 3 + Vite, JavaScript) con una **campaña** (una aventura de ex
 
 ## Lo que no se negocia
 
-- **Se conserva su estilo y su marca.** Personajes y escenarios salen de sus ilustraciones: las 16 originales (`public/ilustraciones/`), que no se modifican, y el arte nuevo que ella vaya dibujando. «mayedecolores» se mantiene visible en el juego.
+- **Se conserva su estilo y su marca.** Personajes y escenarios salen de sus ilustraciones: las 16 originales (`public/ilustraciones/`), que no se modifican, y el arte nuevo que ella vaya dibujando (`public/arte/`, declarado en `src/comun/arte.js`). «mayedecolores» se mantiene visible en el juego.
 - **Lo temporal se anota.** Mientras llega un dibujo suyo se puede usar un elemento temporal: formas simples con código, una imagen con IA o un recorte de sus dibujos. Cada uno se anota en `docs/arte.md`, nunca se presenta como suyo y se retira cuando llega el dibujo.
 - **Lo derivado va aparte.** Recortes y escenarios sin gatos viven en `public/derivados/` y los produce un script de `herramientas/imagenes/`; no se retocan a mano. Para regenerar: `python herramientas/imagenes/regenerar.py [dia-NN]` (corre los scripts en orden: `preparar_dia01.py`, `preparar_escenarios.py`, `preparar_brazos.py`, `preparar_cuerpos.py`). Para revisar un recorte: `python herramientas/imagenes/ver_recortes.py dia-NN` (compara el reposo con el original y deja la imagen en `temp/recortes/`).
 - **Imágenes generadas con IA:** permitidas solo para lo que no exista en sus dibujos o como elemento temporal, en `public/generadas/`, declaradas en `src/comun/generadas.js` y reconocidas en los créditos. El álbum de postales contiene solo originales.

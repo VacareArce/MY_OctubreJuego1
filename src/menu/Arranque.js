@@ -4,6 +4,7 @@ import { ANCHO, ALTO, MARCA, estiloTexto } from '../comun/config.js';
 import { ILUSTRACIONES } from '../comun/ilustraciones.js';
 import { CALCOMANIAS } from '../comun/listaCalcomanias.js';
 import { GENERADAS } from '../comun/generadas.js';
+import { ARTE } from '../comun/arte.js';
 import { GATOS, ESCENARIOS, PIEZAS } from '../juegos/gatos/piezas.js';
 import { crearCaras } from '../juegos/gatos/caras.js';
 import { crearCalcomania, crearGota } from '../comun/calcomanias.js';
@@ -29,7 +30,12 @@ export default class Arranque extends Phaser.Scene {
     for (const escenario of ESCENARIOS) {
       this.load.image(escenario.clave, `derivados/escenarios/${escenario.archivo}`);
     }
-    // Imágenes adicionales del jardín (pueden no existir todavía).
+    // El arte nuevo de mayedecolores. Va antes que lo generado: si una clave estuviera en las dos
+    // listas, se queda con su dibujo.
+    for (const imagen of ARTE) {
+      this.load.image(imagen.clave, `arte/${imagen.archivo}`);
+    }
+    // Imágenes generadas con IA (pueden no existir todavía).
     for (const imagen of GENERADAS) {
       this.load.image(imagen.clave, `generadas/${imagen.archivo}`);
     }
