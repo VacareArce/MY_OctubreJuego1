@@ -58,6 +58,11 @@ Pone al día la documentación, compila la versión actual y las versiones antig
 | [docs/referencia.md](docs/referencia.md) | Tablas de dificultad, peces, plantas y postales | Se genera del código |
 | [docs/bitacora.md](docs/bitacora.md) | Qué trajo cada versión | Se genera de `src/menu/historial.js` |
 | [docs/guia.md](docs/guia.md) | Recetas: cómo agregar un pez, un nivel, etc. | A mano |
+| [docs/vision.md](docs/vision.md) | De dónde viene el juego, hacia dónde va y qué no entra | A mano |
+| [docs/rumbo.md](docs/rumbo.md) | Qué sigue, en orden, y cómo se hace cada cambio | A mano |
+| [docs/arte.md](docs/arte.md) | Qué dibujos hacen falta y qué es temporal | A mano |
+| [docs/decisiones.md](docs/decisiones.md) | Qué se decidió y por qué | A mano |
+| [docs/ideas/](docs/ideas/) | Las ideas guardadas y las ya realizadas | A mano |
 | [CLAUDE.md](CLAUDE.md) | Contexto y reglas para trabajar con una IA | A mano |
 
 Los tres primeros no se editan: se regeneran con `npm run docs`. Para saber si están al día, `npm run docs -- --comprobar`.
