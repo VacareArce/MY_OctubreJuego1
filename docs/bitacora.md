@@ -2,7 +2,16 @@
 
 # Bitácora
 
-Cómo fue creciendo el juego. La versión actual es la 6. Se edita en `src/menu/historial.js`.
+Cómo fue creciendo el juego. La versión actual es la 7. Se edita en `src/menu/historial.js`.
+
+## Versión 7 · Se lee y se toca mejor en el teléfono
+
+- Letra más grande en diálogos, reglas y carteles, con un tamaño mínimo para todo el juego.
+- Los botones y rótulos pequeños (pausa, mapa, salidas, «?») responden en una zona más amplia.
+- Las reglas de cada juego se acomodan solas en su cartel.
+- El inventario de la campaña es una bandeja fija, con sus cuatro casillas a la vista.
+- La libreta de pesca pasa a ser una lista, con una fila por captura.
+- Por dentro: un comando que comprueba todo el proyecto, y la visión, el rumbo y la guía de arte del juego.
 
 ## Versión 6 · Llega la campaña
 
