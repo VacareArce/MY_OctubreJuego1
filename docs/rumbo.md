@@ -15,6 +15,15 @@ Lo que está en marcha: como mucho una cosa por carril, porque cada una depende 
 - **Cómo se sabe que está:** en la lucha, en la libreta y en el cartel de captura se ve su dibujo, y `docs/arte.md` los marca «puesto en el juego».
 - **Preparado el 2026-12-25:** ya existe dónde va el arte nuevo (`public/arte/` y `src/comun/arte.js`). Falta recibir los dibujos; los pasos para ponerlos están en `docs/arte.md`.
 
+### Música · 10.b: acordar con él la primera tanda
+
+Se suma un músico. Hoy el juego no tiene ningún sonido.
+
+- **Qué cambia para quien juega:** el juego empieza a sonar: una música en el menú, otra de día y otra de noche en la campaña, otra en los minijuegos, y doce efectos.
+- **Qué queda fuera:** lo propio de cada minijuego, las voces de los gatos y la música de la aventura nueva.
+- **Cómo se sabe que está:** él tiene la guía (`docs/sonido.md`), está hablado lo de «Para hablar con él» y existe una primera pieza para oírla en un teléfono.
+- **Falta preparar dónde entra el sonido:** es la idea 10.a, en «Después».
+
 ### Código · Idea 6: textos y elementos más grandes en móvil
 
 **Hecha en el código el 2026-12-25. Falta probarla en un teléfono de verdad** antes de darla por cerrada.
@@ -25,29 +34,46 @@ Lo que está en marcha: como mucho una cosa por carril, porque cada una depende 
 
 Medido el 2026-12-25 en un teléfono de 375 × 812: una letra de 14 se veía de 9,7 puntos; un botón, de 35 de alto; un rótulo que se toca, de 21.
 
-### Diseño · Definir lo que viene, con ella
+### Diseño · 9.b: la sinopsis de «El mapa de la capitana», con ella
 
-- **Qué sale de aquí:** `docs/vision.md` sin la sección «Lo que falta decidir»: si es una evolución o un juego nuevo, qué historia tiene, cuáles son sus mecánicas centrales y cómo se enlaza todo.
-- **Qué queda fuera:** construir. Esto se piensa y se escribe antes.
-- **Cómo se sabe que está:** las ideas nuevas quedan en `docs/ideas/` y las primeras tres o cuatro, ordenadas aquí.
+El 2026-12-25 quedó definido qué viene: una aventura de acertijos con una historia larga (idea 9 y `docs/vision.md`). Lo que sigue es escribir la historia en pequeño.
+
+- **Qué sale de aquí:** media página en `docs/historia.md` con el misterio, la respuesta y el final, y los capítulos en una frase cada uno.
+- **Qué queda fuera:** escribir los diálogos y diseñar los acertijos. Eso es del primer capítulo.
+- **Cómo se sabe que está:** el primer capítulo tiene escrito dónde para el barco y qué se descubre al final, y ella está de acuerdo.
+
+De paso se resuelve con ella la idea 5.p: cuál gato es Lois y cuál Lestat en cada dibujo.
 
 ## Después (en orden, máximo cinco)
 
 Este orden es una propuesta: se cambia cuando haga falta.
 
-1. **7.5.a · Que se note que el regalo se puede tomar** (el rehilete del molino).
-2. **5.p · Confirmar con ella cuál gato es Lois y cuál Lestat** en cada dibujo, y ajustar retratos y diálogos.
-3. **5.n · Puertas para el jardín y la pesca.** Pide darles una pantalla de «ganaste».
-4. **4 · Puntaje.** Con los pilares nuevos (más reto y que no aburra) gana peso. La lista compartida sigue por decidir: pide un servidor.
-5. **2.a · Parcelas del jardín que no sean cuadros cafés.** Es un candidato de `docs/arte.md`.
+1. **9.d · El primer capítulo, en papel:** tres lugares y unos cinco acertijos, pensados hacia atrás desde lo que se descubre al final. Necesita la sinopsis.
+2. **10.a · La tubería del sonido:** dónde van los archivos, la lista que los declara, un solo módulo por el que pasa todo y el botón de sonido en «Opciones». Sin esto no se puede oír su primera pieza dentro del juego.
+3. **9.e · Los acertijos como datos:** que cada acción diga qué pide y qué cambia, sin programar cada acertijo aparte. Se puede empezar antes de tener la historia.
+4. **9.g · El revisor de acertijos:** comprueba que desde cualquier punto se puede terminar el capítulo.
+5. **9.c · Las pistas de los gatos,** en tres pasos y solo si se piden.
 
 ## Más adelante (sin orden ni compromiso)
 
+De la aventura nueva y del sonido:
+
+- **9.f · El menú:** la aventura nueva al frente, y la campaña actual como «La primera aventura» junto a los minijuegos.
+- **10.c y 10.d · Los sonidos de cada minijuego, las voces de los gatos y la música de la aventura nueva.**
+- **10.e · Música que cambia por capas.**
+
+Lo que mejora los juegos que ya existen, que ahora quedan como opción aparte:
+
+- **7.5.a · Que se note que el regalo se puede tomar** (el rehilete del molino).
+- **5.n · Puertas para el jardín y la pesca.** Pide darles una pantalla de «ganaste».
+- **4 · Puntaje.** La lista compartida sigue por decidir: pide un servidor.
+- **2.a · Parcelas del jardín que no sean cuadros cafés.** Es un candidato de `docs/arte.md`.
 - **1 · Movimiento en las escenas** (hojas, burbujas, oleaje, el molino).
 - **3 · Que los gatos caminen y salten.**
 - **5.o · Un velo de noche con estrellas** o con un tono por lugar.
+- **6.c · Marcadores del jardín y de la pesca** con letra más grande.
 
-Sugerencias de la revisión del 2026-12-25 (todavía no son ideas del proyecto): sonido; icono de pestaña y vista previa al compartir el enlace.
+Sugerencias de la revisión del 2026-12-25 (todavía no son ideas del proyecto): icono de pestaña y vista previa al compartir el enlace.
 
 ## Cuidado del proyecto (solo cuando estorbe o desbloquee algo)
 

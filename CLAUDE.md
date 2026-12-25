@@ -2,7 +2,7 @@
 
 ## Qué es
 
-Juego web (Phaser 3 + Vite, JavaScript) con una **campaña** (una aventura de exploración con encargos, protagonizada por los gatos Lois y Lestat) y cuatro minijuegos (gatos, cosecha, jardín y pesca). El menú principal ofrece los dos caminos. Los minijuegos que tienen etapas las llaman **niveles**: gatos tiene 5; la cosecha, 2 (ciruelas y poción). Nació como **regalo para la autora de las ilustraciones**, que firma como «mayedecolores». El regalo ya se entregó (versión 6) y ahora el juego se hace crecer **con ella**, que dibuja arte nuevo: hacia dónde va está en `docs/vision.md`. Quien lo desarrolla está aprendiendo a hacer videojuegos.
+Juego web (Phaser 3 + Vite, JavaScript) con una **campaña** (una aventura de exploración con encargos, protagonizada por los gatos Lois y Lestat) y cuatro minijuegos (gatos, cosecha, jardín y pesca). El menú principal ofrece los dos caminos. Los minijuegos que tienen etapas las llaman **niveles**: gatos tiene 5; la cosecha, 2 (ciruelas y poción). Nació como **regalo para la autora de las ilustraciones**, que firma como «mayedecolores». El regalo ya se entregó (versión 6) y ahora el juego se hace crecer **con ella**, que dibuja arte nuevo, y con un músico que le pondrá sonido: hacia dónde va está en `docs/vision.md`. Quien lo desarrolla está aprendiendo a hacer videojuegos.
 
 ## Lo que no se negocia
 
@@ -20,7 +20,7 @@ Juego web (Phaser 3 + Vite, JavaScript) con una **campaña** (una aventura de ex
 - `src/menu/` — arranque, menú, lista de minijuegos, opciones, fin de nivel, versiones.
 - `src/juegos/<juego>/` — cada juego con su escena, sus datos y sus reglas: `aventura` (la campaña), `gatos`, `cosecha`, `jardin`, `pesca`.
 - `herramientas/` — comprobar el proyecto, publicar, generar documentación y preparar imágenes.
-- `docs/` — documentación; `mapa.md`, `referencia.md` y `bitacora.md` se generan. A mano van `guia.md` (recetas), `vision.md` (de dónde viene el juego, hacia dónde va y qué no entra), `rumbo.md` (qué sigue), `arte.md` (qué dibujos hacen falta y qué es temporal), `decisiones.md` (qué se decidió y por qué) e `ideas/` (las ideas guardadas).
+- `docs/` — documentación; `mapa.md`, `referencia.md` y `bitacora.md` se generan. A mano van `guia.md` (recetas), `vision.md` (de dónde viene el juego, hacia dónde va y qué no entra), `rumbo.md` (qué sigue), `historia.md` (la historia de la aventura nueva), `arte.md` (qué dibujos hacen falta y qué es temporal), `sonido.md` (qué música y sonidos hacen falta y cómo se entregan), `decisiones.md` (qué se decidió y por qué) e `ideas/` (las ideas guardadas).
 
 El detalle archivo por archivo está en `docs/mapa.md`. Las recetas de cambios comunes, en `docs/guia.md`.
 
@@ -71,9 +71,11 @@ Las ideas para el juego se anotan en `docs/ideas/`, dentro del repositorio.
 ## Rumbo y decisiones
 
 - **Qué es el juego:** `docs/vision.md` (de dónde viene, hacia dónde va, los pilares y qué no entra). Si una idea no sirve a ningún pilar, se dice antes de hacerla.
-- **Qué sigue:** `docs/rumbo.md` ordena las ideas: en «Ahora», como mucho una cosa por carril (arte, código y diseño); hasta cinco en «Después»; y el resto sin compromiso. Trae también los cinco pasos de cada cambio (elegir, delimitar, hacer por etapas jugables, verificar, cerrar).
+- **La historia de la aventura nueva:** `docs/historia.md` (la semilla, la sinopsis, los capítulos y los personajes). Lo que viene después de la versión 7 es una aventura de acertijos: ver la idea 9 en `docs/ideas/`.
+- **Qué sigue:** `docs/rumbo.md` ordena las ideas: en «Ahora», como mucho una cosa por carril (arte, música, código y diseño); hasta cinco en «Después»; y el resto sin compromiso. Trae también los cinco pasos de cada cambio (elegir, delimitar, hacer por etapas jugables, verificar, cerrar).
 - **Antes de empezar un cambio:** llenar su ficha en el rumbo (qué cambia para quien juega, qué queda fuera y cómo se sabe que está).
 - **Qué arte hace falta:** `docs/arte.md`. Al necesitar un dibujo que no existe o al usar un elemento temporal, anotarlo allí; al recibir un dibujo de ella, marcarlo. Estos documentos se van escribiendo a medida que el juego avanza, no por adelantado.
+- **Qué música y sonidos hacen falta:** `docs/sonido.md`, que es además la guía para el músico (qué se le pide, cómo entrega y cómo se integra). Hoy el juego no tiene sonido: ver la idea 10 en `docs/ideas/`.
 - **Al tomar una decisión que alguien podría querer deshacer** (de diseño o de estructura): anotarla arriba en `docs/decisiones.md`, en cuatro líneas, con lo que se descartó y por qué.
 
 ## Publicación

@@ -53,6 +53,32 @@ Nada de esto se ha pedido. Es la lista de lo que el juego resuelve sin un dibujo
 
 Los gatos caminando miran a la izquierda. Las caras deben medir lo mismo que el recorte del gato al que reemplazan.
 
+## Lo que va a pedir la aventura nueva
+
+Todavía no se ha pedido nada: primero hace falta la historia (`docs/historia.md`). Sirve para saber de qué tamaño es el encargo.
+
+El primer capítulo son tres lugares y unos cinco acertijos. Con eso, pedirá más o menos:
+
+| Qué | Cuántos | Cómo |
+|---|---|---|
+| Lugares | 3 | Una ilustración completa cada uno, como las 16 actuales (su forma está por decidir: ver abajo) |
+| Objetos que se recogen | 5 o 6 | Cada uno suelto, en PNG con fondo transparente |
+| Cosas que cambian | 2 o 3 | Lo que se abre, se mueve o aparece al resolver un acertijo, en un archivo aparte que se pone encima del lugar |
+| Retratos | Los que falten | Si aparece un personaje nuevo que habla |
+
+### Antes de dibujar un lugar de la aventura
+
+Conviene acordarlo con ella antes, para que no tenga que rehacer un dibujo:
+
+- **La forma del dibujo.** Los de hoy miden 1080 × 1350 (4:5) y en un teléfono dejan vacío el 42 % de la pantalla. Hay que decidir, antes del primero, si los lugares nuevos siguen así o son más altos.
+- **Primero el acertijo, después el dibujo.** El lugar se prueba con elementos temporales; el dibujo se pide cuando el acertijo ya funciona.
+- **Lo que se toca, grande y separado.** Cada cosa que se puede tocar debe medir al menos unos 140 de lado en el dibujo de 1080 × 1350, o estar a esa distancia de la siguiente. En el teléfono eso es el ancho de un dedo.
+- **Dos franjas sin nada importante.** Arriba, unos 190 de alto: ahí van la barra y la guía. Abajo, unos 180: ahí va la bandeja del inventario. El dibujo sigue debajo, pero lo que haga falta ver o tocar va en el centro.
+- **Lo que cambia, aparte.** Lo que se mueve, se abre o desaparece va en su propio archivo, del mismo tamaño que el lugar y con lo demás transparente.
+- **Las pistas, a la vista.** Un detalle que es pista debe distinguirse sin lupa en un teléfono.
+- **Sin letras que haya que leer.** El juego está en español y en inglés: una pista no puede depender de una palabra escrita en el dibujo. Los números y los símbolos sí valen.
+- **Su firma, donde no la tape la interfaz.**
+
 ## Elementos temporales
 
 Mientras llega un dibujo se puede usar algo temporal, hecho de cualquiera de estas tres maneras:

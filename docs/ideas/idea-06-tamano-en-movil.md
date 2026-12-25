@@ -9,7 +9,7 @@ Estado: 6.a y 6.b hechas en el código el 2026-12-25; falta probarlas en un tel�
 ## Lo que quedó fuera (anotado el 2026-12-25)
 
 - **6.c** Los marcadores de dentro del jardín y de la pesca (la hora, las semillas, el medidor) siguen con letra pequeña.
-- **6.d** Usar el alto libre del teléfono: el juego ocupa el 58 % de la pantalla porque tiene la forma de las ilustraciones (4:5). Se deja para lo que se construya nuevo.
+- **6.d** Usar el alto libre del teléfono: el juego ocupa el 58 % de la pantalla porque tiene la forma de las ilustraciones (4:5). Se deja para lo que se construya nuevo: conviene decidirlo con ella al empezar la aventura de acertijos (idea 9), porque afecta a la forma de los dibujos.
 
 ## Lo que se decidió al empezar (2026-12-25)
 
