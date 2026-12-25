@@ -8,7 +8,7 @@
 //   se leen con t() al dibujar (src/menu/Versiones.js). La BITACORA es solo para la
 //   documentación y se queda en español.
 
-export const VERSION_ACTUAL = 6;
+export const VERSION_ACTUAL = 7;
 
 export const VERSIONES_PUBLICADAS = [
   { numero: 1, carpeta: 'v1', etiqueta: 'v1' },
@@ -131,6 +131,18 @@ export const BITACORA = [
       'Pantalla final con el dibujo del día 14.',
       'El menú principal ofrece dos caminos: la campaña o los minijuegos.',
       'Todo el juego en español e inglés, con el idioma en «Opciones».',
+    ],
+  },
+  {
+    numero: 7,
+    titulo: 'Se lee y se toca mejor en el teléfono',
+    cambios: [
+      'Letra más grande en diálogos, reglas y carteles, con un tamaño mínimo para todo el juego.',
+      'Los botones y rótulos pequeños (pausa, mapa, salidas, «?») responden en una zona más amplia.',
+      'Las reglas de cada juego se acomodan solas en su cartel.',
+      'El inventario de la campaña es una bandeja fija, con sus cuatro casillas a la vista.',
+      'La libreta de pesca pasa a ser una lista, con una fila por captura.',
+      'Por dentro: un comando que comprueba todo el proyecto, y la visión, el rumbo y la guía de arte del juego.',
     ],
   },
 ];
