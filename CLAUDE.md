@@ -2,13 +2,14 @@
 
 ## Qué es
 
-Juego web (Phaser 3 + Vite, JavaScript) con una **campaña** (una aventura de exploración con encargos, protagonizada por los gatos Lois y Lestat) y cuatro minijuegos (gatos, cosecha, jardín y pesca). El menú principal ofrece los dos caminos. Los minijuegos que tienen etapas las llaman **niveles**: gatos tiene 5; la cosecha, 2 (ciruelas y poción). Es un **regalo para la autora de las ilustraciones**, que firma como «mayedecolores». Quien lo desarrolla está aprendiendo a hacer videojuegos.
+Juego web (Phaser 3 + Vite, JavaScript) con una **campaña** (una aventura de exploración con encargos, protagonizada por los gatos Lois y Lestat) y cuatro minijuegos (gatos, cosecha, jardín y pesca). El menú principal ofrece los dos caminos. Los minijuegos que tienen etapas las llaman **niveles**: gatos tiene 5; la cosecha, 2 (ciruelas y poción). Nació como **regalo para la autora de las ilustraciones**, que firma como «mayedecolores». El regalo ya se entregó (versión 6) y ahora el juego se hace crecer **con ella**, que dibuja arte nuevo: hacia dónde va está en `docs/vision.md`. Quien lo desarrolla está aprendiendo a hacer videojuegos.
 
 ## Lo que no se negocia
 
-- **Se conserva su estilo y su marca.** Personajes y escenarios salen de sus 16 ilustraciones (`public/ilustraciones/`), que no se modifican. «mayedecolores» se mantiene visible en el juego.
+- **Se conserva su estilo y su marca.** Personajes y escenarios salen de sus ilustraciones: las 16 originales (`public/ilustraciones/`), que no se modifican, y el arte nuevo que ella vaya dibujando. «mayedecolores» se mantiene visible en el juego.
+- **Lo temporal se anota.** Mientras llega un dibujo suyo se puede usar un elemento temporal: formas simples con código, una imagen con IA o un recorte de sus dibujos. Cada uno se anota en `docs/arte.md`, nunca se presenta como suyo y se retira cuando llega el dibujo.
 - **Lo derivado va aparte.** Recortes y escenarios sin gatos viven en `public/derivados/` y los produce un script de `herramientas/imagenes/`; no se retocan a mano. Para regenerar: `python herramientas/imagenes/regenerar.py [dia-NN]` (corre los scripts en orden: `preparar_dia01.py`, `preparar_escenarios.py`, `preparar_brazos.py`, `preparar_cuerpos.py`). Para revisar un recorte: `python herramientas/imagenes/ver_recortes.py dia-NN` (compara el reposo con el original y deja la imagen en `temp/recortes/`).
-- **Imágenes generadas con IA:** permitidas solo para lo que no exista en sus dibujos, en `public/generadas/`, declaradas en `src/comun/generadas.js` y reconocidas en los créditos. El álbum de postales contiene solo originales.
+- **Imágenes generadas con IA:** permitidas solo para lo que no exista en sus dibujos o como elemento temporal, en `public/generadas/`, declaradas en `src/comun/generadas.js` y reconocidas en los créditos. El álbum de postales contiene solo originales.
 - **Español en el código:** nombres y comentarios, pensados para principiante.
 - **Dos idiomas para quien juega:** todo texto que se lee en el juego va en español e inglés (ver «Textos e idioma»). «Días de gatos» y «mayedecolores» no se traducen.
 
@@ -19,7 +20,7 @@ Juego web (Phaser 3 + Vite, JavaScript) con una **campaña** (una aventura de ex
 - `src/menu/` — arranque, menú, lista de minijuegos, opciones, fin de nivel, versiones.
 - `src/juegos/<juego>/` — cada juego con su escena, sus datos y sus reglas: `aventura` (la campaña), `gatos`, `cosecha`, `jardin`, `pesca`.
 - `herramientas/` — comprobar el proyecto, publicar, generar documentación y preparar imágenes.
-- `docs/` — documentación; `mapa.md`, `referencia.md` y `bitacora.md` se generan.
+- `docs/` — documentación; `mapa.md`, `referencia.md` y `bitacora.md` se generan. A mano van `guia.md` (recetas), `vision.md` (de dónde viene el juego, hacia dónde va y qué no entra), `rumbo.md` (qué sigue), `arte.md` (qué dibujos hacen falta y qué es temporal), `decisiones.md` (qué se decidió y por qué) e `ideas/` (las ideas guardadas).
 
 El detalle archivo por archivo está en `docs/mapa.md`. Las recetas de cambios comunes, en `docs/guia.md`.
 
@@ -60,11 +61,19 @@ El detalle archivo por archivo está en `docs/mapa.md`. Las recetas de cambios c
 
 ## Ideas guardadas
 
-Las ideas para el juego se anotan en `temp/ideacion/`, una carpeta que no se sube a GitHub.
+Las ideas para el juego se anotan en `docs/ideas/`, dentro del repositorio.
 
 - **Cuando den una idea nueva:** guardarla allí, en un archivo `idea-NN-<tema>.md` (o dentro del que ya trate ese tema), con su numeración (`1.4.a` = idea 1, nivel 4, variante a) y la fecha.
 - **Cuando pidan las ideas guardadas:** leer esa carpeta y mostrarlas.
-- **Cuando una idea se cumpla:** pasarla de su archivo a `temp/ideacion/realizadas.md`, con la fecha en que se hizo. En el archivo original solo quedan las pendientes.
+- **Cuando una idea se cumpla:** pasarla de su archivo a `docs/ideas/realizadas.md`, con la fecha en que se hizo. En el archivo original solo quedan las pendientes.
+
+## Rumbo y decisiones
+
+- **Qué es el juego:** `docs/vision.md` (de dónde viene, hacia dónde va, los pilares y qué no entra). Si una idea no sirve a ningún pilar, se dice antes de hacerla.
+- **Qué sigue:** `docs/rumbo.md` ordena las ideas: en «Ahora», como mucho una cosa por carril (arte, código y diseño); hasta cinco en «Después»; y el resto sin compromiso. Trae también los cinco pasos de cada cambio (elegir, delimitar, hacer por etapas jugables, verificar, cerrar).
+- **Antes de empezar un cambio:** llenar su ficha en el rumbo (qué cambia para quien juega, qué queda fuera y cómo se sabe que está).
+- **Qué arte hace falta:** `docs/arte.md`. Al necesitar un dibujo que no existe o al usar un elemento temporal, anotarlo allí; al recibir un dibujo de ella, marcarlo. Estos documentos se van escribiendo a medida que el juego avanza, no por adelantado.
+- **Al tomar una decisión que alguien podría querer deshacer** (de diseño o de estructura): anotarla arriba en `docs/decisiones.md`, en cuatro líneas, con lo que se descartó y por qué.
 
 ## Publicación
 

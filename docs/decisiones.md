@@ -1,0 +1,101 @@
+# Decisiones
+
+Aquí se anota lo que se decidió y por qué, para no volver a discutirlo ni deshacerlo sin querer. Solo entran las decisiones que alguien podría querer cambiar más adelante; las pequeñas no.
+
+Cada entrada lleva la fecha, qué se eligió, qué se descartó (si quedó anotado) y por qué. Las nuevas van arriba.
+
+Las entradas del 2026-12-17 al 2026-12-19 se reunieron el 2026-12-25 de lo que ya estaba escrito en el proyecto (comentarios del código, `CLAUDE.md`, las ideas realizadas y el historial de git). Si alguna no fue así, se corrige.
+
+## 2026-12-25 · El juego sigue, ahora con la ilustradora
+
+- **Se eligió:** después de entregar el regalo (versión 6), hacer crecer el juego con arte nuevo dibujado por mayedecolores. Se busca un juego más grande, más enlazado y con mecánicas mejor definidas.
+- **Por decidir:** si será una evolución de este juego o un proyecto nuevo. Al principio se agranda este.
+- **Por qué:** el regalo gustó tanto que ahora lo siguen entre los dos.
+
+## 2026-12-25 · Más reto, mejores mecánicas y más historia
+
+- **Se eligió:** un juego un poco más retador que el actual, que dé razones para seguir jugando.
+- **Se descartó:** «calma antes que reto» como pilar. Así se hizo la versión 6, con ayudas para que nadie se quedara atascado; hay que ver cuáles se quedan.
+- **Por qué:** hoy el juego aburre muy rápido, y se quiere más divertido.
+
+## 2026-12-25 · Elementos temporales mientras llega el arte
+
+- **Se eligió:** avanzar con elementos temporales hechos con formas simples de código, con imágenes de IA o con recortes de sus dibujos, y llevar en `docs/arte.md` la lista de lo que hace falta dibujar.
+- **Con un límite:** lo temporal se anota, nunca se presenta como suyo y se retira cuando llega su dibujo.
+- **Por qué:** ella dibuja a su ritmo y el juego no debe esperar cada dibujo. El primer pedido son los peces de la pesca.
+
+## 2026-12-25 · Las ideas viven en el repositorio
+
+- **Se eligió:** las ideas y el rumbo van en `docs/ideas/` y `docs/rumbo.md`, y se suben a GitHub.
+- **Se descartó:** tenerlas en `temp/ideacion/`, fuera de GitHub, como hasta ese día.
+- **Por qué:** lo pidió quien desarrolla al empezar a trabajar con la ilustradora.
+
+## 2026-12-25 · Forma de trabajar: visión, rumbo y decisiones
+
+- **Se eligió:** páginas cortas (`docs/vision.md`, `docs/rumbo.md`, `docs/arte.md` y este archivo) y cinco pasos por cada cambio. En «Ahora» va, como mucho, una cosa por carril: arte, código y diseño.
+- **Se descartó:** sprints, estimaciones, fechas y un documento de diseño largo.
+- **Por qué:** la IA construye más rápido de lo que se decide qué construir; hacía falta rumbo, no más técnica.
+
+## 2026-12-25 · Comprobaciones con programas de Node, sin framework de pruebas
+
+- **Se eligió:** `npm run comprobar`, que corre el linter, los revisores de `herramientas/` y la compilación.
+- **Se descartó:** pasar el código a TypeScript y montar pruebas automáticas en el navegador.
+- **Por qué:** los datos y las reglas no usan Phaser y se prueban tal cual; lo demás sería más peso que ayuda para un proyecto de este tamaño.
+
+## 2026-12-19 · Las claves guardadas no se renombran
+
+- **Se eligió:** una vez publicadas, las claves de lugares, zonas, objetos y encargos se quedan como están.
+- **Por qué:** están guardadas en el progreso de quien juega; cambiarlas le borraría la partida.
+
+## 2026-12-19 · Los minijuegos son «puertas» de la campaña
+
+- **Se eligió:** algunos objetos se ganan en un minijuego; si se pierde dos veces, los gatos lo dan igual. La puerta vive solo en la memoria, no en el guardado.
+- **Por qué:** que nadie se quede atascado, y que jugar un minijuego desde su propio menú nunca regale objetos de la campaña.
+- **Dónde se ve:** `src/juegos/aventura/puerta.js`.
+
+## 2026-12-19 · La noche es un velo, no otro dibujo
+
+- **Se eligió:** de noche se pinta un velo azul encima de la ilustración. Solo «El cielo» cambia de dibujo, porque ya existen el del sol y el de la luna.
+- **Por qué:** las ilustraciones originales no se tocan.
+
+## 2026-12-18 · La campaña es una aventura de encargos
+
+- **Se eligió:** las ilustraciones son lugares conectados y la protagonista resuelve pedidos de los gatos con objetos.
+- **Se descartó:** una cocina con recetas (se parecía al jardín y a la poción) y un rompecabezas con las ilustraciones (fácil, pero sin más estructura).
+- **Por qué:** usa los dibujos tal como son, es más compleja en estructura que en reflejos y aprovecha lo que ya existía.
+
+## 2026-12-18 · La campaña es una sola escena que dibuja lo guardado
+
+- **Se eligió:** una escena (`Aventura`) que pinta lo que dice el estado guardado; los lugares, objetos, encargos y diálogos son datos.
+- **Por qué:** añadir contenido no pide tocar la escena, y las reglas se pueden probar sin abrir el juego.
+
+## 2026-12-18 · Hablan los gatos; la protagonista no
+
+- **Se eligió:** los encargos se cuentan con diálogos de Lois y Lestat; ella nunca habla.
+- **Por confirmar:** cómo se escriben los nombres y cuál gato es cuál en cada dibujo (idea 5.p).
+
+## 2026-12-18 · Todo en español e inglés
+
+- **Se eligió:** todo texto que se lee en el juego va en los dos idiomas y se pide con `t()`. «Días de gatos» y «mayedecolores» no se traducen.
+- **Dónde se ve:** `src/comun/idioma.js` y `src/comun/textos/`.
+
+## 2026-12-17 · Los datos y las reglas van aparte de las escenas
+
+- **Se eligió:** una carpeta por juego; los números de diseño en archivos de datos comentados; las reglas sin Phaser; las escenas solo dibujan.
+- **Por qué:** ajustar el juego sin leer las escenas, y probar las reglas con Node.
+
+## 2026-12-17 · La documentación se genera del código
+
+- **Se eligió:** el mapa, la referencia y la bitácora los escribe `npm run docs`; lo demás de `docs/` se escribe a mano.
+- **Por qué:** una tabla escrita a mano se queda atrás en cuanto cambia un número.
+
+## 2026-12-17 · Las versiones antiguas siguen jugables
+
+- **Se eligió:** cada versión lleva una etiqueta de git y las anteriores se publican junto a la actual.
+- **Por qué:** para ver cómo fue creciendo el juego.
+
+## 2026-12-17 · Todo sale de sus ilustraciones
+
+- **Se eligió:** personajes y objetos son recortes de las ilustraciones (calcomanías); lo derivado va en `public/derivados/` y lo produce un script, nunca a mano.
+- **Con un límite:** una imagen hecha con IA solo vale para lo que no exista en sus dibujos, va en `public/generadas/` y se reconoce en los créditos.
+- **Por qué:** es un regalo para la autora: se conservan su trazo y su marca.
