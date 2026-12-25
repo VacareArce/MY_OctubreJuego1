@@ -67,7 +67,7 @@ Quedan fuera, por ahora, los marcadores de dentro del jardín y de la pesca: sig
 ## Agregar un pez
 
 1. En `src/juegos/pesca/peces.js`, copiar una línea de `PECES` y cambiar `clave`, `nombre`, `zona` y sus números.
-2. Si no tiene `calcomania`, se dibuja solo con `color` y `forma` (`normal`, `larga`, `alta`, `redonda`).
+2. Si no tiene `calcomania`, se dibuja solo con `color` y `forma` (`normal`, `larga`, `alta`, `redonda`). Si hay un dibujo propio con la clave `pez-<clave>` en `src/comun/arte.js`, se usa ese.
 3. La libreta y el contador se actualizan solos.
 
 ## Agregar una planta al jardín
@@ -181,6 +181,10 @@ Lo que se ajusta en cada sitio:
 1. Poner una etiqueta de git en el commit (`git tag v6`) y subirla.
 2. En `src/menu/historial.js`: subir `VERSION_ACTUAL`, agregar la entrada a `BITACORA` y, si algún juego cambió mucho, agregar la versión anterior a su `HISTORIA` y a `VERSIONES_PUBLICADAS`.
 3. `npm run publicar`.
+
+## Poner en el juego un dibujo nuevo de mayedecolores
+
+El arte que ella dibuja para el juego va en `public/arte/` y se declara en `src/comun/arte.js`. Los pasos, los nombres de archivo y lo que está pedido están en [arte.md](arte.md), en «Cómo entra al juego un dibujo nuevo».
 
 ## Usar una imagen generada con IA
 

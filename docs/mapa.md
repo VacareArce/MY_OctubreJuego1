@@ -8,6 +8,7 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
 
 - `main.js` — Punto de entrada: configura Phaser y registra las escenas del juego.
 - **comun/**
+  - `arte.js` — Arte nuevo de mayedecolores: los dibujos que hace para el juego, aparte de sus 16 ilustraciones originales.
   - `calcomanias.js` — Crea una «calcomanía»: un recorte ovalado de una ilustración con borde blanco.
   - `carteles.js` — Carteles con pausa: oscurecen la pantalla, detienen el juego y muestran algo encima (un instructivo, una postal ganada, la libreta de pesca…).
   - `config.js` — Valores que usa todo el juego.
@@ -105,4 +106,5 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
 - **ilustraciones/** — las 16 ilustraciones originales de mayedecolores. No se modifican.
 - **derivados/recortes/** — gatos, brazos y objetos recortados de las ilustraciones (los generan los scripts de `herramientas/imagenes/`).
 - **derivados/escenarios/** — ilustraciones sin gatos ni brazo, para el minijuego de los gatos (también generadas).
+- **arte/** — el arte nuevo que mayedecolores dibuja para el juego (ver `src/comun/arte.js` y `docs/arte.md`).
 - **generadas/** — imágenes hechas con IA, si algún día se agregan (ver `src/comun/generadas.js`).

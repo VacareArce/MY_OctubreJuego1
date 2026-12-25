@@ -6,6 +6,12 @@ Cada entrada lleva la fecha, qué se eligió, qué se descartó (si quedó anota
 
 Las entradas del 2026-12-17 al 2026-12-19 se reunieron el 2026-12-25 de lo que ya estaba escrito en el proyecto (comentarios del código, `CLAUDE.md`, las ideas realizadas y el historial de git). Si alguna no fue así, se corrige.
 
+## 2026-12-25 · El arte nuevo va en su propia carpeta
+
+- **Se eligió:** los dibujos que mayedecolores hace para el juego van en `public/arte/`, declarados en `src/comun/arte.js`. Reemplazan por su clave a la silueta, al recorte o al temporal, sin tocar las escenas.
+- **Se descartó:** ponerlos junto a las 16 originales (el álbum guarda solo esas) o en `public/generadas/` (que es para lo hecho con IA y así se reconoce en los créditos).
+- **Por qué:** que su arte nuevo no se confunda con ninguna de las dos cosas. Si una clave está a la vez en el arte y en lo generado, gana su dibujo y el revisor pide retirar el temporal.
+
 ## 2026-12-25 · En el teléfono: agrandar ahora; usar todo el alto, después
 
 - **Se eligió:** subir la letra y las zonas de toque dentro del juego actual (540 × 675), con un mínimo para todo el juego.

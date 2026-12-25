@@ -21,6 +21,7 @@ import { ANCHO, ALTO, ESCALA_ILUSTRACION } from '../src/comun/config.js';
 import { ILUSTRACIONES } from '../src/comun/ilustraciones.js';
 import { CALCOMANIAS } from '../src/comun/listaCalcomanias.js';
 import { GENERADAS } from '../src/comun/generadas.js';
+import { ARTE } from '../src/comun/arte.js';
 import { GATOS, ESCENARIOS, PIEZAS } from '../src/juegos/gatos/piezas.js';
 import { RONDAS, SENUELOS, OFERTA_DE_VIDA } from '../src/juegos/gatos/rondas.js';
 import { ESCONDITES } from '../src/juegos/gatos/escondites.js';
@@ -67,7 +68,7 @@ function problemasDeForma(forma, donde) {
 // Todas las imágenes que existen cuando el juego termina de cargar (lo que arma src/menu/Arranque.js):
 // las de las listas, las dos caras extra de cada gato y la gotita del jardín, que se dibujan con código.
 const texturas = new Set([
-  ...clavesDe([...ILUSTRACIONES, ...CALCOMANIAS, ...GATOS, ...PIEZAS, ...ESCENARIOS, ...GENERADAS]),
+  ...clavesDe([...ILUSTRACIONES, ...CALCOMANIAS, ...GATOS, ...PIEZAS, ...ESCENARIOS, ...ARTE, ...GENERADAS]),
   ...GATOS.flatMap((gato) => [`${gato.clave}-burla`, `${gato.clave}-sorpresa`]),
   'gota',
 ]);
@@ -83,6 +84,7 @@ grupo('1. Imágenes', () => {
     ['ilustraciones', ILUSTRACIONES],
     ['derivados/recortes', [...GATOS, ...PIEZAS]],
     ['derivados/escenarios', ESCENARIOS],
+    ['arte', ARTE],
     ['generadas', GENERADAS],
   ];
   for (const [carpeta, lista] of carpetas) {
@@ -96,15 +98,28 @@ grupo('1. Imágenes', () => {
   }
 
   // Todas las imágenes comparten un solo «cajón» de claves: si dos se llaman igual, una tapa a la otra.
-  // También cuentan las que se dibujan con código (las caras de los gatos y la gotita). Una imagen
-  // generada sí puede llamarse como una de esas: es la manera prevista de reemplazarla (ver generadas.js).
+  // También cuentan las que se dibujan con código (las caras de los gatos y la gotita). El arte nuevo
+  // y las imágenes generadas sí pueden llamarse como una de esas: es la manera prevista de reemplazarlas
+  // (ver src/comun/arte.js y generadas.js).
   const dibujadasConCodigo = [...GATOS.flatMap((gato) => [`${gato.clave}-burla`, `${gato.clave}-sorpresa`]), 'gota'];
   const todas = [
     ...clavesDe([...ILUSTRACIONES, ...CALCOMANIAS, ...GATOS, ...PIEZAS, ...ESCENARIOS]),
     ...dibujadasConCodigo,
-    ...clavesDe(GENERADAS).filter((clave) => !dibujadasConCodigo.includes(clave)),
+    ...clavesDe(ARTE).filter((clave) => !dibujadasConCodigo.includes(clave)),
+    // (Una clave que esté a la vez en el arte nuevo y en lo generado tiene su propio aviso, más abajo.)
+    ...clavesDe(GENERADAS).filter((clave) => !dibujadasConCodigo.includes(clave) && !clavesDe(ARTE).includes(clave)),
   ];
-  for (const clave of repetidas(todas)) problemas.push(`la clave de imagen «${clave}» está repetida (entre ilustraciones, calcomanías, recortes, escenarios, generadas y las que se dibujan con código)`);
+  for (const clave of repetidas(todas)) problemas.push(`la clave de imagen «${clave}» está repetida (entre ilustraciones, calcomanías, recortes, escenarios, arte nuevo, generadas y las que se dibujan con código)`);
+  for (const clave of repetidas(clavesDe(ARTE))) problemas.push(`arte.js: la clave «${clave}» está dos veces`);
+  // Lo temporal se retira cuando llega su dibujo: una clave no puede estar en las dos listas.
+  for (const clave of clavesDe(ARTE).filter((clave) => clavesDe(GENERADAS).includes(clave))) {
+    problemas.push(`«${clave}» está en arte.js y en generadas.js: ya llegó su dibujo, así que el temporal se quita de generadas.js (y su archivo, de public/generadas/)`);
+  }
+  // Los archivos del arte nuevo: PNG, con el nombre en minúsculas y sin espacios, para que valga igual
+  // en Windows y en el sitio publicado.
+  for (const imagen of ARTE) {
+    if (!/^[a-z0-9-]+\.png$/.test(imagen.archivo ?? '')) problemas.push(`arte.js, «${imagen.clave}»: el archivo debe ser un PNG con nombre en minúsculas y sin espacios, y es «${imagen.archivo}»`);
+  }
 
   // Cada calcomanía se recorta de una ilustración que existe, con el centro dentro de ella.
   // (El borde del recorte sí puede asomarse un poco fuera, como el del gato mago: esa franja sale en blanco.)
