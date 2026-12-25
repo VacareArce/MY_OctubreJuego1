@@ -20,5 +20,4 @@ export const COMUN = {
 
   // El cartel de opciones (src/menu/opciones.js).
   'opciones.titulo': { es: 'Opciones', en: 'Options' },
-  'opciones.idioma': { es: 'Idioma', en: 'Language' },
 };

@@ -2,7 +2,7 @@
 
 Recetas para los cambios más comunes. Los números y nombres actuales están en [referencia.md](referencia.md), y dónde vive cada archivo en [mapa.md](mapa.md).
 
-Después de cualquier cambio: probar en `npm run dev` y correr `npm run docs`.
+Después de cualquier cambio: probar en `npm run dev`, correr `npm run docs` y, antes de darlo por terminado, `npm run comprobar`.
 
 ## Reglas de la casa
 
@@ -11,6 +11,29 @@ Después de cualquier cambio: probar en `npm run dev` y correr `npm run docs`.
 - **Cada archivo empieza con un comentario que dice qué es.** De ahí sale el mapa del proyecto.
 - **Todo en español**, con comentarios pensados para quien está aprendiendo.
 - **Las ilustraciones originales no se tocan.** Lo que se derive de ellas va en `public/derivados/` y lo produce un script.
+
+## Comprobar que no se rompió nada
+
+```
+npm run comprobar
+```
+
+Corre seis comprobaciones seguidas y al final dice cuáles pasaron. Si una falla, muestra lo que dijo.
+
+| Paso | Qué mira | Para correrlo solo |
+|---|---|---|
+| Linter | Nombres mal escritos, cosas que se importan y no se usan, claves repetidas en una lista | `npm run lint` |
+| Campaña | Datos y textos de la aventura, una partida automática, reglas y guardado | `npm run revisar` |
+| Textos | Que cada clave pedida con `t()` exista, que no sobren claves y que a ningún texto le falte un idioma | `node herramientas/revisar_textos.mjs` |
+| Minijuegos | Que las imágenes existan, que los datos cuadren y que las reglas del jardín y de la pesca funcionen | `node herramientas/revisar_minijuegos.mjs` |
+| Documentación | Que `docs/` esté al día con el código | `npm run docs -- --comprobar` |
+| Compilación | Que el juego compile: archivos y nombres importados que existen | `npm run build` |
+
+Lo que no comprueba es cómo se ve y se siente el juego: para eso hay que abrirlo y jugar.
+
+- Al agregar una regla al jardín o a la pesca (`reglas.js`), agregar su prueba en `herramientas/revisar_minijuegos.mjs` (grupos 4 y 5).
+- Las pruebas de la pesca incluyen un «jugador de prueba» que sigue al pez con la red: si al ajustar un pez queda casi imposible de pescar, avisa.
+- `npm run lint -- --fix` corrige solo lo que se puede corregir sin riesgo.
 
 ## Ajustar la dificultad
 
@@ -194,7 +217,7 @@ Todo lo que lee quien juega va en los dos idiomas y se pide con `t()` de `src/co
 - **Si lleva un número o un nombre dentro**, se deja un hueco: `'Encargos {hechos}/{total}'` y `t('aventura.encargos.boton', { hechos: 1, total: 3 })`. Nunca se pegan trozos de frases: cada idioma ordena las palabras a su manera.
 - `t()` se llama al dibujar (dentro de `create` o de una función que pinta), no en una constante al principio del archivo: así el texto cambia con el idioma.
 
-`npm run revisar` avisa si a algún texto le falta un idioma.
+`npm run comprobar` avisa si a algún texto le falta un idioma, si se pide una clave que no existe o si en el catálogo sobra alguna.
 
 ## Agregar un lugar, un objeto o un encargo a la campaña
 

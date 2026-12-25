@@ -52,7 +52,8 @@ export function cambiarIdioma(clave) {
 }
 
 // ¿Parece una clave del catálogo? (letras, números y guiones separados por puntos, sin espacios)
-const FORMA_DE_CLAVE = /^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+$/;
+// También la usa herramientas/revisar_textos.mjs para encontrar las claves escritas en el código.
+export const FORMA_DE_CLAVE =/^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+$/;
 
 // Devuelve un texto en el idioma elegido.
 //   texto = { es, en }, o una clave del catálogo, o una cadena cualquiera
