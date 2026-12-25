@@ -1,0 +1,208 @@
+# Capítulo 1 — «Antes de zarpar» (en papel)
+
+El primer capítulo de «El mapa de la capitana», pensado en papel antes de construir nada. La historia completa está en [../historia.md](../historia.md).
+
+**Borrador provisional**, escrito el 2026-12-25 y revisado con dos asesores. Falta ajustarlo con mayedecolores y, sobre todo, verlo jugar por alguien que no sepa las respuestas.
+
+## De un vistazo
+
+- **Dónde:** el muelle de casa, la cubierta del barco y el camarote.
+- **Cuánto dura:** entre 10 y 15 minutos. Sin minijuegos.
+- **Cuántos acertijos:** cinco. Dos se pueden resolver en cualquier orden y desde el principio.
+- **Qué se lleva:** el mapa y un espejo de mano. Nada se gasta.
+- **Qué se descubre al final:** el mapa está dibujado detrás de una hoja del recetario de casa.
+
+## Cómo empieza
+
+En la cubierta apareció un baúl que ayer no estaba, con una X en la tapa. Lois está segura de que dentro hay un mapa:
+
+> **Lois:** ¡Marinera! ¡Hoy zarpamos! ¡Tengo barco, tengo parche y ahora tengo un mapa DE VERDAD! ¡Está en ese baúl! …¡que no se abre!
+>
+> **Lois:** ¡Para zarpar hacen falta tres cosas! ¡La vela suelta! ¡La amarra lista! ¡Y saber a dónde vamos!
+
+Las tres metas se ven siempre en pantalla como tres dibujos (una vela, una cuerda y una estrella) que se encienden cuando cada una está lista. Así la meta no depende de recordar lo que dijo Lois.
+
+**Preparar no es zarpar.** Cada acertijo deja su parte *lista*. El barco solo se mueve al final, cuando están las tres.
+
+## El mapa del capítulo
+
+```
+El baúl (1) ──► el mapa ──► La tinta de noche (2) ──► El rumbo (5) ──┐
+La amarra (3) ───────────────────────────────────────────────────────┼──► Zarpar ──► lo que se descubre
+La vela (4) ─────────────────────────────────────────────────────────┘
+```
+
+La amarra y la vela no dependen de nada: quien se atasque con el baúl puede avanzar por otro lado.
+
+## Los lugares
+
+| Lugar | Qué hay | Quién está |
+|---|---|---|
+| El muelle | Los banderines colgados, y tres cuerdas que se cruzan sobre las tablas | Nadie |
+| La cubierta | El baúl, el mástil con la vela recogida y, de noche, el cielo | Lois, que no para quieta |
+| El camarote | La hamaca, una mesa y un espejo de mano | Lestat, dormido en media hamaca |
+
+Los tres lugares están seguidos: del muelle se sube a la cubierta y de la cubierta se baja al camarote.
+
+**El día y la noche.** Acostarse en la hamaca cambia de día a noche y al revés. Lestat ocupa solo la mitad, y la otra tiene una almohada vacía: tiene que verse que hay sitio.
+
+**El cuaderno.** Cuando ella mira algo que es una pista, lo dibuja en su cuaderno, y el cuaderno se puede abrir en cualquier lugar. Nadie tiene que memorizar un dibujo para usarlo en otro sitio.
+
+## Los cinco acertijos
+
+### 1 · El baúl
+
+- **Dónde:** la cubierta y el muelle.
+- **Lo que se ve:** el candado tiene tres ruedas con dibujos. En la tapa hay tres banderines pintados en fila, de formas distintas: triángulo, cuadrado y cola de golondrina. En el muelle cuelgan cuatro banderines grandes, cada uno de una forma y con un dibujo.
+- **La idea:** la forma dice qué banderín mirar; su dibujo es el que va en la rueda.
+- **Lo que hace quien juega:** mira los banderines (ella los dibuja en el cuaderno) y pone las tres ruedas.
+- **Si se equivoca:** el candado no abre. No pasa nada más.
+- **Lo que da:** el mapa.
+
+| Pista | Quién | Qué dice |
+|---|---|---|
+| 1 | Lois | ¡Tres rueditas con dibujos! ¡Quien lo cerró dejó la clave a la vista, seguro! ¡Yo lo haría! |
+| 2 | Lois | ¡En la tapa hay banderines pintados! ¡Y en el muelle cuelgan banderines! ¡Qué casualidad! |
+| 3 | Lestat | La forma te dice cuál banderín mirar… su dibujo es el que va en la rueda… de izquierda a derecha… |
+
+### 2 · La tinta de noche
+
+- **Dónde:** cualquier lugar, de noche.
+- **Lo que se ve:** el mapa está vacío, salvo una lunita en una esquina.
+- **La idea:** hay que mirarlo de noche. Entonces aparece una ruta que brilla y, al final del primer tramo, un grupo de estrellas.
+- **Lo que hace quien juega:** se acuesta en la hamaca hasta que anochece y vuelve a abrir el mapa. Ella dibuja las estrellas en el cuaderno.
+- **Lo que da:** saber qué estrellas buscar.
+
+| Pista | Quién | Qué dice |
+|---|---|---|
+| 1 | Lois | ¡Un mapa en blanco! ¡Nadie guarda un mapa vacío bajo candado! ¡Algo esconde! |
+| 2 | Lois | ¡Mira esa esquinita! ¿Para qué dibujarían una luna tan pequeña? |
+| 3 | Lestat | Yo me echaría una siestecita… y volvería a abrirlo cuando salga la luna… |
+
+Si alguien abre el mapa de noche antes de fijarse en la lunita, ve la ruta sin haber tenido la idea. No bloquea nada: solo se pierde ese momento.
+
+### 3 · La amarra
+
+- **Dónde:** el muelle. No pide ningún objeto.
+- **Lo que se ve:** tres cuerdas iguales salen del barco, de una cesta y de una boya, se cruzan sobre las tablas y terminan en tres postes grandes.
+- **La idea:** seguir con la vista la cuerda del barco, fijándose en cuál pasa por encima y cuál por debajo en cada cruce.
+- **Lo que hace quien juega:** toca el poste donde termina la cuerda del barco.
+- **Si se equivoca:** la cesta se ladea o la boya se mueve, y la cuerda vuelve a tensarse.
+- **Lo que da:** la amarra lista.
+
+| Pista | Quién | Qué dice |
+|---|---|---|
+| 1 | Lois | ¡Tres cuerdas y un solo barco! ¡Soltar la que no es sería un desastre! |
+| 2 | Lois | ¡Empieza por el barco y síguela con el dedo! ¡Ojo cuando se cruzan! |
+| 3 | Lestat | La que es… pasa por encima de una… y por debajo de la otra… (la respuesta exacta depende del dibujo) |
+
+Tres cruces como mucho, y sin colores que distingan las cuerdas.
+
+### 4 · La vela
+
+- **Dónde:** la cubierta, de día. Pide el espejo del camarote.
+- **Lo que se ve:** la vela está recogida y atada con un nudo en lo alto del mástil, donde ella no llega. Lois sí llegaría, pero no hace caso: dice que ya va, y no va. Al coger el espejo, una manchita de luz baila por la pared.
+- **La idea:** a Lois no se le pide nada; se le pone algo delante. Un gato persigue la luz.
+- **Lo que hace quien juega:** de día, usa el espejo en la cubierta y elige a dónde apuntar la luz, entre tres o cuatro sitios grandes. Lois salta detrás. Si la luz va al nudo, lo deshace a zarpazos.
+- **Si se equivoca:** Lois persigue la luz por la cubierta y no pasa nada. De noche no hay sol y el espejo no da luz.
+- **Lo que da:** la vela lista.
+
+| Pista | Quién | Qué dice |
+|---|---|---|
+| 1 | Lestat | A Lois no se le pide nada… se le pone algo delante… |
+| 2 | Lestat | Ese espejo… con este sol… hace una manchita de luz muy tentadora… |
+| 3 | Lestat | Apunta la luz al nudo de la vela… ella hará el resto… |
+
+Es el acertijo que enseña quién es Lois. También enseña que el día sirve para algo: el acertijo 2 necesita la noche y este, el sol.
+
+### 5 · El rumbo
+
+- **Dónde:** la cubierta, de noche. Pide haber visto la tinta del mapa.
+- **Lo que se ve:** de noche hay tres grupos de estrellas en el cielo, grandes y separados, con distinto número de estrellas y distinta forma.
+- **La idea:** el grupo que dibuja el mapa está en el cielo de verdad.
+- **Lo que hace quien juega:** toca el grupo que coincide con el del cuaderno. El timón lo gira Lois.
+- **Si se equivoca:** Lois duda («¡Mmm! ¡Ese no es el del mapa!»).
+- **Lo que da:** el rumbo.
+
+| Pista | Quién | Qué dice |
+|---|---|---|
+| 1 | Lois | ¡El mapa brilla! ¡Y al final del camino hay estrellas! ¡Estrellas de verdad, digo yo! |
+| 2 | Lois | ¡Sube a cubierta de noche y mira arriba! ¡Alguno de esos grupos se parece! |
+| 3 | Lestat | Cuenta las estrellas del mapa… y busca arriba el grupo que tiene las mismas… con la misma forma… |
+
+## Cómo termina
+
+Con la vela, la amarra y el rumbo listos, todo pasa a la vez:
+
+1. Lois gira el timón hacia las estrellas.
+2. Lestat se levanta por primera vez en todo el capítulo y suelta la amarra, sin dudar cuál es.
+3. La vela cae y se hincha. El barco sale de noche.
+4. Amanece. La luz del sol deja ver lo que hay detrás del mapa: el dibujo de un rollo de canela. Es una hoja del recetario de la cocina de casa.
+
+> **Lois:** ¡Es la hoja del rollo de canela! ¡La de NUESTRA cocina! ¡¿Quién anda arrancando hojas de mi recetario?!
+>
+> **Lestat:** …Qué cosas…
+
+Lestat esconde la pata manchada de tinta. Nadie lo dice.
+
+## Por qué cada acertijo pide una idea
+
+| Acertijo | La idea | Qué tipo es |
+|---|---|---|
+| El baúl | La forma dice dónde mirar | Relacionar dos lugares |
+| La tinta de noche | La luna del mapa es una instrucción | Cambiar el momento |
+| La amarra | Seguir una línea que se cruza | Observar |
+| La vela | Un gato persigue la luz | Entender a un personaje |
+| El rumbo | Lo dibujado está en el cielo | Relacionar el mapa con el lugar |
+
+## Lo que cumple
+
+- **Sin recados.** Ningún acertijo se resuelve solo con llevar una cosa de un sitio a otro.
+- **Sin atascos.** Nada se gasta y nada se puede romper: desde cualquier punto se puede terminar.
+- **Sin depender de un idioma.** Las claves son dibujos, formas y estrellas. Lo que dicen los gatos ayuda, pero ningún acertijo necesita una frase concreta.
+- **Sin depender del sonido.**
+- **En el teléfono.** Todo se hace tocando zonas grandes. No hay que arrastrar ni acertar a algo pequeño.
+
+## Lo que cambió con la revisión
+
+Los dos asesores encontraron los mismos fallos en el primer borrador:
+
+- **Dos acertijos eran recados.** Echar aceite a una argolla oxidada y pescar una manivela con un imán se quitaron. En su lugar están la amarra (seguir la cuerda) y la vela (la luz y Lois).
+- **Había que memorizar** los banderines de un lugar a otro. De ahí sale el cuaderno.
+- **El barco quedaba suelto y quieto** si se soltaba la amarra antes de tener rumbo. Ahora cada cosa queda lista y se zarpa al final.
+- **Girar un timón hacia unas estrellas** no se entendía. Ahora se toca el grupo de estrellas.
+- **No se veía que la hamaca se puede usar,** con un gato dormido encima.
+
+## Lo que habría que dibujar
+
+Primero como temporales, hechos con IA o con código. Los definitivos se le piden a ella cuando el capítulo ya se haya jugado.
+
+| Qué | Cuántos | Notas |
+|---|---|---|
+| Lugares | 3 | El muelle, la cubierta y el camarote. La noche sale del velo que ya existe |
+| Vistas de cerca | 2 | El candado con sus tres ruedas, y el mapa (vacío con la lunita; con la tinta que brilla; el reverso) |
+| Cosas que cambian | 5 o 6 | El baúl abierto, la vela suelta, la amarra suelta, las estrellas sobre la cubierta, la manchita de luz, las tres metas |
+| Poses de los gatos | 3 o 4 | Lois saltando tras la luz y deshaciendo el nudo; Lestat en la hamaca, con la pata manchada, y soltando la amarra |
+| Objetos | 2 | El mapa y el espejo |
+| El cuaderno | 1 | La hoja, con los banderines y las estrellas tal como ella los dibuja |
+
+Es más de lo que se había calculado en `docs/arte.md` para un capítulo. La amarra es lo más delicado: los cruces tienen que leerse sin dudar.
+
+## Lo que el juego tiene que saber hacer
+
+Sirve para pensar los acertijos como datos (idea 9.e):
+
+- Una acción con sus **requisitos** (un objeto, algo ya hecho, que sea de día o de noche) y lo que **cambia**.
+- Una **vista de cerca** con ruedas que se giran tocando.
+- **Elegir una** entre varias zonas grandes (los postes, las estrellas, a dónde apuntar la luz), con una respuesta para cada error.
+- El **cuaderno**.
+- Las **tres metas** a la vista.
+- Un gato que **se mueve** por el lugar.
+- Las **pistas** en tres pasos, por acertijo.
+
+## Dudas abiertas
+
+- **¿Es demasiado fácil?** La amarra y el rumbo se pueden acertar probando, porque solo hay tres opciones. Solo se sabe viendo jugar.
+- **Ir a la hamaca cada vez** que hay que cambiar de día a noche puede cansar. Si pasa, se añade un atajo después de la primera siesta.
+- **Quién da cada pista.** Aquí la tercera es siempre de Lestat, como guiño. Falta decidir cómo se piden: tocando a un gato o con un botón.
+- **Cuatro casillas de inventario** sobran en este capítulo: solo se llevan dos cosas.
