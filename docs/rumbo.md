@@ -15,6 +15,15 @@ Lo que está en marcha: como mucho una cosa por carril, porque cada una depende 
 - **Cómo se sabe que está:** en la lucha, en la libreta y en el cartel de captura se ve su dibujo, y `docs/arte.md` los marca «puesto en el juego».
 - **Preparado el 2026-12-25:** ya existe dónde va el arte nuevo (`public/arte/` y `src/comun/arte.js`). Falta recibir los dibujos; los pasos para ponerlos están en `docs/arte.md`.
 
+### Música · 10.b: acordar con él la primera tanda
+
+Se suma un músico. Hoy el juego no tiene ningún sonido.
+
+- **Qué cambia para quien juega:** el juego empieza a sonar: una música en el menú, otra de día y otra de noche en la campaña, otra en los minijuegos, y doce efectos.
+- **Qué queda fuera:** lo propio de cada minijuego, las voces de los gatos y la música de la aventura nueva.
+- **Cómo se sabe que está:** él tiene la guía (`docs/sonido.md`), está hablado lo de «Para hablar con él» y existe una primera pieza para oírla en un teléfono.
+- **Falta preparar dónde entra el sonido:** es la idea 10.a, en «Después».
+
 ### Código · Idea 6: textos y elementos más grandes en móvil
 
 **Hecha en el código el 2026-12-25. Falta probarla en un teléfono de verdad** antes de darla por cerrada.
@@ -40,12 +49,18 @@ De paso se resuelve con ella la idea 5.p: cuál gato es Lois y cuál Lestat en c
 Este orden es una propuesta: se cambia cuando haga falta.
 
 1. **9.d · El primer capítulo, en papel:** tres lugares y unos cinco acertijos, pensados hacia atrás desde lo que se descubre al final. Necesita la sinopsis.
-2. **9.e · Los acertijos como datos:** que cada acción diga qué pide y qué cambia, sin programar cada acertijo aparte. Se puede empezar antes de tener la historia.
-3. **9.g · El revisor de acertijos:** comprueba que desde cualquier punto se puede terminar el capítulo.
-4. **9.c · Las pistas de los gatos,** en tres pasos y solo si se piden.
-5. **9.f · El menú:** la aventura nueva al frente, y la campaña actual como «La primera aventura» junto a los minijuegos.
+2. **10.a · La tubería del sonido:** dónde van los archivos, la lista que los declara, un solo módulo por el que pasa todo y el botón de sonido en «Opciones». Sin esto no se puede oír su primera pieza dentro del juego.
+3. **9.e · Los acertijos como datos:** que cada acción diga qué pide y qué cambia, sin programar cada acertijo aparte. Se puede empezar antes de tener la historia.
+4. **9.g · El revisor de acertijos:** comprueba que desde cualquier punto se puede terminar el capítulo.
+5. **9.c · Las pistas de los gatos,** en tres pasos y solo si se piden.
 
 ## Más adelante (sin orden ni compromiso)
+
+De la aventura nueva y del sonido:
+
+- **9.f · El menú:** la aventura nueva al frente, y la campaña actual como «La primera aventura» junto a los minijuegos.
+- **10.c y 10.d · Los sonidos de cada minijuego, las voces de los gatos y la música de la aventura nueva.**
+- **10.e · Música que cambia por capas.**
 
 Lo que mejora los juegos que ya existen, que ahora quedan como opción aparte:
 
@@ -58,7 +73,7 @@ Lo que mejora los juegos que ya existen, que ahora quedan como opción aparte:
 - **5.o · Un velo de noche con estrellas** o con un tono por lugar.
 - **6.c · Marcadores del jardín y de la pesca** con letra más grande.
 
-Sugerencias de la revisión del 2026-12-25 (todavía no son ideas del proyecto): sonido; icono de pestaña y vista previa al compartir el enlace.
+Sugerencias de la revisión del 2026-12-25 (todavía no son ideas del proyecto): icono de pestaña y vista previa al compartir el enlace.
 
 ## Cuidado del proyecto (solo cuando estorbe o desbloquee algo)
 

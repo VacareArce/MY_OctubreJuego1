@@ -10,7 +10,7 @@ Nació como regalo para **mayedecolores**: un juego web en el que sus 16 ilustra
 
 ## Hacia dónde va
 
-Ahora se hace **con ella**: ella dibuja arte nuevo para el juego.
+Ahora se hace **con ella**: ella dibuja arte nuevo para el juego. Se suma también un músico: el juego, que hoy no tiene sonido, tendrá música y efectos (`docs/sonido.md`).
 
 Lo que viene es **una aventura de acertijos con una historia larga**. Quien juega pasa el tiempo pensando: observa los dibujos, descifra lo que dicen los gatos, combina objetos y abre caminos. Los minijuegos aparecen solo en momentos clave.
 
@@ -32,6 +32,7 @@ Lo que existe hoy **se queda como está**: la campaña de encargos pasa a ser un
 - Presentar como suyo algo que no dibujó ella. Lo temporal se anota en `docs/arte.md` y se retira cuando llega su dibujo.
 - Acertijos de reflejos, con tiempo límite o que pidan arrastrar con precisión.
 - Acertijos que dependan de un idioma (juegos de palabras, textos dentro del dibujo): el juego se lee en español y en inglés.
+- Acertijos que dependan solo del sonido: mucha gente juega con el teléfono en silencio.
 - Callejones sin salida: gastar un objeto que después hacía falta, o quedarse sin manera de terminar.
 
 ## Lo que falta decidir
