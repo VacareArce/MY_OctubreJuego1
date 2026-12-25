@@ -28,7 +28,22 @@ export const COLORES = {
 
 export const FUENTE = '"Patrick Hand", "Comic Sans MS", cursive';
 
+// Tamaños de letra, en píxeles del juego. En un teléfono el juego se ve a unos dos tercios
+// de su tamaño (los 540 de ancho caben en 360 puntos), así que una letra de 22 se ve de 15.
+// Para un texto nuevo se elige uno de estos nombres en vez de escribir un número suelto.
+export const LETRA = {
+  chica: 22, // lo más pequeño que se permite: rótulos, etiquetas y datos secundarios
+  normal: 25, // lo que se lee de corrido: diálogos, reglas y carteles
+  grande: 30, // subtítulos y avisos importantes
+  titulo: 38, // títulos de carteles y pantallas
+  desarrollo: 18, // solo para las ayudas de quien desarrolla (guías, avisos, el modo desarrollador): quien juega no la ve
+};
+
+// Lo que se toca con el dedo responde en una zona de al menos este lado (unos 45 puntos en un
+// teléfono), aunque su dibujo sea más pequeño. Ver hacerTocable en src/comun/interfaz.js.
+export const TOQUE_MINIMO = 68;
+
 // Estilo base de los textos (letra parecida a los rótulos «Día 1»).
-export function estiloTexto(tamano = 22, color = '#7a4a2b') {
+export function estiloTexto(tamano = LETRA.chica, color = '#7a4a2b') {
   return { fontFamily: FUENTE, fontSize: `${tamano}px`, color, resolution: NITIDEZ };
 }

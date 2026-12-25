@@ -1,6 +1,10 @@
-// Inventario de la aventura: la fila de casillas de abajo con lo que lleva la protagonista, y los vuelos de los objetos.
+// Inventario de la aventura: la bandeja de abajo con lo que lleva la protagonista, y los vuelos de los objetos.
+//
+// La bandeja está siempre a la vista, con su rótulo («Llevas») y sus cuatro casillas: las vacías
+// se ven como huecos, para que se note cuánto cabe y dónde va a caer lo que se recoja.
 import Phaser from 'phaser';
-import { COLORES } from '../../comun/config.js';
+import { COLORES, LETRA, estiloTexto } from '../../comun/config.js';
+import { t } from '../../comun/idioma.js';
 import { ESCALA_CALCOMANIA } from '../../comun/calcomanias.js';
 import { OBJETO } from './objetos.js';
 import { CABEN } from './reglas.js';
@@ -8,11 +12,19 @@ import { CABEN } from './reglas.js';
 // Medidas del inventario, en píxeles del juego (la pantalla mide 540 x 675).
 const FILA = {
   y: 641, // altura del centro de las casillas
-  xMinimo: 170, // la fila cabe entre estas dos posiciones (así no tapa la firma de la artista)
+  xMinimo: 170, // la bandeja cabe entre estas dos posiciones (así no tapa la firma de la artista)
   xMaximo: 370,
-  casilla: 46, // lado de cada casilla
-  maximo: CABEN, // casillas que caben (las reglas no dejan llevar más)
-  icono: 36, // lado del cuadrado donde se ajusta el icono dentro de la casilla
+  casilla: 44, // lado de cada casilla
+  hueco: 4, // espacio entre una casilla y la siguiente
+  maximo: CABEN, // casillas que hay (las reglas no dejan llevar más)
+  icono: 34, // lado del cuadrado donde se ajusta el icono dentro de la casilla
+};
+// La bandeja: el papel que hay debajo de las casillas y la pestaña con su rótulo.
+const BANDEJA = {
+  borde: 6, // cuánto sobresale el papel alrededor de las casillas
+  colorHueco: 0xe6d6b8, // una casilla vacía: un poco más oscura que el papel, como un hueco
+  altoPestana: 28, // la pestaña del rótulo, pegada arriba a la izquierda
+  margenPestana: 8, // espacio a cada lado del texto de la pestaña
 };
 const PROFUNDIDAD = { casillas: 21, vuelo: 28 }; // los rótulos están en 20 y los carteles desde 60
 const MOVER = 150; // milisegundos que tarda una casilla en hacerle sitio a otra
@@ -29,6 +41,31 @@ export default class Inventario {
     this.escena = escena;
     this.objetos = []; // claves de los objetos que lleva, en el orden de las casillas
     this.casillas = new Map(); // clave del objeto -> su casilla (un contenedor)
+    this.crearBandeja();
+  }
+
+  // La bandeja vacía: la pestaña con el rótulo, el papel y un hueco por cada casilla.
+  crearBandeja() {
+    const ancho = FILA.xMaximo - FILA.xMinimo;
+    const alto = FILA.casilla + BANDEJA.borde * 2;
+    const centro = (FILA.xMinimo + FILA.xMaximo) / 2;
+    const arriba = FILA.y - alto / 2;
+
+    const rotulo = this.escena.add.text(0, 0, t('aventura.inventario'), estiloTexto(LETRA.chica, '#5a3418')).setOrigin(0, 0.5);
+    const anchoPestana = rotulo.width + BANDEJA.margenPestana * 2;
+    // La pestaña se mete un poco detrás del papel, para que se vean pegados.
+    const yPestana = arriba - BANDEJA.altoPestana / 2 + 3;
+    const pestana = this.escena.add.rectangle(FILA.xMinimo + anchoPestana / 2, yPestana, anchoPestana, BANDEJA.altoPestana, COLORES.crema).setStrokeStyle(3, COLORES.cafe);
+    rotulo.setPosition(FILA.xMinimo + BANDEJA.margenPestana, yPestana - 2);
+    const papel = this.escena.add.rectangle(centro, FILA.y, ancho, alto, COLORES.crema).setStrokeStyle(3, COLORES.cafe);
+
+    const piezas = [pestana, papel, rotulo];
+    for (let lugar = 0; lugar < FILA.maximo; lugar++) {
+      const { x, y } = this.posicion(lugar);
+      piezas.push(this.escena.add.rectangle(x, y, FILA.casilla, FILA.casilla, BANDEJA.colorHueco).setStrokeStyle(1.5, COLORES.cafe, 0.45));
+    }
+    piezas.forEach((pieza) => pieza.setDepth(PROFUNDIDAD.casillas));
+    this.escena.children.bringToTop(rotulo); // el texto se creó primero: se sube para que no lo tape la pestaña
   }
 
   // Dibuja de cero lo que dice el estado (al entrar en la escena).
@@ -43,8 +80,7 @@ export default class Inventario {
   // Dónde está (o dónde quedaría, si todavía no se lleva) la casilla de un objeto: { x, y }.
   posicionDe(objeto) {
     const lugar = this.objetos.indexOf(objeto);
-    if (lugar >= 0) return this.posicion(lugar, this.objetos.length);
-    return this.posicion(this.objetos.length, this.objetos.length + 1);
+    return this.posicion(lugar >= 0 ? lugar : this.objetos.length);
   }
 
   // El objeto vuela desde `desde` ({ x, y }) hasta su casilla y se queda en ella.
@@ -98,16 +134,17 @@ export default class Inventario {
 
   // --- Piezas por dentro ---
 
-  // Centro de la casilla número `lugar` cuando hay `total` casillas (la fila queda centrada entre xMinimo y xMaximo).
-  posicion(lugar, total) {
-    const hueco = (FILA.xMaximo - FILA.xMinimo - FILA.maximo * FILA.casilla) / (FILA.maximo - 1);
-    const centro = (FILA.xMinimo + FILA.xMaximo) / 2;
-    return { x: centro + (lugar - (total - 1) / 2) * (FILA.casilla + hueco), y: FILA.y };
+  // Centro de la casilla número `lugar` (0 = la de la izquierda). Las casillas no se mueven de sitio:
+  // lo que se lleva las va llenando de izquierda a derecha.
+  posicion(lugar) {
+    const ancho = FILA.maximo * FILA.casilla + (FILA.maximo - 1) * FILA.hueco;
+    const primera = (FILA.xMinimo + FILA.xMaximo) / 2 - ancho / 2 + FILA.casilla / 2;
+    return { x: primera + lugar * (FILA.casilla + FILA.hueco), y: FILA.y };
   }
 
-  // Una casilla: un cuadrito de papel con el icono del objeto dentro.
+  // Una casilla llena: un cuadrito blanco con el icono del objeto dentro, que tapa su hueco.
   crearCasilla(objeto) {
-    const fondo = this.escena.add.rectangle(0, 0, FILA.casilla, FILA.casilla, COLORES.crema).setStrokeStyle(3, COLORES.cafe);
+    const fondo = this.escena.add.rectangle(0, 0, FILA.casilla, FILA.casilla, 0xffffff).setStrokeStyle(2, COLORES.cafe);
     const icono = this.crearIcono(objeto);
     icono.setScale(this.escalaDeIcono(icono));
     const { x, y } = this.posicionDe(objeto);
@@ -128,7 +165,7 @@ export default class Inventario {
   recolocar(animar) {
     this.objetos.forEach((objeto, lugar) => {
       const casilla = this.casillas.get(objeto);
-      const { x, y } = this.posicion(lugar, this.objetos.length);
+      const { x, y } = this.posicion(lugar);
       if (animar && casilla.visible) {
         this.escena.tweens.add({ targets: casilla, x, y, duration: MOVER, ease: 'Sine.easeOut' });
       } else {

@@ -1,5 +1,5 @@
 // Diálogos de la aventura: una caja de papel con el retrato y el nombre de quien habla, y su texto, que avanza al tocar.
-import { ANCHO, ALTO, COLORES, estiloTexto } from '../../comun/config.js';
+import { ANCHO, ALTO, COLORES, LETRA, estiloTexto } from '../../comun/config.js';
 import { t } from '../../comun/idioma.js';
 import { PERSONAJE } from './personajes.js';
 
@@ -10,28 +10,28 @@ const CAJA = {
   altoMinimo: 110, // el papel nunca es más bajo que esto
   relleno: 14, // espacio entre el borde del papel y lo que lleva dentro
   margenAbajo: 14, // espacio entre el papel y el borde de abajo de la pantalla (caja abajo)
-  yArriba: 104, // dónde empieza el papel cuando va arriba (debajo de los rótulos de la barra)
+  yArriba: 124, // dónde empieza el papel cuando va arriba (debajo de la barra y de la guía)
 };
 const RETRATO = {
   lado: 88, // la calcomanía se ajusta para caber en un cuadrado de este tamaño
   separacion: 14, // espacio entre el retrato y el texto
 };
 const TEXTO = {
-  tamano: 20,
+  tamano: LETRA.normal,
   color: '#5a3418', // color de lo que dicen los personajes
   colorNarracion: '#7a4a2b', // color de la narración (sin personaje)
   interlineado: -2, // se aprieta un poco el espacio entre renglones
   margenNarracion: 16, // la narración se estrecha un poco más a cada lado
 };
 const NOMBRE = {
-  tamano: 22,
+  tamano: LETRA.normal,
   color: '#c25a6b', // el rosa de la paleta, un poco más oscuro para que se lea sobre el papel
   separacion: 2, // espacio entre el nombre y el texto
 };
 const INDICADOR = {
-  ancho: 14, // el triangulito «▼» que dice «toca para seguir»
-  alto: 11,
-  reserva: 26, // espacio libre bajo el texto para el triangulito
+  ancho: 18, // el triangulito «▼» que dice «toca para seguir»
+  alto: 14,
+  reserva: 30, // espacio libre bajo el texto para el triangulito
   alfaMinimo: 0.25, // late entre opaco y este valor
   duracion: 500, // milisegundos de cada latido
 };

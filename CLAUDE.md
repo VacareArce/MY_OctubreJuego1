@@ -31,6 +31,7 @@ El detalle archivo por archivo está en `docs/mapa.md`. Las recetas de cambios c
 - Cada archivo **empieza con un comentario de una frase** que dice qué es: de ahí se genera el mapa.
 - El juego mide 540×675 (se pinta al doble con zoom de cámara). Las coordenadas de las ilustraciones originales son 1080×1350; las del juego, la mitad.
 - El progreso se guarda en `localStorage` con llaves `dias-de-gatos.*`.
+- **Se piensa primero en el teléfono**, donde el juego se ve a dos tercios de su tamaño. La letra se elige por nombre (`LETRA.chica`, `normal`, `grande`, `titulo`, en `src/comun/config.js`) y nunca baja de `LETRA.chica`. Lo que se toca se hace con `crearRotuloTocable` o `hacerTocable` (`src/comun/interfaz.js`), que dan una zona de al menos `TOQUE_MINIMO`. Los textos se escriben de corrido, sin `\n`: quien los dibuja parte los renglones.
 
 ## Textos e idioma
 

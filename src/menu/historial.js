@@ -20,54 +20,54 @@ export const HISTORIA = {
   NivelAtrapaGatos: {
     nombre: { es: '¿Dónde están los gatos?', en: 'Where Are the Cats?' },
     actual: {
-      es: 'Cinco niveles: los gatos se asoman\npor los escondites y se burlan.',
-      en: 'Five levels: the cats peek out of\ntheir hiding spots and tease you.',
+      es: 'Cinco niveles: los gatos se asoman por los escondites y se burlan.',
+      en: 'Five levels: the cats peek out of their hiding spots and tease you.',
     },
     antes: [
       {
         numero: 4, carpeta: 'v4', escena: 'NivelBuscaGatos', titulo: { es: 'Gatos quietos', en: 'Still cats' },
-        descripcion: { es: 'Seis ilustraciones para buscar\na los gatos escondidos.', en: 'Six drawings to search for\nthe hidden cats.' },
+        descripcion: { es: 'Seis ilustraciones para buscar a los gatos escondidos.', en: 'Six drawings to search for the hidden cats.' },
       },
     ],
   },
   NivelCosecha: {
     nombre: { es: 'La cosecha', en: 'The Harvest' },
     actual: {
-      es: 'Nítida en celulares y con\nla canasta que sigue al dedo.',
-      en: 'Sharp on phones; the basket\nfollows your finger.',
+      es: 'Nítida en celulares y con la canasta que sigue al dedo.',
+      en: 'Sharp on phones; the basket follows your finger.',
     },
     antes: [
       {
         numero: 1, carpeta: 'v1', escena: 'NivelCosecha', titulo: { es: 'La primera cosecha', en: 'The first harvest' },
-        descripcion: { es: 'Tal como salió el primer día,\nantes de ajustarla para celular.', en: 'Just as it came out on day one,\nbefore tuning it for phones.' },
+        descripcion: { es: 'Tal como salió el primer día, antes de ajustarla para celular.', en: 'Just as it came out on day one, before tuning it for phones.' },
       },
     ],
   },
   NivelPocion: {
     nombre: { es: 'La poción', en: 'The Potion' },
     actual: {
-      es: 'Nítida en celulares y con\nel caldero que sigue al dedo.',
-      en: 'Sharp on phones; the cauldron\nfollows your finger.',
+      es: 'Nítida en celulares y con el caldero que sigue al dedo.',
+      en: 'Sharp on phones; the cauldron follows your finger.',
     },
     antes: [
       {
         numero: 1, carpeta: 'v1', escena: 'NivelPocion', titulo: { es: 'La primera poción', en: 'The first potion' },
-        descripcion: { es: 'Tal como salió el primer día,\nantes de ajustarla para celular.', en: 'Just as it came out on day one,\nbefore tuning it for phones.' },
+        descripcion: { es: 'Tal como salió el primer día, antes de ajustarla para celular.', en: 'Just as it came out on day one, before tuning it for phones.' },
       },
     ],
   },
   Jardin: {
     nombre: { es: 'El jardín', en: 'The Garden' },
     actual: {
-      es: 'Con instructivo, pausa en las\npostales y gatos dormidos visibles.',
-      en: 'Instructions, a pause on postcards\nand sleeping cats you can see.',
+      es: 'Con instructivo, pausa en las postales y gatos dormidos visibles.',
+      en: 'Instructions, a pause on postcards and sleeping cats you can see.',
     },
     antes: [
       {
         numero: 2, carpeta: 'v2', escena: 'Jardin', titulo: { es: 'El primer jardín', en: 'The first garden' },
         descripcion: {
-          es: 'Sin instructivo ni pausa, y con\nlos gatos dormidos casi invisibles.',
-          en: 'No instructions or pause, and\nsleeping cats were barely visible.',
+          es: 'Sin instructivo ni pausa, y con los gatos dormidos casi invisibles.',
+          en: 'No instructions or pause, and sleeping cats were barely visible.',
         },
       },
     ],
@@ -75,8 +75,8 @@ export const HISTORIA = {
   NivelPesca: {
     nombre: { es: 'La pesca', en: 'Fishing' },
     actual: {
-      es: 'Nació en la versión 4 y sigue\nigual: todavía no tiene pasado.',
-      en: 'Started in version 4 and still\nthe same: no past yet.',
+      es: 'Nació en la versión 4 y sigue igual: todavía no tiene pasado.',
+      en: 'Started in version 4 and still the same: no past yet.',
     },
     antes: [],
   },

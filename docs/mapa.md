@@ -37,7 +37,7 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
     - `encargos.js` — Encargos de la aventura: lo que un gato le pide a la protagonista y cómo lo agradece.
     - `Final.js` — Escena final de la campaña: el dibujo del día 14 (ella dibujando a los gatos), la despedida y la firma de la artista.
     - `guardado.js` — Guardado de la aventura en el navegador (localStorage), siempre con un estado válido al cargar.
-    - `Inventario.js` — Inventario de la aventura: la fila de casillas de abajo con lo que lleva la protagonista, y los vuelos de los objetos.
+    - `Inventario.js` — Inventario de la aventura: la bandeja de abajo con lo que lleva la protagonista, y los vuelos de los objetos.
     - `lugares.js` — Lugares de la aventura: cada ilustración es un sitio con salidas y zonas que se tocan.
     - `objetos.js` — Objetos que la protagonista puede recoger y entregar en la aventura.
     - `personajes.js` — Personajes que hablan en la aventura: los dos gatos grises, Lois y Lestat.

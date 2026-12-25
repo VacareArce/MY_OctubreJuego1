@@ -2,8 +2,8 @@
 // empezar, leer las reglas o elegir nivel (si tiene). El engranaje abre el
 // modo desarrollador, con ayudas para probar y ajustar.
 import Phaser from 'phaser';
-import { ANCHO, ALTO, COLORES, estiloTexto } from '../comun/config.js';
-import { crearBoton, crearBotonMenu } from '../comun/interfaz.js';
+import { ANCHO, ALTO, COLORES, LETRA, estiloTexto } from '../comun/config.js';
+import { crearBoton, crearBotonMenu, ENTRE_BOTONES } from '../comun/interfaz.js';
 import { Carteles, mostrarInstructivo } from '../comun/carteles.js';
 import { nivelesCompletados, nivelAlcanzado, borrarNivelAlcanzado } from '../comun/progreso.js';
 import { activa, cambiar, borrarGuardado } from '../comun/desarrollo.js';
@@ -43,9 +43,9 @@ export default class Portada extends Phaser.Scene {
 
     this.add.text(cx, 348, t(juego.titulo), estiloTexto(38)).setOrigin(0.5);
     this.add
-      .text(cx, 396, t(juego.descripcion), { ...estiloTexto(19, '#8a6a4a'), align: 'center' })
+      .text(cx, 400, t(juego.descripcion), { ...estiloTexto(LETRA.chica, '#8a6a4a'), align: 'center', wordWrap: { width: 470 } })
       .setOrigin(0.5)
-      .setLineSpacing(-3);
+      .setLineSpacing(-4);
 
     // Botones: Empezar, Reglas y, si el minijuego los tiene, Niveles.
     const botones = [
@@ -53,8 +53,8 @@ export default class Portada extends Phaser.Scene {
       [t('comun.reglas'), () => this.mostrarReglas()],
     ];
     if (juego.niveles) botones.push([t('menu.nivelesTitulo'), () => this.mostrarNiveles()]);
-    const primero = botones.length === 3 ? 468 : 484;
-    botones.forEach(([texto, alPulsar], i) => crearBoton(this, cx, primero + i * 62, texto, alPulsar, 260));
+    const primero = botones.length === 3 ? 464 : 486;
+    botones.forEach(([texto, alPulsar], i) => crearBoton(this, cx, primero + i * ENTRE_BOTONES, texto, alPulsar, 260));
 
     this.cameras.main.fadeIn(250, 247, 236, 214);
   }
@@ -147,14 +147,14 @@ export default class Portada extends Phaser.Scene {
     const piezas = [
       this.add.rectangle(cx, ALTO / 2, 440, alto, COLORES.crema).setStrokeStyle(4, COLORES.cafe),
       this.add.text(cx, arriba + 38, 'Modo desarrollador', estiloTexto(30, '#5a3418')).setOrigin(0.5),
-      this.add.text(cx, arriba + 70, 'Ayudas para probar. Se apagan al cerrar la pestaña.', estiloTexto(15, '#8a6a4a')).setOrigin(0.5),
+      this.add.text(cx, arriba + 70, 'Ayudas para probar. Se apagan al cerrar la pestaña.', estiloTexto(LETRA.desarrollo, '#8a6a4a')).setOrigin(0.5),
     ];
 
     let y = arriba + 114;
     const fila = (texto, etiqueta, alPulsar) => {
-      const nombre = this.add.text(cx - 196, y, texto, estiloTexto(19, '#5a3418')).setOrigin(0, 0.5);
+      const nombre = this.add.text(cx - 196, y, texto, estiloTexto(LETRA.desarrollo, '#5a3418')).setOrigin(0, 0.5);
       const fondo = this.add.rectangle(cx + 160, y, 76, 34, COLORES.papel).setStrokeStyle(2, COLORES.cafe);
-      const valor = this.add.text(cx + 160, y - 1, etiqueta, estiloTexto(18, '#5a3418')).setOrigin(0.5);
+      const valor = this.add.text(cx + 160, y - 1, etiqueta, estiloTexto(LETRA.desarrollo, '#5a3418')).setOrigin(0.5);
       fondo.setInteractive({ useHandCursor: true });
       fondo.on('pointerdown', () => alPulsar(fondo, valor));
       piezas.push(nombre, fondo, valor);

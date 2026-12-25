@@ -6,6 +6,23 @@ Cada entrada lleva la fecha, qué se eligió, qué se descartó (si quedó anota
 
 Las entradas del 2026-12-17 al 2026-12-19 se reunieron el 2026-12-25 de lo que ya estaba escrito en el proyecto (comentarios del código, `CLAUDE.md`, las ideas realizadas y el historial de git). Si alguna no fue así, se corrige.
 
+## 2026-12-25 · En el teléfono: agrandar ahora; usar todo el alto, después
+
+- **Se eligió:** subir la letra y las zonas de toque dentro del juego actual (540 × 675), con un mínimo para todo el juego.
+- **Se descartó, por ahora:** alargar el juego para usar el alto libre del teléfono (hoy ocupa el 58 % de la pantalla, porque tiene la forma de las ilustraciones). Habría que recolocar las 14 escenas.
+- **Por qué:** ese trabajo se perdería si el proyecto se refunda. Queda para lo que se construya nuevo, pensando el dibujo y la interfaz a la vez.
+
+## 2026-12-25 · En la campaña se sale al menú desde la pausa
+
+- **Se eligió:** quitar el botón «← Menú» de la barra de la campaña; el cartel de pausa ya tiene «Salir al menú».
+- **Por qué:** con la letra legible en el teléfono no caben en la barra los dos botones, el mapa, el nombre del lugar y los encargos.
+
+## 2026-12-25 · El inventario es una bandeja fija
+
+- **Se eligió:** una bandeja siempre a la vista, con el rótulo «Llevas» y cuatro casillas; las vacías se ven como huecos.
+- **Se descartó:** mostrar solo las casillas de lo que se lleva, centradas, como hasta ese día.
+- **Por qué:** así a veces no parecía un inventario.
+
 ## 2026-12-25 · El juego sigue, ahora con la ilustradora
 
 - **Se eligió:** después de entregar el regalo (versión 6), hacer crecer el juego con arte nuevo dibujado por mayedecolores. Se busca un juego más grande, más enlazado y con mecánicas mejor definidas.

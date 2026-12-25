@@ -17,11 +17,13 @@ Lo que está en marcha: como mucho una cosa por carril, porque cada una depende 
 
 ### Código · Idea 6: textos y elementos más grandes en móvil
 
-- **Qué cambia para quien juega:**
-- **Qué queda fuera:**
-- **Cómo se sabe que está:**
+**Hecha en el código el 2026-12-25. Falta probarla en un teléfono de verdad** antes de darla por cerrada.
 
-Antes de empezar hay que decidir lo que anota la idea: qué pantallas cuestan más, y un tamaño mínimo de letra y de zona que se toca para todo el juego.
+- **Qué cambia para quien juega:** los diálogos, la guía, las reglas y los carteles se leen sin esfuerzo en el teléfono, y los botones y rótulos pequeños (pausa, mapa, salidas, «?», «versiones», «← Menú») se aciertan al primer toque.
+- **Qué queda fuera:** usar el alto libre del teléfono (el juego ocupa el 58 % de la pantalla porque tiene la forma de las ilustraciones; eso se deja para lo que se construya nuevo), y los marcadores de dentro de los minijuegos.
+- **Cómo se sabe que está:** en un teléfono de 360 de ancho, lo que se lee mide al menos 22 del juego (unos 15 puntos) y lo que se toca responde en una zona de al menos 68 (unos 45 puntos); se mira en el navegador con tamaño de teléfono, en español y en inglés; y `npm run comprobar` pasa.
+
+Medido el 2026-12-25 en un teléfono de 375 × 812: una letra de 14 se veía de 9,7 puntos; un botón, de 35 de alto; un rótulo que se toca, de 21.
 
 ### Diseño · Definir lo que viene, con ella
 

@@ -5,9 +5,9 @@
 // Para cambiar de lugar se guarda, se hace un fundido y se reinicia la escena, sin pasarle datos:
 // al empezar siempre lee el estado guardado.
 import Phaser from 'phaser';
-import { ANCHO, ALTO, COLORES, estiloTexto } from '../../comun/config.js';
+import { ANCHO, ALTO, COLORES, LETRA, estiloTexto } from '../../comun/config.js';
 import { Carteles, instructivoVisto, mostrarInstructivo, mostrarPausa } from '../../comun/carteles.js';
-import { crearBoton, crearRotulo, crearBotonMenu, crearBotonPausa } from '../../comun/interfaz.js';
+import { crearBoton, crearRotulo, crearRotuloTocable, crearBotonPausa, hacerTocable } from '../../comun/interfaz.js';
 import { marcarCompletado } from '../../comun/progreso.js';
 import { activa } from '../../comun/desarrollo.js';
 import { idioma, t } from '../../comun/idioma.js';
@@ -24,20 +24,16 @@ import { mostrarDialogo } from './dialogo.js';
 
 // Medidas de la escena, en píxeles del juego (la pantalla mide 540 x 675).
 const BARRA = {
-  y: 28, // altura de la barra de arriba
-  xMenu: 52, // botón «← Menú»
-  xPausa: 114, // botón de pausa
-  xMapa: 166, // botón «Mapa»
-  tamanoMapa: 18, // tamaño de letra del botón «Mapa»
+  y: 30, // altura de la barra de arriba
+  xPausa: 32, // botón de pausa (desde su cartel se sale al menú: en un teléfono no caben los dos botones)
+  separacion: 14, // espacio entre el botón de pausa y el de «Mapa» (la zona de toque de la pausa es más ancha que su dibujo)
   margenDerecho: 10, // espacio entre el rótulo de encargos y el borde derecho
-  tamanoLugar: 20, // tamaño de letra del nombre del lugar
-  tamanoEncargos: 18, // tamaño de letra del rótulo «Encargos 0/1»
 };
-const GUIA = { y: 74, tamano: 20 }; // el rótulo que dice qué toca hacer
+// El rótulo que dice qué toca hacer: empieza debajo de la barra y, si la frase es larga, ocupa dos renglones.
+const GUIA = { arriba: 56, ancho: 520 };
 const SALIDA = {
-  tamano: 18, // tamaño de letra de los letreros de salida
   margen: 6, // espacio entre el letrero y el borde de la pantalla
-  yArriba: 112, // altura de un letrero de salida 'arriba' (su posición en x sale de los datos)
+  yArriba: 146, // altura de un letrero de salida 'arriba' (su posición en x sale de los datos): debajo de la guía
   yAbajo: 584, // altura de un letrero de salida 'abajo'
   hueco: '    ', // espacios que dejan sitio a la flecha dentro del letrero
   flecha: 9, // largo de la flecha dibujada
@@ -66,29 +62,27 @@ const ESTRELLAS = { cantidad: 6, alcance: 52, duracion: 520, tamano: 22 }; // la
 
 // El cartel con la lista de encargos.
 const LISTA = {
-  ancho: 450,
-  margen: 22, // espacio entre el borde del papel y las filas
-  cabecera: 84, // espacio de arriba, donde va el título
-  yTitulo: 42, // altura del título, contada desde el borde de arriba del papel
+  ancho: 500,
+  margen: 18, // espacio entre el borde del papel y las filas
+  cabecera: 76, // espacio de arriba, donde va el título
+  yTitulo: 38, // altura del título, contada desde el borde de arriba del papel
   fila: 58, // alto de cada fila cuando hay pocas
-  filaMinima: 29, // alto de cada fila cuando hay tantas que no caben a su alto normal
-  altoMaximo: 640, // alto máximo del cartel (la pantalla mide 675)
-  anchoEstado: 104, // espacio reservado a la derecha de cada fila para «Cumplido» / «Pendiente»
-  boton: 62, // alto reservado para cada botón de abajo
+  filaMinima: 30, // alto de cada fila cuando hay tantas que no caben a su alto normal
+  altoMaximo: 662, // alto máximo del cartel (la pantalla mide 675)
+  separacionEstado: 14, // espacio mínimo entre el nombre del encargo y lo que va a su derecha
+  boton: 66, // alto reservado para cada botón de abajo
   pie: 14, // espacio de abajo
   anchoBoton: 220,
   anchoPareja: 198, // ancho de cada botón cuando van dos en la misma fila…
   xPareja: 103, // …y cuánto se aparta cada uno del centro
-  filaChica: 40, // por debajo de este alto de fila, la letra se achica
-  letra: 21, // tamaño de letra del nombre del encargo…
-  letraChica: 18, // …y cuando las filas van apretadas
+  letra: LETRA.chica, // tamaño de letra de cada fila
   colorCumplido: '#5a8a55',
   colorPendiente: '#b07a1c',
 };
 // El cartel de «¡Encargo cumplido!». Las alturas se cuentan desde el centro del papel.
 const CARTEL_CUMPLIDO = { ancho: 380, alto: 270, yEstrella: -88, radioEstrella: 30, yTitulo: -26, yEncargo: 24, yBoton: 92 };
 // El cartel que pregunta si se quiere jugar un minijuego para conseguir un objeto.
-const CARTEL_PUERTA = { ancho: 420, alto: 320, yIcono: -104, icono: 72, yPregunta: -30, yJugar: 48, yAhoraNo: 110, anchoBoton: 200 };
+const CARTEL_PUERTA = { ancho: 420, alto: 320, yIcono: -104, icono: 72, yPregunta: -30, yJugar: 46, yAhoraNo: 112, anchoBoton: 200 };
 // El mapa: una cuadrícula con la miniatura de cada lugar visitado.
 const MAPA = {
   ancho: 480, // medidas del papel
@@ -100,7 +94,7 @@ const MAPA = {
   pasoY: 158,
   yPrimera: -178, // centro de la primera fila de miniaturas, desde el centro del papel
   yNombre: 78, // el nombre va debajo de la miniatura, a esta distancia de su centro
-  tamanoNombre: 17,
+  tamanoNombre: LETRA.chica,
   yCerrar: 272,
   anchoBoton: 200,
 };
@@ -171,26 +165,15 @@ export default class Aventura extends Phaser.Scene {
   // ---------- Interfaz fija ----------
 
   crearBarra() {
-    crearBotonMenu(this, BARRA.xMenu, BARRA.y, 'Menu', t('comun.menu'));
-    crearBotonPausa(this, BARRA.xPausa, BARRA.y, () => this.abrirPausa());
+    // La zona de toque de los tres crece hacia abajo, que es donde hay sitio.
+    const pausa = crearBotonPausa(this, BARRA.xPausa, BARRA.y, () => this.abrirPausa());
+    const mapa = crearRotuloTocable(this, 0, BARRA.y, t('aventura.mapa.boton'), () => this.mostrarMapa(), { hacia: 'abajo' });
+    mapa.x = pausa.x + pausa.list[0].width / 2 + BARRA.separacion + mapa.list[0].width / 2;
 
-    const mapa = crearRotulo(this, BARRA.xMapa, BARRA.y, t('aventura.mapa.boton'), BARRA.tamanoMapa);
-    mapa.list[0].setInteractive({ useHandCursor: true });
-    mapa.list[0].on('pointerdown', (puntero, x, y, evento) => {
-      evento.stopPropagation();
-      this.mostrarMapa();
-    });
+    this.rotuloLugar = crearRotulo(this, ANCHO / 2, BARRA.y, t(this.lugar.nombre));
+    this.rotuloEncargos = crearRotuloTocable(this, ANCHO, BARRA.y, '', () => this.mostrarEncargos(), { hacia: 'abajo' });
 
-    this.rotuloLugar = crearRotulo(this, ANCHO / 2, BARRA.y, t(this.lugar.nombre), BARRA.tamanoLugar);
-
-    this.rotuloEncargos = crearRotulo(this, ANCHO, BARRA.y, '', BARRA.tamanoEncargos);
-    this.rotuloEncargos.list[0].setInteractive({ useHandCursor: true });
-    this.rotuloEncargos.list[0].on('pointerdown', (puntero, x, y, evento) => {
-      evento.stopPropagation();
-      this.mostrarEncargos();
-    });
-
-    this.guia = crearRotulo(this, ANCHO / 2, GUIA.y, '', GUIA.tamano);
+    this.guia = crearRotulo(this, ANCHO / 2, GUIA.arriba, '', LETRA.normal, GUIA.ancho);
   }
 
   // Un letrero tocable en el borde por cada salida abierta, con una flecha hacia donde lleva.
@@ -200,7 +183,7 @@ export default class Aventura extends Phaser.Scene {
       // Va a la derecha del nombre solo cuando la salida es por la derecha.
       const aLaDerecha = salida.lado === 'derecha';
       const nombre = t(LUGAR[salida.hacia].nombre);
-      const rotulo = crearRotulo(this, 0, 0, aLaDerecha ? nombre + SALIDA.hueco : SALIDA.hueco + nombre, SALIDA.tamano);
+      const rotulo = crearRotulo(this, 0, 0, aLaDerecha ? nombre + SALIDA.hueco : SALIDA.hueco + nombre);
       const fondo = rotulo.list[0];
       const mitad = SALIDA.flecha / 2;
       const flecha = this.add.triangle((aLaDerecha ? 1 : -1) * (fondo.width / 2 - SALIDA.xFlecha), 0, -mitad, -mitad, -mitad, mitad, mitad, 0, COLORES.cafe);
@@ -213,11 +196,8 @@ export default class Aventura extends Phaser.Scene {
         const x = Phaser.Math.Clamp(salida.y, SALIDA.margen + fondo.width / 2, ANCHO - SALIDA.margen - fondo.width / 2);
         rotulo.setPosition(x, salida.lado === 'arriba' ? SALIDA.yArriba : SALIDA.yAbajo);
       }
-      fondo.setInteractive({ useHandCursor: true });
-      fondo.on('pointerdown', (puntero, x, y, evento) => {
-        evento.stopPropagation();
-        this.cruzar(salida);
-      });
+      // La zona de toque de las salidas de arriba y de abajo crece hacia el dibujo, no hacia la guía ni hacia el inventario.
+      hacerTocable(fondo, () => this.cruzar(salida), { hacia: { arriba: 'abajo', abajo: 'arriba' }[salida.lado] });
     }
   }
 
@@ -226,14 +206,13 @@ export default class Aventura extends Phaser.Scene {
     this.rotuloEncargos.cambiarTexto(t('aventura.encargos.boton', { hechos: encargosCumplidos(this.estado), total: ENCARGOS.length }));
     this.pegarADerecha(this.rotuloEncargos);
     this.guia.cambiarTexto(this.textoDeLaGuia());
-    this.guia.list[0].input?.hitArea.setSize(this.guia.list[0].width, this.guia.list[0].height);
+    this.guia.y = GUIA.arriba + this.guia.list[0].height / 2; // crece hacia abajo cuando ocupa dos renglones
     this.pintarPistas();
   }
 
   // El rótulo se acomoda contra el borde derecho de la barra, sea cual sea su ancho.
   pegarADerecha(rotulo) {
     const fondo = rotulo.list[0];
-    fondo.input?.hitArea.setSize(fondo.width, fondo.height); // el área que se toca crece con el papel
     rotulo.x = ANCHO - BARRA.margenDerecho - fondo.width / 2;
   }
 
@@ -293,7 +272,7 @@ export default class Aventura extends Phaser.Scene {
         guia.strokePoints(forma.puntos.map(([x, y]) => new Phaser.Geom.Point(x, y)), true);
       }
       const { x, y } = medidasDe(forma);
-      this.add.text(x, y, zona.clave, estiloTexto(14, '#ff00ff')).setOrigin(0.5).setStroke('#fff8e7', 3).setDepth(PROFUNDIDAD.guias);
+      this.add.text(x, y, zona.clave, estiloTexto(LETRA.desarrollo, '#ff00ff')).setOrigin(0.5).setStroke('#fff8e7', 3).setDepth(PROFUNDIDAD.guias);
     }
   }
 
@@ -447,21 +426,20 @@ export default class Aventura extends Phaser.Scene {
     ];
 
     if (conocidos.length === 0) {
-      const vacio = { ...estiloTexto(21, '#8a6a4a'), align: 'center', wordWrap: { width: LISTA.ancho - LISTA.margen * 2 } };
+      const vacio = { ...estiloTexto(LISTA.letra, '#8a6a4a'), align: 'center', wordWrap: { width: LISTA.ancho - LISTA.margen * 2 } };
       piezas.push(this.add.text(cx, techo + LISTA.cabecera + altoFila / 2, t('aventura.encargos.vacio'), vacio).setOrigin(0.5));
     }
     conocidos.forEach((encargo, i) => {
       const y = techo + LISTA.cabecera + i * altoFila + altoFila / 2;
       const cumplido = estadoDelEncargo(this.estado, encargo.clave) === 'cumplido';
-      const letra = altoFila < LISTA.filaChica ? LISTA.letraChica : LISTA.letra;
-      const nombre = { ...estiloTexto(letra, '#5a3418'), wordWrap: { width: derecha - izquierda - LISTA.anchoEstado } };
-      const estiloEstado = estiloTexto(letra - 2, cumplido ? LISTA.colorCumplido : LISTA.colorPendiente);
-      piezas.push(
-        this.add.rectangle(cx, y - altoFila / 2, LISTA.ancho - LISTA.margen * 2, 2, COLORES.mostaza, 0.6),
-        this.add.text(izquierda, y, t(encargo.titulo), nombre).setOrigin(0, 0.5),
-        // A la derecha: «Cumplido», o el lugar donde espera el gato si todavía está pendiente.
-        this.add.text(derecha, y, cumplido ? t('aventura.encargos.cumplido') : t(LUGAR[encargo.lugar].nombre), estiloEstado).setOrigin(1, 0.5)
-      );
+      // A la derecha: «Cumplido», o el lugar donde espera el gato si todavía está pendiente.
+      const textoEstado = cumplido ? t('aventura.encargos.cumplido') : t(LUGAR[encargo.lugar].nombre);
+      const estado = this.add.text(derecha, y, textoEstado, estiloTexto(LISTA.letra, cumplido ? LISTA.colorCumplido : LISTA.colorPendiente)).setOrigin(1, 0.5);
+      // El nombre va en un solo renglón; si no cabe junto al estado, se encoge lo justo.
+      const nombre = this.add.text(izquierda, y, t(encargo.titulo), estiloTexto(LISTA.letra, '#5a3418')).setOrigin(0, 0.5);
+      const sitio = derecha - izquierda - estado.width - LISTA.separacionEstado;
+      if (nombre.width > sitio) nombre.setScale(sitio / nombre.width);
+      piezas.push(this.add.rectangle(cx, y - altoFila / 2, LISTA.ancho - LISTA.margen * 2, 2, COLORES.mostaza, 0.6), nombre, estado);
     });
 
     // Los botones: «Ver el final» y «Empezar de nuevo», uno junto al otro (solo si ya está todo), y debajo «Cerrar».

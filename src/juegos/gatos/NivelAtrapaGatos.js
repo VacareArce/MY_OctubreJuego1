@@ -5,7 +5,7 @@
 // Los gatos se asoman por los escondites. Si los tocas, se sorprenden;
 // si se te escapan, se burlan y pierdes un corazón.
 import Phaser from 'phaser';
-import { ANCHO, ALTO, COLORES, estiloTexto } from '../../comun/config.js';
+import { ANCHO, ALTO, COLORES, LETRA, estiloTexto } from '../../comun/config.js';
 import { ESCONDITES } from './escondites.js';
 import { RONDAS, SENUELOS } from './rondas.js';
 import { ESQUELETOS } from './esqueletos.js';
@@ -16,7 +16,7 @@ import { CUERPOS } from './cuerpos.js';
 import OpcionDeVida from './OpcionDeVida.js';
 import Boca from './Boca.js';
 import { Carteles, instructivoVisto, mostrarInstructivo, mostrarPausa } from '../../comun/carteles.js';
-import { crearBoton, crearRotulo, crearBotonMenu, crearBotonPausa, crearBotonVersiones } from '../../comun/interfaz.js';
+import { crearBoton, crearRotulo, crearRotuloTocable, crearBotonMenu, crearBotonPausa, crearBotonVersiones } from '../../comun/interfaz.js';
 import { marcarCompletado, guardarNivelAlcanzado } from '../../comun/progreso.js';
 import { activa } from '../../comun/desarrollo.js';
 import { t } from '../../comun/idioma.js';
@@ -57,15 +57,13 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
     this.fondo.setInteractive();
     this.fondo.on('pointerdown', (puntero) => this.marcar(puntero.worldX, puntero.worldY, '?'));
 
-    crearBotonMenu(this, 52, 24);
+    crearBotonMenu(this, 53, 24);
     crearBotonVersiones(this);
-    crearBotonPausa(this, 114, 24, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true) }));
+    crearBotonPausa(this, 140, 24, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true) }));
     this.rotulo = crearRotulo(this, ANCHO / 2, 24, '');
     this.corazones = new Corazones(this, ANCHO - 10, 24, this.ronda.fallos);
 
-    const ayuda = crearRotulo(this, ANCHO - 30, ALTO - 24, ' ? ', 22);
-    ayuda.list[0].setInteractive({ useHandCursor: true });
-    ayuda.list[0].on('pointerdown', () => this.mostrarInstructivo());
+    crearRotuloTocable(this, ANCHO - 32, ALTO - 22, ' ? ', () => this.mostrarInstructivo(), { tamano: LETRA.normal, hacia: 'abajo' });
 
     // El brazo de la protagonista (si esta ilustración tiene esqueleto).
     this.brazo = ESQUELETOS[this.dia] ? new Brazo(this, ESQUELETOS[this.dia]) : null;
@@ -433,7 +431,7 @@ export default class NivelAtrapaGatos extends Phaser.Scene {
       .container(ANCHO / 2, ALTO / 2 - 40, [
         papel,
         this.add.text(0, -36, titulo, estiloTexto(36, '#5a3418')).setOrigin(0.5),
-        this.add.text(0, 8, detalle, estiloTexto(21, '#8a6a4a')).setOrigin(0.5),
+        this.add.text(0, 8, detalle, estiloTexto(LETRA.chica, '#8a6a4a')).setOrigin(0.5),
         crearBoton(this, 0, 66, t('gatos.empezar'), seguir, 180),
       ])
       .setDepth(40)

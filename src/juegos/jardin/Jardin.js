@@ -3,10 +3,10 @@
 // planta. Con la cosecha se desbloquean las postales del álbum.
 // Las reglas están en juegos/jardin/reglas.js; aquí solo se dibujan.
 import Phaser from 'phaser';
-import { ANCHO, ALTO, COLORES, estiloTexto } from '../../comun/config.js';
+import { ANCHO, ALTO, COLORES, LETRA, estiloTexto } from '../../comun/config.js';
 import { PLANTAS, PLANTA } from './plantas.js';
 import { POSTALES } from './postales.js';
-import { crearBoton, crearRotulo, crearBotonMenu, crearBotonPausa, crearBotonVersiones } from '../../comun/interfaz.js';
+import { crearBoton, crearRotulo, crearRotuloTocable, crearBotonMenu, crearBotonPausa, crearBotonVersiones } from '../../comun/interfaz.js';
 import { marcarCompletado } from '../../comun/progreso.js';
 import * as jardin from './reglas.js';
 import { Carteles, instructivoVisto, mostrarInstructivo, mostrarPausa } from '../../comun/carteles.js';
@@ -73,9 +73,7 @@ export default class Jardin extends Phaser.Scene {
       .setOrigin(0.5);
 
     // Botón «?» para volver a ver las instrucciones.
-    const ayuda = crearRotulo(this, ANCHO - 30, ALTO - 24, ' ? ', 22);
-    ayuda.list[0].setInteractive({ useHandCursor: true });
-    ayuda.list[0].on('pointerdown', () => this.mostrarInstructivo());
+    crearRotuloTocable(this, ANCHO - 32, ALTO - 22, ' ? ', () => this.mostrarInstructivo(), { tamano: LETRA.normal, hacia: 'abajo' });
 
     this.actualizarTextos();
     this.events.once('shutdown', () => jardin.guardar(this.estado));
@@ -114,13 +112,12 @@ export default class Jardin extends Phaser.Scene {
   }
 
   crearBarraSuperior() {
-    crearBotonMenu(this, 52, 28);
+    crearBotonMenu(this, 53, 28);
     crearBotonVersiones(this);
-    crearBotonPausa(this, 114, 28, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true) }));
+    crearBotonPausa(this, 140, 28, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true) }));
 
-    const album = crearRotulo(this, ANCHO - 52, 28, t('jardin.irAlAlbum'), 18);
-    album.list[0].setInteractive({ useHandCursor: true });
-    album.list[0].on('pointerdown', () => this.scene.start('Album'));
+    const album = crearRotuloTocable(this, 0, 28, t('jardin.irAlAlbum'), () => this.scene.start('Album'), { hacia: 'abajo' });
+    album.x = ANCHO - 8 - album.list[0].width / 2; // pegado al borde derecho, mida lo que mida su texto
 
     this.rotuloCosecha = crearRotulo(this, ANCHO / 2, 28, t('jardin.cosecha', { n: 0 }), 18);
 
@@ -305,7 +302,7 @@ export default class Jardin extends Phaser.Scene {
     const papel = this.add.rectangle(cx, 330, 330, 500, COLORES.crema).setStrokeStyle(4, COLORES.cafe);
     const titulo = this.add.text(cx, 116, t('jardin.nuevaPostal'), estiloTexto(36, '#5a3418')).setOrigin(0.5);
     const cuenta = this.add
-      .text(cx, 152, t('jardin.numeroPostal', { numero, total: POSTALES.length }), estiloTexto(20, '#d9737f'))
+      .text(cx, 152, t('jardin.numeroPostal', { numero, total: POSTALES.length }), estiloTexto(LETRA.chica, '#d9737f'))
       .setOrigin(0.5);
     const marco = this.add.rectangle(cx, 322, 248, 308, 0xffffff).setStrokeStyle(3, COLORES.cafe);
     const postal = this.add.image(cx, 322, clave).setDisplaySize(236, 295);

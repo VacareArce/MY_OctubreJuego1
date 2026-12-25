@@ -1,10 +1,10 @@
 // Álbum: las 16 ilustraciones originales, que se desbloquean con la cosecha del jardín.
 import Phaser from 'phaser';
-import { ANCHO, ALTO, COLORES, estiloTexto } from '../../comun/config.js';
+import { ANCHO, ALTO, COLORES, LETRA, estiloTexto } from '../../comun/config.js';
 import { crearCredito } from '../../comun/creditos.js';
 import { POSTALES } from './postales.js';
 import { GENERADAS } from '../../comun/generadas.js';
-import { crearRotulo, crearBotonMenu } from '../../comun/interfaz.js';
+import { crearRotulo, crearRotuloTocable, crearBotonMenu } from '../../comun/interfaz.js';
 import { cargar } from './reglas.js';
 import { t } from '../../comun/idioma.js';
 
@@ -25,9 +25,7 @@ export default class Album extends Phaser.Scene {
     const { cosecha } = cargar();
     const desbloqueadas = POSTALES.filter((postal) => cosecha >= postal.costo).length;
 
-    const volver = crearRotulo(this, 60, 28, t('jardin.album.volver'), 18);
-    volver.list[0].setInteractive({ useHandCursor: true });
-    volver.list[0].on('pointerdown', () => this.scene.start('Jardin'));
+    crearRotuloTocable(this, 60, 28, t('jardin.album.volver'), () => this.scene.start('Jardin'), { hacia: 'abajo' });
     crearBotonMenu(this, ANCHO - 52, 28);
 
     this.add
@@ -42,10 +40,10 @@ export default class Album extends Phaser.Scene {
     });
 
     // Créditos: la obra original y su Instagram; y, si las hay, lo añadido con IA.
-    crearCredito(this, ANCHO / 2, ALTO - (GENERADAS.length > 0 ? 38 : 28), 17);
+    crearCredito(this, ANCHO / 2, ALTO - (GENERADAS.length > 0 ? 52 : 34), LETRA.chica);
     if (GENERADAS.length > 0) {
       this.add
-        .text(ANCHO / 2, ALTO - 14, t('jardin.album.ia'), estiloTexto(14, '#8a6a4a'))
+        .text(ANCHO / 2, ALTO - 20, t('jardin.album.ia'), estiloTexto(LETRA.chica, '#8a6a4a'))
         .setOrigin(0.5);
     }
   }
@@ -59,8 +57,10 @@ export default class Album extends Phaser.Scene {
 
   crearCandado(postal, x, y) {
     this.add.rectangle(x, y, ANCHO_POSTAL, ALTO_POSTAL, COLORES.crema).setStrokeStyle(2, COLORES.cafe);
-    this.add.text(x, y - 14, '?', estiloTexto(44, '#c9b08f')).setOrigin(0.5);
-    this.add.text(x, y + 34, t('jardin.album.costo', { costo: postal.costo }), estiloTexto(16, '#8a6a4a')).setOrigin(0.5);
+    this.add.text(x, y - 24, '?', estiloTexto(44, '#c9b08f')).setOrigin(0.5);
+    // «cosecha 544» no cabe en un renglón dentro de la postal: se parte siempre en dos (palabra y número).
+    const costo = { ...estiloTexto(LETRA.chica, '#8a6a4a'), align: 'center', wordWrap: { width: ANCHO_POSTAL - 26 } };
+    this.add.text(x, y + 30, t('jardin.album.costo', { costo: postal.costo }), costo).setOrigin(0.5).setLineSpacing(-6);
   }
 
   // Muestra la ilustración a pantalla completa; un toque la cierra.
