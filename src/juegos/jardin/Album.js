@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { ANCHO, ALTO, COLORES, LETRA, estiloTexto } from '../../comun/config.js';
 import { crearCredito } from '../../comun/creditos.js';
 import { POSTALES } from './postales.js';
-import { GENERADAS } from '../../comun/generadas.js';
+import { hayGeneradasEn } from '../../comun/generadas.js';
 import { crearRotulo, crearRotuloTocable, crearBotonMenu } from '../../comun/interfaz.js';
 import { cargar } from './reglas.js';
 import { t } from '../../comun/idioma.js';
@@ -40,8 +40,9 @@ export default class Album extends Phaser.Scene {
     });
 
     // Créditos: la obra original y su Instagram; y, si las hay, lo añadido con IA.
-    crearCredito(this, ANCHO / 2, ALTO - (GENERADAS.length > 0 ? 52 : 34), LETRA.chica);
-    if (GENERADAS.length > 0) {
+    const conIA = hayGeneradasEn('jardin');
+    crearCredito(this, ANCHO / 2, ALTO - (conIA ? 52 : 34), LETRA.chica);
+    if (conIA) {
       this.add
         .text(ANCHO / 2, ALTO - 20, t('jardin.album.ia'), estiloTexto(LETRA.chica, '#8a6a4a'))
         .setOrigin(0.5);
