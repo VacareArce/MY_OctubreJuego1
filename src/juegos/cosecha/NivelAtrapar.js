@@ -71,11 +71,11 @@ export default class NivelAtrapar extends Phaser.Scene {
     this.teclas = this.input.keyboard.addKeys('A,D');
 
     // Marcadores.
-    crearBotonMenu(this, 52, 24);
+    crearBotonMenu(this, 53, 24);
     crearBotonVersiones(this);
     const datosReglas = minijuego(this.scene.key).reglas;
     const reglas = () => mostrarInstructivo(this.carteles, { ...datosReglas, boton: t('comun.seguir') });
-    crearBotonPausa(this, 114, 24, () => mostrarPausa(this.carteles, { reglas }));
+    crearBotonPausa(this, 140, 24, () => mostrarPausa(this.carteles, { reglas }));
     this.rotuloPuntos = crearRotulo(this, ANCHO / 2, 24, '');
     this.corazones = new Corazones(this, ANCHO - 10, 24, this.vidas);
 

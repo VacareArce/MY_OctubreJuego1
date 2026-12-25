@@ -1,7 +1,7 @@
 // Piezas de interfaz que se repiten: botones y rótulos de papel.
 // Los textos que reciben pueden ser una cadena, una clave del catálogo o { es, en }:
 // todos pasan por t() para salir en el idioma elegido (src/comun/idioma.js).
-import { ALTO, COLORES, MARCA, estiloTexto } from './config.js';
+import { ALTO, COLORES, LETRA, MARCA, TOQUE_MINIMO, estiloTexto } from './config.js';
 import { idioma, t } from './idioma.js';
 import { menuDe } from '../menu/minijuegos.js';
 
@@ -12,35 +12,91 @@ export function ajustarPagina() {
   document.title = t('comun.tituloPagina', { marca: MARCA });
 }
 
-// Botón con texto. alPulsar es la función que se ejecuta al hacer clic.
+// ---------- Zonas de toque ----------
+
+// La zona que responde al dedo para un dibujo de ese ancho y alto: nunca menos de `minimo`
+// por lado. Lo que falta se reparte a los dos lados, o se va entero hacia donde diga `hacia`
+// ('abajo', 'arriba', 'izquierda' o 'derecha'), para no pisar a un vecino.
+function zonaDeToque(ancho, alto, hacia, minimo) {
+  const faltaX = Math.max(0, minimo - ancho);
+  const faltaY = Math.max(0, minimo - alto);
+  let x = -faltaX / 2;
+  let y = -faltaY / 2;
+  if (hacia === 'derecha') x = 0;
+  if (hacia === 'izquierda') x = -faltaX;
+  if (hacia === 'abajo') y = 0;
+  if (hacia === 'arriba') y = -faltaY;
+  return { x, y, width: ancho + faltaX, height: alto + faltaY };
+}
+
+const dentroDe = (zona, x, y) => x >= zona.x && x <= zona.x + zona.width && y >= zona.y && y <= zona.y + zona.height;
+
+// Hace que un rectángulo (el papel de un rótulo, un botoncito…) se pueda tocar, con una zona
+// de al menos TOQUE_MINIMO de lado aunque se vea más pequeño. El toque no pasa a lo de atrás.
+//   alPulsar = lo que se hace al tocarlo.
+//   hacia    = hacia dónde crece la zona si el dibujo es pequeño (ver zonaDeToque).
+// Si el rectángulo cambia de tamaño después, hay que llamar a fondo.ajustarToque().
+export function hacerTocable(fondo, alPulsar, { hacia, minimo = TOQUE_MINIMO } = {}) {
+  const medir = () => zonaDeToque(fondo.width, fondo.height, hacia, minimo);
+  fondo.setInteractive({ hitArea: medir(), hitAreaCallback: dentroDe, useHandCursor: true });
+  fondo.ajustarToque = () => Object.assign(fondo.input.hitArea, medir());
+  fondo.on('pointerdown', (puntero, x, y, evento) => {
+    evento.stopPropagation();
+    alPulsar();
+  });
+  return fondo;
+}
+
+// ---------- Botones y rótulos ----------
+
+const ALTO_BOTON = 60; // alto de los botones con texto
+// Cuando van varios botones uno debajo de otro, de centro a centro se deja esta distancia:
+// así la zona de toque de cada uno (TOQUE_MINIMO) casi no pisa la del vecino.
+export const ENTRE_BOTONES = 66;
+
+// Botón con texto. alPulsar es la función que se ejecuta al tocarlo.
 export function crearBoton(escena, x, y, texto, alPulsar, ancho = 240) {
   const fondo = escena.add
-    .rectangle(0, 0, ancho, 50, COLORES.mostaza)
+    .rectangle(0, 0, ancho, ALTO_BOTON, COLORES.mostaza)
     .setStrokeStyle(3, COLORES.cafe);
-  const etiqueta = escena.add.text(0, -2, t(texto), estiloTexto(24, '#5a3418')).setOrigin(0.5);
+  const etiqueta = escena.add.text(0, -2, t(texto), estiloTexto(LETRA.normal, '#5a3418')).setOrigin(0.5);
+  // Si el texto no cabe (pasa con algunas traducciones), se encoge lo justo para que quepa.
+  if (etiqueta.width > ancho - 20) etiqueta.setScale((ancho - 20) / etiqueta.width);
   const boton = escena.add.container(x, y, [fondo, etiqueta]);
 
-  fondo.setInteractive({ useHandCursor: true });
+  hacerTocable(fondo, alPulsar);
   fondo.on('pointerover', () => boton.setScale(1.05));
   fondo.on('pointerout', () => boton.setScale(1));
-  fondo.on('pointerdown', alPulsar);
   return boton;
 }
 
 // Rótulo de papel, como los «Día 1» de las ilustraciones.
-export function crearRotulo(escena, x, y, texto, tamano = 20) {
-  const etiqueta = escena.add.text(0, -1, t(texto), estiloTexto(tamano)).setOrigin(0.5);
+//   tamano      = tamaño de la letra; nunca queda por debajo de LETRA.chica.
+//   anchoMaximo = si se da, el texto se parte en renglones para no pasar de ese ancho.
+export function crearRotulo(escena, x, y, texto, tamano = LETRA.chica, anchoMaximo = null) {
+  const estilo = estiloTexto(Math.max(tamano, LETRA.chica));
+  if (anchoMaximo) Object.assign(estilo, { align: 'center', wordWrap: { width: anchoMaximo - 24 } });
+  const etiqueta = escena.add.text(0, -1, t(texto), estilo).setOrigin(0.5).setLineSpacing(-4);
   const fondo = escena.add
     .rectangle(0, 0, etiqueta.width + 24, etiqueta.height + 8, COLORES.crema)
     .setStrokeStyle(2, COLORES.cafe);
   const rotulo = escena.add.container(x, y, [fondo, etiqueta]).setDepth(20);
 
-  // Para cambiar el texto y que el papel se ajuste.
+  // Para cambiar el texto y que el papel (y su zona de toque, si la tiene) se ajuste.
   rotulo.cambiarTexto = (nuevo) => {
     etiqueta.setText(nuevo);
     fondo.setSize(etiqueta.width + 24, etiqueta.height + 8);
     fondo.setOrigin(0.5);
+    fondo.ajustarToque?.();
   };
+  return rotulo;
+}
+
+// Rótulo de papel que se puede tocar: llama a alPulsar. Los demás datos, como en crearRotulo;
+// `hacia` dice hacia dónde crece su zona de toque (ver hacerTocable).
+export function crearRotuloTocable(escena, x, y, texto, alPulsar, { tamano = LETRA.chica, hacia } = {}) {
+  const rotulo = crearRotulo(escena, x, y, texto, tamano);
+  hacerTocable(rotulo.list[0], alPulsar, { hacia });
   return rotulo;
 }
 
@@ -48,45 +104,35 @@ export function crearRotulo(escena, x, y, texto, tamano = 20) {
 // si la escena es un minijuego, y al menú principal si no (ver menuDe en src/menu/minijuegos.js).
 // Con destino y texto también sirve de «← Volver» hacia otra escena.
 export function crearBotonMenu(escena, x, y, destino = menuDe(escena.scene.key), texto = 'comun.menu') {
-  const rotulo = crearRotulo(escena, x, y, texto, 18);
-  rotulo.list[0].setInteractive({ useHandCursor: true });
-  rotulo.list[0].on('pointerdown', (puntero, lx, ly, evento) => {
-    evento.stopPropagation();
-    escena.scene.start(destino);
-  });
-  return rotulo;
+  // Va en la barra de arriba: su zona de toque crece hacia abajo.
+  return crearRotuloTocable(escena, x, y, texto, () => escena.scene.start(destino), { hacia: 'abajo' });
 }
 
 // Botón de pausa: un papelito con dos barras. alPulsar abre el cartel de pausa.
 export function crearBotonPausa(escena, x, y, alPulsar) {
-  const fondo = escena.add.rectangle(0, 0, 36, 32, COLORES.crema).setStrokeStyle(2, COLORES.cafe);
-  const barras = [escena.add.rectangle(-5, 0, 5, 15, COLORES.cafe), escena.add.rectangle(5, 0, 5, 15, COLORES.cafe)];
+  const fondo = escena.add.rectangle(0, 0, 44, 36, COLORES.crema).setStrokeStyle(2, COLORES.cafe);
+  const barras = [escena.add.rectangle(-6, 0, 6, 18, COLORES.cafe), escena.add.rectangle(6, 0, 6, 18, COLORES.cafe)];
   const boton = escena.add.container(x, y, [fondo, ...barras]).setDepth(20);
-  fondo.setInteractive({ useHandCursor: true });
+  // Va en la barra de arriba: su zona de toque crece hacia abajo.
+  hacerTocable(fondo, alPulsar, { hacia: 'abajo' });
   fondo.on('pointerover', () => boton.setScale(1.08));
   fondo.on('pointerout', () => boton.setScale(1));
-  fondo.on('pointerdown', (puntero, lx, ly, evento) => {
-    evento.stopPropagation();
-    alPulsar();
-  });
   return boton;
 }
 
-// Etiqueta pequeña «versiones» en la esquina de abajo a la izquierda: abre las
-// versiones antiguas del juego. Es discreta, pero se alcanza a leer.
-export function crearBotonVersiones(escena) {
-  const etiqueta = escena.add.text(0, -1, t('comun.versiones'), estiloTexto(14, '#7a4a2b')).setOrigin(0.5);
+// Etiqueta «versiones» en la esquina de abajo a la izquierda: abre las versiones antiguas
+// del juego. Es discreta, pero se lee y se acierta con el dedo.
+//   y = altura de su centro, por si en algún juego la esquina está ocupada.
+export function crearBotonVersiones(escena, y = ALTO - 20) {
+  const etiqueta = escena.add.text(0, -1, t('comun.versiones'), estiloTexto(LETRA.chica, '#7a4a2b')).setOrigin(0.5);
   const fondo = escena.add
-    .rectangle(0, 0, etiqueta.width + 14, 22, COLORES.crema, 0.9)
+    .rectangle(0, 0, etiqueta.width + 16, 30, COLORES.crema, 0.9)
     .setStrokeStyle(1.5, COLORES.cafe);
-  const boton = escena.add.container(6 + fondo.width / 2, ALTO - 15, [fondo, etiqueta]).setDepth(20);
+  const boton = escena.add.container(6 + fondo.width / 2, y, [fondo, etiqueta]).setDepth(20);
 
-  fondo.setInteractive({ useHandCursor: true });
+  // Está abajo: su zona de toque crece hacia arriba.
+  hacerTocable(fondo, () => escena.scene.start('Versiones', { nivel: escena.scene.key }), { hacia: 'arriba' });
   fondo.on('pointerover', () => boton.setScale(1.08));
   fondo.on('pointerout', () => boton.setScale(1));
-  fondo.on('pointerdown', (puntero, x, y, evento) => {
-    evento.stopPropagation();
-    escena.scene.start('Versiones', { nivel: escena.scene.key });
-  });
   return boton;
 }

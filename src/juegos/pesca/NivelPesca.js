@@ -8,10 +8,10 @@
 //   'lucha'     → tira y afloja: mantén presionado para subir la red
 // Las reglas están en juegos/pesca/reglas.js; aquí solo se dibujan.
 import Phaser from 'phaser';
-import { ANCHO, ALTO, COLORES, estiloTexto } from '../../comun/config.js';
+import { ANCHO, ALTO, COLORES, LETRA, estiloTexto } from '../../comun/config.js';
 import { t } from '../../comun/idioma.js';
 import { PECES, ZONAS } from './peces.js';
-import { crearBoton, crearRotulo, crearBotonMenu, crearBotonPausa, crearBotonVersiones } from '../../comun/interfaz.js';
+import { crearBoton, crearRotulo, crearRotuloTocable, crearBotonMenu, crearBotonPausa, crearBotonVersiones } from '../../comun/interfaz.js';
 import { marcarCompletado } from '../../comun/progreso.js';
 import * as pesca from './reglas.js';
 import { Carteles, instructivoVisto, mostrarInstructivo, mostrarPausa } from '../../comun/carteles.js';
@@ -31,6 +31,18 @@ const COLORES_ZONA = [0xa9c3e6, 0x6f8fc4, 0x3f5c96];
 // Columna de la lucha.
 const COLUMNA = { x: 60, arriba: 176, alto: 360, ancho: 46 };
 const TIEMPO_PARA_REACCIONAR = 1000; // milisegundos para tocar cuando pica
+
+// El cartel de la libreta: una fila por captura.
+const LIBRETA = {
+  ancho: 500, // medidas del papel
+  alto: 652,
+  margen: 22, // espacio entre el borde del papel y las filas
+  yTitulo: 34, // altura del título, contada desde el borde de arriba del papel
+  primera: 62, // dónde empieza la primera fila, contada igual
+  fila: 56, // alto de cada fila
+  icono: 46, // ancho con que se ve el dibujo de cada captura
+  yBoton: 614, // altura del botón «Cerrar», contada desde el borde de arriba del papel
+};
 
 export default class NivelPesca extends Phaser.Scene {
   constructor() {
@@ -248,18 +260,15 @@ export default class NivelPesca extends Phaser.Scene {
   // ---------- Barra superior y controles ----------
 
   crearBarraSuperior() {
-    crearBotonMenu(this, 52, 28);
-    crearBotonVersiones(this);
-    crearBotonPausa(this, 114, 28, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true) }));
+    crearBotonMenu(this, 53, 28);
+    crearBotonVersiones(this, ALTO - 62); // más arriba que en los demás juegos: en la esquina está el medidor
+    crearBotonPausa(this, 140, 28, () => mostrarPausa(this.carteles, { reglas: () => this.mostrarInstructivo(true) }));
 
-    this.botonLibreta = crearRotulo(this, ANCHO - 76, 28, t('pesca.libreta.boton', { hechos: 0, total: PECES.length }), 18);
-    this.botonLibreta.list[0].setInteractive({ useHandCursor: true });
-    this.botonLibreta.list[0].on('pointerdown', () => this.mostrarLibreta());
+    const textoLibreta = t('pesca.libreta.boton', { hechos: 0, total: PECES.length });
+    this.botonLibreta = crearRotuloTocable(this, ANCHO - 76, 28, textoLibreta, () => this.mostrarLibreta(), { hacia: 'abajo' });
     this.actualizarLibreta();
 
-    const ayuda = crearRotulo(this, ANCHO - 30, ALTO - 24, ' ? ', 22);
-    ayuda.list[0].setInteractive({ useHandCursor: true });
-    ayuda.list[0].on('pointerdown', () => this.mostrarInstructivo());
+    crearRotuloTocable(this, ANCHO - 32, ALTO - 22, ' ? ', () => this.mostrarInstructivo(), { tamano: LETRA.normal, hacia: 'abajo' });
 
     this.guia = crearRotulo(this, ANCHO / 2, 74, '', 20);
   }
@@ -341,7 +350,7 @@ export default class NivelPesca extends Phaser.Scene {
     else if (aviso.nuevo) renglones.push(t('pesca.captura.avance', { hechos: total, total: PECES.length }));
     const detalle = renglones.join('\n');
     const texto = this.add
-      .text(cx, 414, detalle, { ...estiloTexto(20, '#d9737f'), align: 'center' })
+      .text(cx, 414, detalle, { ...estiloTexto(LETRA.chica, '#d9737f'), align: 'center' })
       .setOrigin(0.5);
     const seguir = crearBoton(this, cx, 480, t('pesca.captura.seguir'), () => this.cerrarCapa());
 
@@ -354,32 +363,35 @@ export default class NivelPesca extends Phaser.Scene {
     this.abrirCapa();
     const cx = ANCHO / 2;
 
-    const papel = this.add.rectangle(cx, 338, 490, 590, COLORES.crema).setStrokeStyle(4, COLORES.cafe);
-    const titulo = this.add
-      .text(cx, 76, t('pesca.libreta.titulo', { hechos: pesca.especiesPescadas(this.libreta), total: PECES.length }), estiloTexto(28, '#5a3418'))
-      .setOrigin(0.5);
+    const arriba = ALTO / 2 - LIBRETA.alto / 2;
+    const izquierda = cx - LIBRETA.ancho / 2 + LIBRETA.margen;
+    const derecha = cx + LIBRETA.ancho / 2 - LIBRETA.margen;
+    const papel = this.add.rectangle(cx, ALTO / 2, LIBRETA.ancho, LIBRETA.alto, COLORES.crema).setStrokeStyle(4, COLORES.cafe);
+    const textoTitulo = t('pesca.libreta.titulo', { hechos: pesca.especiesPescadas(this.libreta), total: PECES.length });
+    const titulo = this.add.text(cx, arriba + LIBRETA.yTitulo, textoTitulo, estiloTexto(28, '#5a3418')).setOrigin(0.5);
     const piezas = [papel, titulo];
 
+    // Una fila por captura: su dibujo, su nombre y, a la derecha, cuántas van y el récord
+    // (o en qué zona vive, si todavía no se ha pescado).
     PECES.forEach((pez, i) => {
-      const x = 112 + (i % 3) * 158;
-      const y = 172 + Math.floor(i / 3) * 150;
+      const y = arriba + LIBRETA.primera + i * LIBRETA.fila + LIBRETA.fila / 2;
       const dato = this.libreta[pez.clave];
       const zona = t(ZONAS.find((z) => z.clave === pez.zona).dentro);
 
-      const tarjeta = this.add.rectangle(x, y, 146, 138, 0xffffff).setStrokeStyle(2, COLORES.cafe);
-      const imagen = this.add.image(x, y - 30, this.texturaDe(pez));
-      this.ajustarAncho(imagen, 62);
+      const raya = this.add.rectangle(cx, y - LIBRETA.fila / 2, derecha - izquierda, 2, COLORES.mostaza, 0.6);
+      const imagen = this.add.image(izquierda + LIBRETA.icono / 2, y, this.texturaDe(pez));
+      this.ajustarAncho(imagen, LIBRETA.icono);
       if (!dato) imagen.setTintFill(0xc9b08f);
-      const nombre = this.add
-        .text(x, y + 16, dato ? t(pez.nombre) : '???', { ...estiloTexto(17, '#5a3418'), align: 'center', wordWrap: { width: 138 } })
-        .setOrigin(0.5, 0);
-      const pie = this.add
-        .text(x, y + 62, dato ? t('pesca.libreta.dato', { veces: dato.veces, cm: dato.record }) : t('pesca.libreta.zona', { zona }), estiloTexto(14, '#8a6a4a'))
-        .setOrigin(0.5, 1);
-      piezas.push(tarjeta, imagen, nombre, pie);
+      const textoPie = dato ? t('pesca.libreta.dato', { veces: dato.veces, cm: dato.record }) : t('pesca.libreta.zona', { zona });
+      const pie = this.add.text(derecha, y, textoPie, estiloTexto(LETRA.chica, '#8a6a4a')).setOrigin(1, 0.5);
+      // El nombre va en un solo renglón; si no cabe junto al dato, se encoge lo justo.
+      const nombre = this.add.text(izquierda + LIBRETA.icono + 12, y, dato ? t(pez.nombre) : '???', estiloTexto(LETRA.chica, '#5a3418')).setOrigin(0, 0.5);
+      const sitio = pie.x - pie.width - 12 - nombre.x;
+      if (nombre.width > sitio) nombre.setScale(sitio / nombre.width);
+      piezas.push(raya, imagen, nombre, pie);
     });
 
-    piezas.push(crearBoton(this, cx, 596, t('comun.cerrar'), () => this.cerrarCapa(), 160));
+    piezas.push(crearBoton(this, cx, arriba + LIBRETA.yBoton, t('comun.cerrar'), () => this.cerrarCapa(), 160));
     this.ponerEnCapa(piezas);
   }
 

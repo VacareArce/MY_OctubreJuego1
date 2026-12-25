@@ -51,3 +51,10 @@ catorce encargos.
   día 14 y la firma «mayedecolores».
 - **5.b**, **5.c** y **5.m** quedan cumplidas con esto (encargos encadenados,
   inventario y las moras).
+
+## Idea 8 — Un inventario que se vea como inventario
+
+Pedida y hecha el 2026-12-25: «el inventario a veces no parece inventario».
+Ahora es una bandeja fija, siempre a la vista, con el rótulo «Llevas» y sus
+cuatro casillas; las vacías se ven como huecos y lo que se recoge las va
+llenando de izquierda a derecha.

@@ -11,6 +11,7 @@ Después de cualquier cambio: probar en `npm run dev`, correr `npm run docs` y, 
 - **Cada archivo empieza con un comentario que dice qué es.** De ahí sale el mapa del proyecto.
 - **Todo en español**, con comentarios pensados para quien está aprendiendo.
 - **Las ilustraciones originales no se tocan.** Lo que se derive de ellas va en `public/derivados/` y lo produce un script.
+- **Se piensa primero en el teléfono.** La letra tiene un mínimo y lo que se toca responde en una zona amplia (ver «Tamaños de letra y zonas que se tocan»).
 
 ## Comprobar que no se rompió nada
 
@@ -34,6 +35,25 @@ Lo que no comprueba es cómo se ve y se siente el juego: para eso hay que abrirl
 - Al agregar una regla al jardín o a la pesca (`reglas.js`), agregar su prueba en `herramientas/revisar_minijuegos.mjs` (grupos 4 y 5).
 - Las pruebas de la pesca incluyen un «jugador de prueba» que sigue al pez con la red: si al ajustar un pez queda casi imposible de pescar, avisa.
 - `npm run lint -- --fix` corrige solo lo que se puede corregir sin riesgo.
+
+## Tamaños de letra y zonas que se tocan
+
+En un teléfono el juego se ve a unos dos tercios de su tamaño: los 540 de ancho caben en unos 360 puntos. Por eso hay un mínimo, en `src/comun/config.js`:
+
+| Nombre | Tamaño | Para qué |
+|---|---|---|
+| `LETRA.chica` | 22 | Lo más pequeño que se permite: rótulos, etiquetas y datos secundarios |
+| `LETRA.normal` | 25 | Lo que se lee de corrido: diálogos, reglas y carteles |
+| `LETRA.grande` | 30 | Subtítulos y avisos importantes |
+| `LETRA.titulo` | 38 | Títulos de carteles y pantallas |
+| `LETRA.desarrollo` | 18 | Solo las ayudas de quien desarrolla; quien juega no la ve |
+
+- **Un texto nuevo** se escribe con `estiloTexto(LETRA.normal)` (o el nombre que toque), no con un número. `npm run comprobar` falla si aparece una letra de menos de 22.
+- **Los textos se escriben de corrido**, sin saltos de línea a mano: quien los dibuja parte los renglones (`wordWrap`). Así no hay que medir cada idioma.
+- **Algo que se toca** (un rótulo, un botoncito) se hace con `crearRotuloTocable` o con `hacerTocable`, de `src/comun/interfaz.js`. Responden al dedo en una zona de al menos `TOQUE_MINIMO` (68) aunque su dibujo sea más pequeño. Con `hacia: 'abajo'` (o `'arriba'`…) la zona crece solo hacia ese lado, para no pisar a un vecino.
+- **Si un texto no cabe en su sitio**, antes de achicar la letra conviene darle más sitio o dejar que ocupe otro renglón. Los botones y las listas encogen el texto lo justo cuando una traducción sale más larga.
+
+Quedan fuera, por ahora, los marcadores de dentro del jardín y de la pesca: siguen con su letra pequeña y el revisor los tiene anotados como pendientes.
 
 ## Ajustar la dificultad
 
@@ -178,6 +198,8 @@ Los interruptores se apagan al cerrar la pestaña. La misma clave funciona en la
 ## Cambiar las reglas de un minijuego
 
 Los pasos que muestra el botón «Reglas» (y el «?» o la pausa dentro del juego) están en `reglas.pasos` de cada minijuego, en `src/menu/minijuegos.js`. Cada paso es `[icono, texto]`, y el texto va en los dos idiomas: `{ es: '…', en: '…' }`.
+
+El texto se escribe de corrido. El cartel parte los renglones, elige la letra más grande con la que todo quepa en la pantalla y se acomoda solo: ya no lleva medidas por juego.
 
 ## Dar cuerpo articulado a una protagonista (agacharse, inclinarse)
 

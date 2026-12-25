@@ -1,7 +1,7 @@
 // Pantalla que aparece al ganar o perder.
 import Phaser from 'phaser';
-import { ANCHO, ALTO, COLORES, estiloTexto } from '../comun/config.js';
-import { crearBoton } from '../comun/interfaz.js';
+import { ANCHO, ALTO, COLORES, LETRA, estiloTexto } from '../comun/config.js';
+import { crearBoton, ENTRE_BOTONES } from '../comun/interfaz.js';
 import { crearCredito } from '../comun/creditos.js';
 import { t } from '../comun/idioma.js';
 import { minijuego, menuDe } from './minijuegos.js';
@@ -38,14 +38,14 @@ export default class FinNivel extends Phaser.Scene {
       this.botonesDelMinijuego(gano, repetir, siguiente);
     }
 
-    crearCredito(this, ANCHO / 2, ALTO - 18, 17);
+    crearCredito(this, ANCHO / 2, ALTO - 20, LETRA.chica);
 
     this.cameras.main.fadeIn(350, 247, 236, 214);
   }
 
   // Lo normal: siguiente nivel (si hay), repetir y volver al menú.
   botonesDelMinijuego(gano, repetir, siguiente) {
-    let y = 490;
+    let y = 474; // con tres botones, el último queda justo encima del crédito
     if (gano && siguiente) {
       // Si lo que sigue es otro nivel del mismo minijuego, se entra directo;
       // si es otro minijuego, se va a su portada.
@@ -53,10 +53,10 @@ export default class FinNivel extends Phaser.Scene {
       crearBoton(this, ANCHO / 2, y, t(mismo ? 'menu.siguienteNivel' : 'menu.siguienteMinijuego'), () =>
         mismo ? this.scene.start(siguiente) : this.scene.start('Portada', { juego: minijuego(siguiente).clave })
       );
-      y += 62;
+      y += ENTRE_BOTONES;
     }
     crearBoton(this, ANCHO / 2, y, t(gano ? 'menu.jugarOtraVez' : 'menu.reintentar'), () => this.scene.start(repetir));
-    y += 62;
+    y += ENTRE_BOTONES;
     // Vuelve a la lista de minijuegos si venía de un minijuego, y al menú principal si venía de la campaña.
     crearBoton(this, ANCHO / 2, y, t('menu.botonMenu'), () => this.scene.start(menuDe(repetir)));
   }
@@ -87,7 +87,7 @@ export default class FinNivel extends Phaser.Scene {
       return;
     }
     crearBoton(this, ANCHO / 2, y, t('menu.reintentar'), () => this.scene.start(repetir));
-    y += 62;
+    y += ENTRE_BOTONES;
     crearBoton(this, ANCHO / 2, y, t('aventura.puerta.volver'), () => volver(false), 280);
   }
 }

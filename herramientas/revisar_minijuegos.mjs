@@ -263,6 +263,9 @@ grupo('3. Datos del jardín, la pesca, el menú y las versiones', () => {
   }
 
   // Los minijuegos y la campaña, tal como los declara el menú.
+  const MAXIMO_DE_PASOS = 6; // pasos que caben en el cartel de reglas
+  const LETRAS_POR_PASO = 95; // letras que caben en un paso sin achicar la letra
+  const VERSIONES_QUE_CABEN = 3; // tarjetas de versiones antiguas que caben en su pantalla
   const juegos = [...MINIJUEGOS, CAMPANA];
   for (const clave of repetidas(clavesDe(juegos))) problemas.push(`minijuegos.js: la clave «${clave}» está repetida`);
   for (const numero of repetidas(juegos.flatMap((juego) => juego.numeros))) {
@@ -276,6 +279,14 @@ grupo('3. Datos del jardín, la pesca, el menú y las versiones', () => {
     for (const nivel of juego.niveles ?? []) exigir(texturas.has(nivel.miniatura), `${donde}: la miniatura «${nivel.miniatura}» de un nivel no existe`);
     // El icono de un paso es una imagen o un número; cualquier otra cosa saldría escrita dentro de un círculo.
     for (const [icono] of juego.reglas.pasos) exigir(/^\d+$/.test(icono) || texturas.has(icono), `${donde}: el icono «${icono}» de las reglas no es una imagen ni un número`);
+    // El cartel de reglas se acomoda solo, pero la pantalla tiene un límite: con más pasos o textos más largos no cabe con letra legible.
+    exigir(juego.reglas.pasos.length <= MAXIMO_DE_PASOS, `${donde}: las reglas tienen ${juego.reglas.pasos.length} pasos y caben ${MAXIMO_DE_PASOS}`);
+    for (const [, texto] of juego.reglas.pasos) {
+      for (const [idioma, frase] of Object.entries(texto)) {
+        exigir(frase.length <= LETRAS_POR_PASO, `${donde}: un paso de las reglas (${idioma}) tiene ${frase.length} letras y el máximo es ${LETRAS_POR_PASO}: «${frase.slice(0, 40)}…»`);
+        exigir(!frase.includes('\n'), `${donde}: un paso de las reglas (${idioma}) lleva un salto de línea a mano; el cartel ya parte los renglones`);
+      }
+    }
     for (const llave of [juego.reglas.llave, ...juego.desarrollo.guardado]) exigir(String(llave).startsWith('dias-de-gatos.'), `${donde}: la llave «${llave}» debe empezar por «dias-de-gatos.»`);
   }
 
@@ -286,6 +297,7 @@ grupo('3. Datos del jardín, la pesca, el menú y las versiones', () => {
   for (const version of VERSIONES_PUBLICADAS) exigir(version.numero < VERSION_ACTUAL, `historial.js: la versión publicada ${version.numero} no es anterior a la actual`);
   for (const [escena, historia] of Object.entries(HISTORIA)) {
     exigir(minijuego(escena), `historial.js: «${escena}» no es ningún minijuego ni ninguno de sus niveles`);
+    exigir(historia.antes.length <= VERSIONES_QUE_CABEN, `historial.js, «${escena}»: tiene ${historia.antes.length} versiones antiguas y en su pantalla caben ${VERSIONES_QUE_CABEN}`);
     for (const antes of historia.antes) {
       const publicada = VERSIONES_PUBLICADAS.some((version) => version.carpeta === antes.carpeta && version.numero === antes.numero);
       exigir(publicada, `historial.js, «${escena}»: la versión ${antes.numero} (${antes.carpeta}) no está en VERSIONES_PUBLICADAS, y su botón «ver» no abriría nada`);

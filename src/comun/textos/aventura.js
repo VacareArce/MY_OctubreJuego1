@@ -17,6 +17,9 @@ export const AVENTURA = {
   'aventura.guia.todo': { es: '¡Todos los encargos cumplidos!', en: 'All errands done!' },
   'aventura.alguien': { es: 'Alguien', en: 'Someone' },
 
+  // La pestaña de la bandeja de abajo, donde se ve lo que lleva la protagonista.
+  'aventura.inventario': { es: 'Llevas', en: 'Carrying' },
+
   // El mapa para saltar a un lugar ya visitado.
   'aventura.mapa.boton': { es: 'Mapa', en: 'Map' },
   'aventura.mapa.titulo': { es: '¿A dónde vas?', en: 'Where to?' },

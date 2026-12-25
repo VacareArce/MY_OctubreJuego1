@@ -3,12 +3,13 @@
 // Uso:  node herramientas/revisar_textos.mjs     (también lo corre «npm run comprobar»)
 //
 // Lee el código de src/ como texto, sin ejecutarlo: por eso alcanza también a las escenas,
-// que usan Phaser y no se pueden abrir desde Node. Hace cuatro comprobaciones y sale con
+// que usan Phaser y no se pueden abrir desde Node. Hace cinco comprobaciones y sale con
 // código 1 (y un mensaje claro) si alguna falla:
 //   1. Claves pedidas: toda clave del catálogo que se escribe en el código existe de verdad.
 //   2. Claves sin uso: toda clave del catálogo se pide en algún sitio.
 //   3. Catálogo: ninguna clave está en dos archivos de src/comun/textos/, y todos están reunidos en catalogo.js.
 //   4. Idiomas: todo texto { es, en } escrito en el código tiene todos los idiomas, y ninguno vacío.
+//   5. Letra mínima: ningún texto se escribe con una letra más pequeña que LETRA.chica.
 //
 // Límites, por leer el código como texto:
 //   - Solo ve las claves escritas enteras ('menu.opciones') o con el final variable
@@ -22,6 +23,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CATALOGO } from '../src/comun/textos/catalogo.js';
 import { IDIOMAS, FORMA_DE_CLAVE } from '../src/comun/idioma.js';
+import { LETRA } from '../src/comun/config.js';
 import { RAIZ, rutaCorta, archivosDe, grupo, sinProblemas, terminar } from './ayudas_de_revision.mjs';
 
 const SRC = join(RAIZ, 'src');
@@ -32,6 +34,11 @@ const CODIGOS_DE_IDIOMA = IDIOMAS.map((idioma) => idioma.clave); // ['es', 'en']
 // Lo normal es que esté vacía. Si algún día hace falta, se anota aquí la clave con un
 // comentario que diga dónde se usa.
 const SE_USAN_SIN_VERSE = [];
+
+// Archivos que todavía escriben letra más pequeña que la mínima, y por qué. Son los marcadores
+// de dentro de dos minijuegos, que quedaron fuera de la idea 6 (ver docs/ideas/). Al arreglar
+// uno, se quita de esta lista para que el revisor lo cuide desde entonces.
+const LETRA_PEQUENA_PENDIENTE = ['src/juegos/jardin/Jardin.js', 'src/juegos/pesca/NivelPesca.js'];
 
 // ---------- Leer el código como texto ----------
 
@@ -162,6 +169,26 @@ grupo(`4. Cada texto tiene todos los idiomas (${CODIGOS_DE_IDIOMA.join(', ')})`,
     }
   }
   sinProblemas(problemas, 'Todo lo que lee quien juega va en todos los idiomas:');
+});
+
+// ---------- La letra mínima ----------
+
+grupo(`5. Ningún texto usa letra más pequeña que LETRA.chica (${LETRA.chica})`, () => {
+  const problemas = [];
+  for (const archivo of archivos) {
+    if (LETRA_PEQUENA_PENDIENTE.includes(rutaCorta(archivo.ruta))) continue;
+    // estiloTexto(16, …): un tamaño escrito con un número. Con un nombre (LETRA.chica) nunca es menor que el mínimo.
+    for (const hallazgo of archivo.esqueleto.matchAll(/\bestiloTexto\(\s*(\d+(?:\.\d+)?)/g)) {
+      const tamano = Number(hallazgo[1]);
+      if (tamano >= LETRA.chica) continue;
+      const linea = archivo.esqueleto.slice(0, hallazgo.index).split('\n').length;
+      problemas.push(`${rutaCorta(archivo.ruta)}:${linea}  letra de ${tamano}`);
+    }
+  }
+  sinProblemas(
+    problemas,
+    `En un teléfono el juego se ve a dos tercios de su tamaño: por debajo de ${LETRA.chica} no se lee. Usa LETRA.chica o una mayor (src/comun/config.js); para una ayuda de quien desarrolla, LETRA.desarrollo:`
+  );
 });
 
 terminar();

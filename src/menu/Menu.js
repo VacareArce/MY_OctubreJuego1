@@ -1,9 +1,9 @@
 // Menú principal: título, crédito de la artista y dos tarjetas grandes, Campaña y Minijuegos.
 import Phaser from 'phaser';
-import { ANCHO, COLORES, estiloTexto } from '../comun/config.js';
+import { ANCHO, COLORES, LETRA, estiloTexto } from '../comun/config.js';
 import { ESCALA_CALCOMANIA } from '../comun/calcomanias.js';
 import { nivelesCompletados } from '../comun/progreso.js';
-import { crearRotulo, ajustarPagina } from '../comun/interfaz.js';
+import { crearRotuloTocable, ajustarPagina } from '../comun/interfaz.js';
 import { crearCredito } from '../comun/creditos.js';
 import { Carteles } from '../comun/carteles.js';
 import { t } from '../comun/idioma.js';
@@ -34,7 +34,7 @@ export default class Menu extends Phaser.Scene {
     ajustarPagina(); // al cambiar el idioma en Opciones, el menú se redibuja y la página se actualiza
 
     this.add.text(ANCHO / 2, 42, 'Días de gatos', estiloTexto(46)).setOrigin(0.5);
-    crearCredito(this, ANCHO / 2, 82, 19);
+    crearCredito(this, ANCHO / 2, 82, LETRA.chica);
 
     // Dos gatos de adorno que se balancean.
     const gatoIzq = this.add.image(52, 46, 'gato-banca').setScale(ESCALA_CALCOMANIA * 0.9).setAngle(-8);
@@ -68,14 +68,11 @@ export default class Menu extends Phaser.Scene {
   // (su ancho cambia con el idioma, por eso se colocan al final).
   crearRotulosDeAbajo() {
     const y = 118;
-    const album = crearRotulo(this, 0, y, t('menu.album'), 18);
-    album.list[0].setInteractive({ useHandCursor: true });
-    album.list[0].on('pointerdown', () => this.scene.start('Album'));
-
-    const opciones = crearRotulo(this, 0, y, t('menu.opciones'), 18);
-    opciones.list[0].setInteractive({ useHandCursor: true });
+    // Su zona de toque crece hacia abajo: arriba está el crédito de la artista, que también se toca.
+    const album = crearRotuloTocable(this, 0, y, t('menu.album'), () => this.scene.start('Album'), { hacia: 'abajo' });
     // Al cerrar las opciones se vuelve a dibujar el menú, ya en el idioma elegido.
-    opciones.list[0].on('pointerdown', () => mostrarOpciones(this.carteles, () => this.scene.restart()));
+    const abrirOpciones = () => mostrarOpciones(this.carteles, () => this.scene.restart());
+    const opciones = crearRotuloTocable(this, 0, y, t('menu.opciones'), abrirOpciones, { hacia: 'abajo' });
 
     const anchoAlbum = album.list[0].width;
     const anchoOpciones = opciones.list[0].width;
@@ -91,7 +88,7 @@ export default class Menu extends Phaser.Scene {
     const marco = this.add.rectangle(TARJETA.miniatura.x, 0, TARJETA.miniatura.ancho, TARJETA.miniatura.alto).setStrokeStyle(3, COLORES.cafe);
     const textoTitulo = this.add.text(TARJETA.xTexto, -64, titulo, estiloTexto(38)).setOrigin(0, 0.5);
     const textoDescripcion = this.add
-      .text(TARJETA.xTexto, -36, descripcion, { ...estiloTexto(20, '#8a6a4a'), wordWrap: { width: TARJETA.anchoTexto } })
+      .text(TARJETA.xTexto, -36, descripcion, { ...estiloTexto(LETRA.chica, '#8a6a4a'), wordWrap: { width: TARJETA.anchoTexto } })
       .setLineSpacing(-3);
 
     const piezas = [fondo, imagen, marco, textoTitulo, textoDescripcion];
