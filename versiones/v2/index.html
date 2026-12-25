@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Días de gatos · ilustraciones de mayedecolores</title>
+    <style>
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: #e9dcc0;
+        overflow: hidden;
+      }
+      #juego {
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-4jJQu7f5.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-SvApAb_D.css">
+  </head>
+  <body>
+    <div id="juego"></div>
+  
+    <a id="volver-actual" href="../../" style="position:fixed;left:8px;bottom:8px;z-index:10;font:14px sans-serif;
+      color:#7a4a2b;background:rgba(255,248,231,.9);padding:5px 12px;border:1px solid #7a4a2b;
+      border-radius:14px;text-decoration:none">← versión actual · estás viendo la 2</a>
+    <script>
+      (function () {
+        var datos = new URLSearchParams(location.search);
+        var volver = datos.get('volver');
+        if (volver) document.getElementById('volver-actual').href = '../../?nivel=' + encodeURIComponent(volver);
+        var nivel = datos.get('nivel');
+        if (!nivel) return;
+        var intentos = 0;
+        var espera = setInterval(function () {
+          if (++intentos > 150) clearInterval(espera);
+          var juego = window.juego;
+          if (!juego || !juego.scene || !juego.scene.isActive('Menu')) return; // aún está arrancando
+          clearInterval(espera);
+          if (juego.scene.keys[nivel]) juego.scene.getScene('Menu').scene.start(nivel);
+        }, 100);
+      })();
+    </script>
+  </body>
+</html>

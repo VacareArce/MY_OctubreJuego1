@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover: usa toda la pantalla en celulares con muesca. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#e9dcc0" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>Días de gatos · ilustraciones de mayedecolores</title>
+    <style>
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: #e9dcc0;
+        overflow: hidden;
+        overscroll-behavior: none; /* sin rebote ni «tirar para recargar» */
+      }
+      body {
+        position: fixed; /* evita que la página se mueva al tocar */
+        inset: 0; /* ocupa justo la parte visible de la pantalla */
+        box-sizing: border-box;
+        /* Deja libre la muesca y la barra de gestos. Va aquí, fuera del
+           contenedor del juego, para que Phaser mida el espacio que queda. */
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      }
+      #juego {
+        width: 100%;
+        height: 100%;
+        touch-action: none; /* los toques son para el juego, no para hacer zoom */
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-CtWx2P8_.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-SvApAb_D.css">
+  </head>
+  <body>
+    <div id="juego"></div>
+  </body>
+</html>
