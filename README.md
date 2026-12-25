@@ -60,6 +60,7 @@ Pone al día la documentación, compila la versión actual y las versiones antig
 | [docs/guia.md](docs/guia.md) | Recetas: cómo agregar un pez, un nivel, etc. | A mano |
 | [docs/vision.md](docs/vision.md) | De dónde viene el juego, hacia dónde va y qué no entra | A mano |
 | [docs/rumbo.md](docs/rumbo.md) | Qué sigue, en orden, y cómo se hace cada cambio | A mano |
+| [docs/historia.md](docs/historia.md) | La historia de la aventura nueva | A mano |
 | [docs/arte.md](docs/arte.md) | Qué dibujos hacen falta y qué es temporal | A mano |
 | [docs/decisiones.md](docs/decisiones.md) | Qué se decidió y por qué | A mano |
 | [docs/ideas/](docs/ideas/) | Las ideas guardadas y las ya realizadas | A mano |

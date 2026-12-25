@@ -6,6 +6,36 @@ Cada entrada lleva la fecha, qué se eligió, qué se descartó (si quedó anota
 
 Las entradas del 2026-12-17 al 2026-12-19 se reunieron el 2026-12-25 de lo que ya estaba escrito en el proyecto (comentarios del código, `CLAUDE.md`, las ideas realizadas y el historial de git). Si alguna no fue así, se corrige.
 
+## 2026-12-25 · Lo que viene es una aventura de acertijos con una historia larga
+
+- **Se eligió:** que quien juega pase el tiempo pensando (observar, deducir, combinar objetos, abrir caminos), dentro de una historia con principio, nudo y final, contada por capítulos. Los minijuegos, solo en momentos clave.
+- **Se descartó:** «vivir los días» (conseguir cosas con poco tiempo y cocinarlas), «buscar y coleccionar», y que los minijuegos fueran lo principal.
+- **Por qué:** el reto tiene que salir de pensar, no de los reflejos, y hoy el juego aburre muy rápido.
+
+## 2026-12-25 · La historia parte de «El mapa de la capitana»
+
+- **Se eligió:** Lois encuentra un mapa lleno de acertijos y el barco zarpa; cada capítulo es una parada del viaje. El nombre es provisional.
+- **Se descartó:** «los colores perdidos» y «la noche que no llega».
+- **Por confirmar con ella:** la semilla misma, y el misterio, la respuesta y el final (`docs/historia.md`).
+
+## 2026-12-25 · Los gatos dan pistas, solo si se les piden
+
+- **Se eligió:** tres pasos (orientan, señalan dónde mirar y, al final, casi lo dicen).
+- **Se descartó:** que el juego ofrezca la pista por su cuenta al pasar un rato, y no dar pistas.
+- **Por qué:** el reto queda entero para quien no las pide, y nadie abandona por quedarse atascado.
+
+## 2026-12-25 · Lo que existe se queda como está
+
+- **Se eligió:** la campaña de encargos y los cuatro minijuegos siguen iguales, como una opción aparte; la aventura nueva ocupa el lugar principal del menú.
+- **Se descartó, por ahora:** transformar la campaña actual en la aventura nueva.
+- **Por decidir:** si más adelante se integran, y cómo.
+
+## 2026-12-25 · El primer capítulo sale con dibujos nuevos terminados
+
+- **Se eligió:** tres lugares y unos cinco acertijos, con arte definitivo de ella.
+- **Se descartó:** hacerlo sobre ilustraciones que ya existen, o sobre bocetos rápidos. Es lo que aconsejaban los dos asesores, para saber antes si divierte.
+- **Para no rehacer dibujos:** los acertijos se prueban primero con elementos temporales y el dibujo se pide cuando el acertijo ya funciona. Es una propuesta: falta hablarla con ella.
+
 ## 2026-12-25 · El arte nuevo va en su propia carpeta
 
 - **Se eligió:** los dibujos que mayedecolores hace para el juego van en `public/arte/`, declarados en `src/comun/arte.js`. Reemplazan por su clave a la silueta, al recorte o al temporal, sin tocar las escenas.

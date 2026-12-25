@@ -20,7 +20,7 @@ Juego web (Phaser 3 + Vite, JavaScript) con una **campaña** (una aventura de ex
 - `src/menu/` — arranque, menú, lista de minijuegos, opciones, fin de nivel, versiones.
 - `src/juegos/<juego>/` — cada juego con su escena, sus datos y sus reglas: `aventura` (la campaña), `gatos`, `cosecha`, `jardin`, `pesca`.
 - `herramientas/` — comprobar el proyecto, publicar, generar documentación y preparar imágenes.
-- `docs/` — documentación; `mapa.md`, `referencia.md` y `bitacora.md` se generan. A mano van `guia.md` (recetas), `vision.md` (de dónde viene el juego, hacia dónde va y qué no entra), `rumbo.md` (qué sigue), `arte.md` (qué dibujos hacen falta y qué es temporal), `decisiones.md` (qué se decidió y por qué) e `ideas/` (las ideas guardadas).
+- `docs/` — documentación; `mapa.md`, `referencia.md` y `bitacora.md` se generan. A mano van `guia.md` (recetas), `vision.md` (de dónde viene el juego, hacia dónde va y qué no entra), `rumbo.md` (qué sigue), `historia.md` (la historia de la aventura nueva), `arte.md` (qué dibujos hacen falta y qué es temporal), `decisiones.md` (qué se decidió y por qué) e `ideas/` (las ideas guardadas).
 
 El detalle archivo por archivo está en `docs/mapa.md`. Las recetas de cambios comunes, en `docs/guia.md`.
 
@@ -71,6 +71,7 @@ Las ideas para el juego se anotan en `docs/ideas/`, dentro del repositorio.
 ## Rumbo y decisiones
 
 - **Qué es el juego:** `docs/vision.md` (de dónde viene, hacia dónde va, los pilares y qué no entra). Si una idea no sirve a ningún pilar, se dice antes de hacerla.
+- **La historia de la aventura nueva:** `docs/historia.md` (la semilla, la sinopsis, los capítulos y los personajes). Lo que viene después de la versión 7 es una aventura de acertijos: ver la idea 9 en `docs/ideas/`.
 - **Qué sigue:** `docs/rumbo.md` ordena las ideas: en «Ahora», como mucho una cosa por carril (arte, código y diseño); hasta cinco en «Después»; y el resto sin compromiso. Trae también los cinco pasos de cada cambio (elegir, delimitar, hacer por etapas jugables, verificar, cerrar).
 - **Antes de empezar un cambio:** llenar su ficha en el rumbo (qué cambia para quien juega, qué queda fuera y cómo se sabe que está).
 - **Qué arte hace falta:** `docs/arte.md`. Al necesitar un dibujo que no existe o al usar un elemento temporal, anotarlo allí; al recibir un dibujo de ella, marcarlo. Estos documentos se van escribiendo a medida que el juego avanza, no por adelantado.
