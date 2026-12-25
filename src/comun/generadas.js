@@ -24,6 +24,23 @@
 //   'recorte-banca-burla', 'recorte-banca-sorpresa'   caras del gato de la banca
 //   (deben tener el mismo tamaño que public/derivados/recortes/gato-hueco.png y gato-banca.png)
 //
-// Ejemplo:  { clave: 'brote', archivo: 'brote.png' },
+// Cada imagen dice además en qué juego se usa (juego: 'jardin' o 'pesca'), porque ese juego
+// avisa a quien juega de que tiene elementos hechos con IA: nunca se presentan como dibujos de ella.
+//
+// Ejemplo:  { clave: 'brote', archivo: 'brote.png', juego: 'jardin' },
 
-export const GENERADAS = [];
+export const GENERADAS = [
+  // Los seis peces de la pesca. Son TEMPORALES: se hicieron con IA el 2026-12-25 mientras llegan
+  // los de mayedecolores (ver docs/arte.md). Cuando llegue cada dibujo, su línea se quita de aquí.
+  { clave: 'pez-sardina', archivo: 'pez-sardina.png', juego: 'pesca' },
+  { clave: 'pez-mojarra', archivo: 'pez-mojarra.png', juego: 'pesca' },
+  { clave: 'pez-bagre', archivo: 'pez-bagre.png', juego: 'pesca' },
+  { clave: 'pez-trucha', archivo: 'pez-trucha.png', juego: 'pesca' },
+  { clave: 'pez-globo', archivo: 'pez-globo.png', juego: 'pesca' },
+  { clave: 'pez-dorado', archivo: 'pez-dorado.png', juego: 'pesca' },
+];
+
+// Dice si un juego usa alguna imagen generada, para que lo avise en su pantalla de créditos.
+export function hayGeneradasEn(juego) {
+  return GENERADAS.some((imagen) => imagen.juego === juego);
+}

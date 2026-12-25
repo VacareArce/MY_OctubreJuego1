@@ -23,6 +23,8 @@ export const PESCA = {
   'pesca.libreta.dato': { es: '×{veces} · récord {cm} cm', en: '×{veces} · record {cm} cm' },
   // Pie de la ficha de un pez que todavía no se pesca: dónde buscarlo ({zona} en minúscula).
   'pesca.libreta.zona': { es: 'zona {zona}', en: 'zone: {zona}' },
+  // Aviso al pie de la libreta mientras los peces sean temporales (ver src/comun/generadas.js).
+  'pesca.libreta.ia': { es: 'Peces temporales, hechos con IA', en: 'Placeholder fish, made with AI' },
 
   // El cartel que sale al pescar.
   'pesca.captura.nueva': { es: '¡Pesca nueva!', en: 'New catch!' },

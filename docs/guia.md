@@ -188,7 +188,7 @@ El arte que ella dibuja para el juego va en `public/arte/` y se declara en `src/
 
 ## Usar una imagen generada con IA
 
-El juego puede usar imágenes que no son de mayedecolores para lo que no exista en sus dibujos, pero quedan separadas y los créditos lo dicen. Van en `public/generadas/` y se declaran en `src/comun/generadas.js`, donde están las claves que el juego reconoce.
+El juego puede usar imágenes que no son de mayedecolores para lo que no exista en sus dibujos, pero quedan separadas y los créditos lo dicen. Van en `public/generadas/` y se declaran en `src/comun/generadas.js`, donde están las claves que el juego reconoce. Cada línea dice en qué juego se usa (`juego: 'pesca'`) y ese juego lo avisa en pantalla: el álbum del jardín y la libreta de la pesca ya saben hacerlo. Si la imagen es un temporal mientras llega un dibujo de ella, se anota además en [arte.md](arte.md).
 
 ## Agregar una ayuda al modo desarrollador
 

@@ -11,6 +11,7 @@ import Phaser from 'phaser';
 import { ANCHO, ALTO, COLORES, LETRA, estiloTexto } from '../../comun/config.js';
 import { t } from '../../comun/idioma.js';
 import { PECES, ZONAS } from './peces.js';
+import { hayGeneradasEn } from '../../comun/generadas.js';
 import { crearBoton, crearRotulo, crearRotuloTocable, crearBotonMenu, crearBotonPausa, crearBotonVersiones } from '../../comun/interfaz.js';
 import { marcarCompletado } from '../../comun/progreso.js';
 import * as pesca from './reglas.js';
@@ -39,8 +40,9 @@ const LIBRETA = {
   margen: 22, // espacio entre el borde del papel y las filas
   yTitulo: 34, // altura del título, contada desde el borde de arriba del papel
   primera: 62, // dónde empieza la primera fila, contada igual
-  fila: 56, // alto de cada fila
+  fila: 53, // alto de cada fila
   icono: 46, // ancho con que se ve el dibujo de cada captura
+  yNota: 557, // altura del aviso «peces temporales, hechos con IA», contada igual (solo sale si los hay)
   yBoton: 614, // altura del botón «Cerrar», contada desde el borde de arriba del papel
 };
 
@@ -394,6 +396,11 @@ export default class NivelPesca extends Phaser.Scene {
       if (nombre.width > sitio) nombre.setScale(sitio / nombre.width);
       piezas.push(raya, imagen, nombre, pie);
     });
+
+    // Si algún pez es un temporal hecho con IA, la libreta lo dice: no son dibujos de ella.
+    if (hayGeneradasEn('pesca')) {
+      piezas.push(this.add.text(cx, arriba + LIBRETA.yNota, t('pesca.libreta.ia'), estiloTexto(LETRA.chica, '#8a6a4a')).setOrigin(0.5));
+    }
 
     piezas.push(crearBoton(this, cx, arriba + LIBRETA.yBoton, t('comun.cerrar'), () => this.cerrarCapa(), 160));
     this.ponerEnCapa(piezas);

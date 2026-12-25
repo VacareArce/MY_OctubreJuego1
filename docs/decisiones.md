@@ -6,6 +6,13 @@ Cada entrada lleva la fecha, qué se eligió, qué se descartó (si quedó anota
 
 Las entradas del 2026-12-17 al 2026-12-19 se reunieron el 2026-12-25 de lo que ya estaba escrito en el proyecto (comentarios del código, `CLAUDE.md`, las ideas realizadas y el historial de git). Si alguna no fue así, se corrige.
 
+## 2026-12-25 · Mientras llegan sus dibujos, lo que falta se genera con IA
+
+- **Se eligió:** no esperar los dibujos para avanzar. Lo que falta se genera con IA como temporal, empezando por los seis peces de la pesca.
+- **Se descartó:** seguir con las siluetas de un color hasta que lleguen los suyos.
+- **Con qué límites:** el estilo se describe con palabras, sin enviarle sus dibujos a la IA; cada imagen generada dice en qué juego se usa y ese juego lo avisa en pantalla; y se retira cuando llega su dibujo.
+- **Por confirmar con ella:** que está de acuerdo con que el juego lleve temporales hechos con IA, antes de publicar una versión con ellos.
+
 ## 2026-12-25 · Lo que viene es una aventura de acertijos con una historia larga
 
 - **Se eligió:** que quien juega pase el tiempo pensando (observar, deducir, combinar objetos, abrir caminos), dentro de una historia con principio, nudo y final, contada por capítulos. Los minijuegos, solo en momentos clave.
