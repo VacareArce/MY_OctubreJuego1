@@ -6,6 +6,16 @@ export const ACERTIJOS = {
   // La pestaña de la bandeja: lo de siempre y, con un objeto seleccionado, cuál es ({objeto} = «el espejo»).
   'acertijos.bandeja.llevas': { es: 'Llevas', en: 'Carrying' },
   'acertijos.bandeja.usando': { es: 'Usando {objeto}', en: 'Using {objeto}' },
+  // Lo que se ve de cerca y el candado.
+  'acertijos.vista.volver': { es: 'Volver', en: 'Go back' },
+  'acertijos.candado.probar': { es: 'Probar a abrir', en: 'Try to open it' },
+  // El cuaderno: su botón delante del candado, pasar a otra hoja (si hay más de una) y la hoja de cuando está vacío.
+  'acertijos.cuaderno.abrir': { es: 'El cuaderno', en: 'The notebook' },
+  'acertijos.cuaderno.otra': { es: 'Otra hoja', en: 'Next page' },
+  'acertijos.cuaderno.vacio': {
+    es: 'Todavía está en blanco. Lo que parezca una pista quedará dibujado aquí.',
+    en: 'Still blank. Anything that looks like a clue will be drawn here.',
+  },
   // El cartel de final. Es provisional: el final de verdad llega en la etapa 8 (docs/motor-de-acertijos.md).
   'acertijos.fin.titulo': { es: '¡Todo listo!', en: 'All set!' },
   'acertijos.fin.texto': {

@@ -109,17 +109,27 @@ Desde el 2026-12-25, los lugares del capítulo 1 que ya se pueden jugar se ven c
 
 | Qué | Dónde se ve | Archivo previsto |
 |---|---|---|
-| El muelle: el barco, la cesta, la boya, las tres cuerdas y los tres postes | El capítulo 1 | `capitulo-1-muelle.png` |
+| El muelle: el barco, los cuatro banderines que cuelgan de su mástil, la cesta, la boya, las tres cuerdas y los tres postes | El capítulo 1 | `capitulo-1-muelle.png` |
 | La cubierta: la baranda, el mástil, el barril y la escotilla por la que se baja al camarote | El capítulo 1 | `capitulo-1-cubierta.png` |
+| El baúl cerrado, con una X en la tapa y su candado | La cubierta, hasta que se abre | Sin decidir: irá en un archivo aparte, encima de la cubierta |
+| El baúl abierto y vacío | La cubierta, después | Sin decidir: irá en un archivo aparte, encima de la cubierta |
+| Los cuatro banderines, de cerca | Al tocarlos en el muelle | `vista-banderines.png` |
+| La tapa del baúl, de cerca: la X y los tres banderines pintados | Detrás del candado | `vista-baul.png` |
+| El candado, de cerca: el cuerpo y el arco de metal, y las tres ruedas | Al tocar el baúl | Sin decidir: puede quedarse hecho con código (`Candado.js`) |
+| Los dibujos de las ruedas: un pez, una huella de gato, un ancla y una concha | El candado | `dibujo-pez.png`, `dibujo-huella.png`, `dibujo-ancla.png`, `dibujo-concha.png` |
+| El cuaderno: su botón, la hoja con sus anillas y la hojita que vuela hasta él | Arriba a la izquierda, y al abrirlo | Sin decidir: puede quedarse hecho con código (`Cuaderno.js`) |
+| La página de los banderines, a lápiz | El cuaderno, después de mirarlos | `cuaderno-banderines.png` |
 | La vela recogida, con las tres vueltas de cuerda y el nudo en lo alto del mástil que las sujeta | La cubierta, hasta que Lois deshace el nudo | Sin decidir: irá en un archivo aparte, encima de la cubierta |
 | La vela suelta, y la cuerda deshecha colgando del mástil | La cubierta, después | Sin decidir: irá en un archivo aparte, encima de la cubierta |
 | El camarote: la escalera, el ojo de buey, la hamaca con su almohada vacía, Lestat dormido en la otra mitad y la mesa | El capítulo 1 | `capitulo-1-camarote.png` |
 | El espejo de mano sobre la mesa | El camarote, hasta que se recoge | Sin decidir: irá en un archivo aparte, encima del camarote |
 | El icono del espejo de mano | La bandeja de lo que se lleva | `objeto-espejo.png` |
+| El icono del mapa: un papel en blanco con una lunita en una esquina | La bandeja de lo que se lleva | `objeto-mapa.png` |
 | La manchita de luz del espejo: un redondel claro con su halo | La cubierta, cuando Lois la persigue | Puede quedarse hecha con código |
 | La noche en el ojo de buey: el cielo oscuro, la luna y su brillo en el mar | El camarote, solo de noche | Sin decidir: irá en un archivo aparte, encima del camarote |
 | El icono de la meta «amarra»: una cuerda que da una vuelta | Arriba a la derecha, en los acertijos | `meta-amarra.png` |
 | El icono de la meta «vela»: un barquito con la vela suelta | Arriba a la derecha, en los acertijos | `meta-vela.png` |
+| El icono de la meta «rumbo»: una estrella | Arriba a la derecha, en los acertijos | `meta-rumbo.png` |
 
 Además hay un recorte de un dibujo suyo que ocupa el lugar de otro:
 
@@ -129,7 +139,9 @@ Además hay un recorte de un dibujo suyo que ocupa el lugar de otro:
 
 Al llegar una imagen con ese nombre, el juego la usa en lugar del boceto, que entonces se borra de ese archivo. **El dibujo del muelle tiene que traer las cuerdas**, porque las del boceto desaparecen con él: tres cuerdas iguales, tres cruces como mucho en los que se vea cuál va por encima, y la del barco terminando en el poste de la derecha (o en otro, si se cambia la opción `buena` en los datos).
 
-**En el dibujo de la cubierta, la vela no va:** cambia al resolver el acertijo, así que se dibuja aparte, recogida y suelta. El nudo tiene que verse de lejos y quedar en lo alto del mástil, separado de los otros tres sitios a los que puede ir la luz (la baranda de la derecha, el pie del mástil y el barril).
+**Los banderines son la clave del baúl, y se dibujan en cinco sitios que tienen que coincidir:** colgados en el muelle, de cerca, en la página del cuaderno, pintados en la tapa y en las ruedas. Cada uno se reconoce por su forma (cuadrado, cola de golondrina, redondo y triángulo, de izquierda a derecha en el muelle) y por lo que lleva dentro (una concha, una huella, un pez y un ancla), nunca por el color. En la tapa van solo las formas, sin dibujo: triángulo, cuadrado y cola de golondrina, cada una encima de su rueda. Si llega antes la imagen de un dibujo suelto (`dibujo-ancla.png`), su boceto **no se borra** todavía: lo siguen usando los banderines del muelle, de la vista y del cuaderno mientras sean bocetos. Si se borra, el revisor avisa.
+
+**En el dibujo de la cubierta, la vela y el baúl no van:** cambian al resolver su acertijo, así que se dibujan aparte: la vela, recogida y suelta; el baúl, cerrado y abierto. El nudo tiene que verse de lejos y quedar en lo alto del mástil, separado de los otros tres sitios a los que puede ir la luz (la baranda de la derecha, el pie del mástil y el barril).
 
 **En el dibujo del camarote tiene que verse que en la hamaca hay sitio:** Lestat ocupa solo la mitad izquierda, y en la derecha hay una almohada sin nadie. El camarote se dibuja de día; la noche es el velo azul más lo que se ponga encima.
 

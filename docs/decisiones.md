@@ -6,6 +6,18 @@ Cada entrada lleva la fecha, qué se eligió, qué se descartó (si quedó anota
 
 Las entradas del 2026-12-17 al 2026-12-19 se reunieron el 2026-12-25 de lo que ya estaba escrito en el proyecto (comentarios del código, `CLAUDE.md`, las ideas realizadas y el historial de git). Si alguna no fue así, se corrige.
 
+## 2026-12-25 · Un candado se puede abrir probando, sin haber visto la clave
+
+- **Se eligió:** que el candado del baúl se abra con la combinación buena aunque no se hayan mirado los banderines, y que equivocarse no cueste nada.
+- **Se descartó:** pedir que antes se miren los banderines (quien ya sepa la clave se encontraría con que la buena no abre) y castigar los fallos.
+- **Por qué:** son 64 combinaciones: probarlas todas cansa más que mirar los banderines, y nadie se queda atascado.
+
+## 2026-12-25 · El cuaderno se abre delante del candado y deja ver la tapa
+
+- **Se eligió:** una hoja que ocupa la parte de abajo de la pantalla, por encima del candado, que se queda como estaba.
+- **Se descartó:** una hoja a pantalla completa: habría que recordar las tres formas de la tapa mientras se mira.
+- **Por qué:** el acertijo es darse cuenta de que la forma dice qué banderín mirar, no tener buena memoria.
+
 ## 2026-12-25 · En los acertijos, con un objeto seleccionado solo se puede usar ese objeto
 
 - **Se eligió:** mientras hay un objeto seleccionado, tocar cualquier sitio es intentar usarlo ahí. Si no sirve, se dice algo y sigue seleccionado; para mirar, elegir un poste o acostarse, primero se suelta. Las salidas y la pausa sí funcionan.

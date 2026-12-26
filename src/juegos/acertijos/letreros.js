@@ -1,4 +1,4 @@
-// Los letreros de las salidas, el botón de pausa y la bandeja de los acertijos: dónde van y qué parte de la pantalla responde por ellos.
+// Los letreros de las salidas, los botones de arriba, la bandeja y las vistas de cerca de los acertijos: dónde van y qué parte de la pantalla responde por ellos.
 //
 // Aquí no hay nada de Phaser: lo usan la escena, para colocarlos, y el revisor, para avisar si alguno queda
 // encima de algo que se tiene que tocar. Van por encima del dibujo: donde hay uno, el toque es suyo.
@@ -8,6 +8,8 @@ import { CABEN } from './reglas.js';
 
 // Las medidas, en píxeles del juego (la pantalla mide 540 x 675).
 export const BARRA = { y: 30, xPausa: 32 }; // la barra de arriba y el botón de pausa (desde su cartel se sale al menú)
+// El botón del cuaderno, en la barra, al lado de la pausa: justo a la distancia en que sus zonas de toque no se pisan.
+export const BOTON_CUADERNO = { x: BARRA.xPausa + TOQUE_MINIMO, ancho: 40, alto: 44, hacia: 'abajo' };
 export const SALIDA = {
   margen: 6, // espacio entre el letrero y el borde de la pantalla
   yArriba: 108, // altura de un letrero de 'arriba': debajo de la barra
@@ -27,6 +29,28 @@ export const BANDEJA = {
   sube: 6, // cuánto se levanta la casilla del objeto seleccionado, y con ella su zona de toque
   pestana: 166, // ancho máximo de la pestaña: un texto más largo se parte en renglones
 };
+
+// Una vista de cerca es un papel grande que tapa el lugar, con su dibujo y, debajo, una fila de botones. La barra de
+// arriba se sigue viendo, apagada. Las coordenadas de su dibujo se cuentan desde la esquina de `dibujo`.
+export const VISTA = {
+  papel: { x: 14, y: 56, ancho: 512, alto: 608 },
+  dibujo: { x: 20, y: 62, ancho: 500, alto: 510 },
+};
+// La hoja del cuaderno es una vista más baja: delante del candado deja a la vista la tapa del baúl, y así se compara
+// una cosa con la otra sin memorizar nada.
+export const HOJA = {
+  papel: { x: 14, y: 262, ancho: 512, alto: 402 },
+  dibujo: { x: 40, y: 322, ancho: 460, alto: 240 },
+};
+export const FILA_DE_BOTONES = { y: 622, anchoMaximo: 240, separacion: 14 }; // la de abajo de una vista o de la hoja
+// Las ruedas de un candado, medidas sobre el dibujo de su vista. `tapa` es hasta dónde puede llegar, hacia abajo, lo
+// pintado en la tapa: más abajo están el candado y la hoja del cuaderno.
+export const RUEDA = { ancho: 112, alto: 124, paso: 136, y: 316, tapa: 196 };
+export const PROBAR = { y: 446, ancho: 250 }; // el botón de probar a abrir, debajo de las ruedas
+
+// Dónde va el centro de la rueda número `lugar` (0 = la de la izquierda) de un candado de `cuantas`, sobre el dibujo de
+// su vista. En la tapa, el banderín de cada rueda se pinta en su misma `x`.
+export const puntoDeRueda = (lugar, cuantas) => ({ x: VISTA.dibujo.ancho / 2 + (lugar - (cuantas - 1) / 2) * RUEDA.paso, y: RUEDA.y });
 
 // Lo que pone el letrero: el nombre del lugar y el hueco de la flecha, que va a la derecha solo si se sale por ahí.
 export const textoDeSalida = ({ lado }, nombre) => (lado === 'derecha' ? nombre + SALIDA.hueco : SALIDA.hueco + nombre);
@@ -64,3 +88,6 @@ export const toqueDeBandeja = () => ({
 
 // El rectángulo de la pantalla que responde por el botón de pausa.
 export const toqueDePausa = () => toqueEnPantalla(BARRA.xPausa, BARRA.y, PAUSA.ancho, PAUSA.alto, PAUSA.hacia);
+
+// Y el que responde por el del cuaderno.
+export const toqueDeCuaderno = () => toqueEnPantalla(BOTON_CUADERNO.x, BARRA.y, BOTON_CUADERNO.ancho, BOTON_CUADERNO.alto, BOTON_CUADERNO.hacia);
