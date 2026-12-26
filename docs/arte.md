@@ -15,20 +15,20 @@ Para que un dibujo entre al juego sin retocarlo:
 
 ## Pedido ahora: los peces de la pesca
 
-En la pesca hay nueve capturas. Tres ya son recortes de sus dibujos; las otras seis son siluetas de un solo color hechas con código, y son las que se pidieron.
+En la pesca hay nueve capturas. Tres ya son recortes de sus dibujos; las otras seis son las que se pidieron. Mientras llegan, desde el 2026-12-25 se ven con un temporal hecho con IA; antes eran siluetas de un solo color hechas con código.
 
-- **Hacia dónde miran:** a la izquierda, como las siluetas de hoy.
+- **Hacia dónde miran:** a la izquierda, como los temporales de hoy.
 - **Tamaño:** el pez se ve, como mucho, de 120 de ancho en la pantalla del juego (240 puntos reales en el teléfono). Dibujarlo de unos 600 de ancho o más da margen de sobra.
 - **Que se reconozca por la silueta:** antes de pescarlo por primera vez, el pez se ve como una sombra.
 
 | Captura | Zona | Cómo es en el juego | Hoy se ve como | Estado | Archivo |
 |---|---|---|---|---|---|
-| Sardina | orilla | 10 a 20 cm; la más común | silueta larga, azul gris | pedido | `pez-sardina.png` |
-| Mojarra | orilla | 15 a 30 cm; algo más rápida | silueta alta, mostaza | pedido | `pez-mojarra.png` |
-| Bagre | media | 30 a 60 cm; tira hacia el fondo | silueta larga, café | pedido | `pez-bagre.png` |
-| Trucha saltarina | media | 25 a 50 cm; muy rápida | silueta normal, rosa | pedido | `pez-trucha.png` |
-| Pez globo | honda | 20 a 35 cm; nervioso, se mueve a cada rato | silueta redonda, verde | pedido | `pez-globo.png` |
-| Pez dorado | honda | 40 a 80 cm; el más raro de todos | silueta normal, dorada | pedido | `pez-dorado.png` |
+| Sardina | orilla | 10 a 20 cm; la más común | temporal con IA: larga, azul gris | pedido | `pez-sardina.png` |
+| Mojarra | orilla | 15 a 30 cm; algo más rápida | temporal con IA: alta, mostaza | pedido | `pez-mojarra.png` |
+| Bagre | media | 30 a 60 cm; tira hacia el fondo | temporal con IA: larga, café, con bigotes | pedido | `pez-bagre.png` |
+| Trucha saltarina | media | 25 a 50 cm; muy rápida | temporal con IA: rosa, con motitas | pedido | `pez-trucha.png` |
+| Pez globo | honda | 20 a 35 cm; nervioso, se mueve a cada rato | temporal con IA: redonda, verde, con púas | pedido | `pez-globo.png` |
+| Pez dorado | honda | 40 a 80 cm; el más raro de todos | temporal con IA: dorada, de aletas largas | pedido | `pez-dorado.png` |
 | Patito de hule | orilla | 8 a 12 cm | recorte de su dibujo del baño | ya es suyo | `pez-patito.png`, si lo redibuja |
 | Salvavidas perdido | media | 40 a 45 cm | recorte de su dibujo del barco | ya es suyo | `pez-salvavidas.png`, si lo redibuja |
 | Estrella caída | honda | 5 a 9 cm; tira hacia arriba | recorte de su dibujo de la luna | ya es suyo | `pez-estrella.png`, si lo redibuja |
@@ -55,7 +55,7 @@ Los gatos caminando miran a la izquierda. Las caras deben medir lo mismo que el 
 
 ## Lo que va a pedir la aventura nueva
 
-Todavía no se ha pedido nada: primero hace falta la historia (`docs/historia.md`). Sirve para saber de qué tamaño es el encargo.
+Todavía no se ha pedido nada: primero hace falta la historia (`docs/historia.md`). Sirve para saber de qué tamaño es el encargo. El primer capítulo ya tiene su propia lista, más larga que este cálculo, en `docs/capitulos/capitulo-1.md`.
 
 El primer capítulo son tres lugares y unos cinco acertijos. Con eso, pedirá más o menos:
 
@@ -90,8 +90,18 @@ Mientras llega un dibujo se puede usar algo temporal, hecho de cualquiera de est
 Reglas:
 
 - Todo temporal se anota en esta página, en la fila de lo que suple.
-- Nunca se presenta como dibujo suyo. Si un temporal hecho con IA llega a publicarse, los créditos tienen que decirlo. Hoy no hay ninguno.
+- Nunca se presenta como dibujo suyo. El juego que usa un temporal hecho con IA lo avisa en su propia pantalla.
 - Se retira cuando llega su dibujo, y la fila pasa a «puesto en el juego».
+
+### Los temporales hechos con IA que hay ahora
+
+| Qué | Desde | Cómo se hizo | Dónde lo avisa el juego |
+|---|---|---|---|
+| Los seis peces de la pesca | 2026-12-25 | Una sola lámina de Gemini, recortada con código. El estilo se describió con palabras: no se le envió ningún dibujo de ella. | Al pie de la libreta: «Peces temporales, hechos con IA» |
+
+Son de lápiz de color, con escamas y contorno: más detallados que los dibujos de ella, que son planos. Falta enseñárselos y que esté de acuerdo antes de publicar una versión con ellos.
+
+Para poner un temporal hecho con IA: el archivo va en `public/generadas/` y su línea, en `src/comun/generadas.js`, con el juego en que se usa (`juego: 'pesca'`). `npm run comprobar` avisa si falta el archivo, si no dice el juego o si ese juego todavía no sabe dar el aviso.
 
 ## Cómo entra al juego un dibujo nuevo
 

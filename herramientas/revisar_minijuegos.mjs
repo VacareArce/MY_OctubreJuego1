@@ -125,6 +125,17 @@ grupo('1. Imágenes', () => {
     if (!/^[a-z0-9-]+\.png$/.test(imagen.archivo ?? '')) problemas.push(`arte.js, «${imagen.clave}»: el archivo debe ser un PNG con nombre en minúsculas y sin espacios, y es «${imagen.archivo}»`);
   }
 
+  // Las imágenes generadas dicen en qué juego se usan, porque ese juego avisa de que tiene elementos
+  // hechos con IA. Solo valen los juegos que ya saben dar ese aviso (el álbum del jardín y la libreta de la pesca).
+  for (const imagen of GENERADAS) {
+    if (!['jardin', 'pesca'].includes(imagen.juego)) problemas.push(`generadas.js, «${imagen.clave}»: falta decir en qué juego se usa (juego: 'jardin' o 'pesca'). Si es de otro juego, primero hay que enseñarle a avisar de que tiene imágenes hechas con IA`);
+    if (!/^[a-z0-9-]+\.png$/.test(imagen.archivo ?? '')) problemas.push(`generadas.js, «${imagen.clave}»: el archivo debe ser un PNG con nombre en minúsculas y sin espacios, y es «${imagen.archivo}»`);
+  }
+  // Un pez generado tiene que llamarse como una captura que existe: 'pez-' y su clave.
+  for (const imagen of GENERADAS.filter((imagen) => imagen.juego === 'pesca')) {
+    if (!PECES.some((pez) => imagen.clave === `pez-${pez.clave}`)) problemas.push(`generadas.js, «${imagen.clave}»: no hay ninguna captura con esa clave en src/juegos/pesca/peces.js`);
+  }
+
   // Cada calcomanía se recorta de una ilustración que existe, con el centro dentro de ella.
   // (El borde del recorte sí puede asomarse un poco fuera, como el del gato mago: esa franja sale en blanco.)
   const anchoOriginal = ANCHO / ESCALA_ILUSTRACION;
