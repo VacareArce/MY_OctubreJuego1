@@ -23,7 +23,7 @@ const PASOS = [
   { nombre: 'Linter (errores de escritura en el código)', aparte: 'npm run lint', comando: [eslint, '.'] },
   { nombre: 'Campaña (datos, textos, partida automática, reglas y guardado)', aparte: 'npm run revisar', comando: ['herramientas/revisar_aventura.mjs'] },
   { nombre: 'Textos (claves del catálogo y los dos idiomas)', aparte: 'node herramientas/revisar_textos.mjs', comando: ['herramientas/revisar_textos.mjs'] },
-  { nombre: 'Minijuegos (datos, imágenes y reglas del jardín y la pesca)', aparte: 'node herramientas/revisar_minijuegos.mjs', comando: ['herramientas/revisar_minijuegos.mjs'] },
+  { nombre: 'Minijuegos y sonido (datos, imágenes, sonidos y reglas del jardín y la pesca)', aparte: 'node herramientas/revisar_minijuegos.mjs', comando: ['herramientas/revisar_minijuegos.mjs'] },
   { nombre: 'Documentación generada al día', aparte: 'npm run docs -- --comprobar', comando: ['herramientas/generar_docs.mjs', '--comprobar'] },
   // Se compila en temp/ (que no se sube a GitHub) para no tocar dist/, donde queda lo que se publica.
   { nombre: 'El juego compila', aparte: 'npm run build', comando: [vite, 'build', '--outDir', 'temp/compilado-de-prueba', '--emptyOutDir', '--logLevel', 'warn'] },

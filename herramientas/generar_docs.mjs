@@ -134,12 +134,13 @@ function mapa() {
   let md = AVISO + '# Mapa del proyecto\n\nCada archivo con la frase de su primera línea. Si creas un archivo, empieza por un comentario que diga qué es y aparecerá aquí.\n';
   md += '\n## `src/` — el juego\n\n' + arbol(en('src'));
   md += '\n## `herramientas/` — lo que se corre a mano\n\n' + arbol(en('herramientas'));
-  md += '\n## `public/` — imágenes\n\n';
+  md += '\n## `public/` — imágenes y sonido\n\n';
   md += '- **ilustraciones/** — las 16 ilustraciones originales de mayedecolores. No se modifican.\n';
   md += '- **derivados/recortes/** — gatos, brazos y objetos recortados de las ilustraciones (los generan los scripts de `herramientas/imagenes/`).\n';
   md += '- **derivados/escenarios/** — ilustraciones sin gatos ni brazo, para el minijuego de los gatos (también generadas).\n';
   md += '- **arte/** — el arte nuevo que mayedecolores dibuja para el juego (ver `src/comun/arte.js` y `docs/arte.md`).\n';
   md += '- **generadas/** — imágenes hechas con IA, si algún día se agregan (ver `src/comun/generadas.js`).\n';
+  md += '- **sonido/** — la música y los efectos (ver `src/comun/sonidos.js` y `docs/sonido.md`).\n';
   return md;
 }
 

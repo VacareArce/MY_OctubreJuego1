@@ -22,6 +22,8 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
   - `listaCalcomanias.js` — Calcomanías: recortes ovalados de las ilustraciones, con borde blanco, que se usan como personajes y objetos en los niveles 2 a 5.
   - `progreso.js` — Guarda en el navegador qué minijuegos ya se completaron y hasta qué nivel se llegó.
   - `pruebas.js` — Ayudante de pruebas: atajos para probar el juego desde la consola del navegador (window.pruebas).
+  - `sonido.js` — El sonido del juego: el único módulo por el que pasan la música y los efectos.
+  - `sonidos.js` — Los sonidos del juego: la lista de la música y los efectos, con sus archivos y su volumen.
   - **textos/**
     - `aventura.js` — Textos de interfaz de la campaña (la aventura de los encargos).
     - `catalogo.js` — El catálogo: todos los textos de interfaz del juego, reunidos de los archivos de esta carpeta.
@@ -73,13 +75,13 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
     - `peces.js` — Lo que se puede pescar en el nivel 5.
     - `reglas.js` — Reglas de la pesca (nivel 5).
 - **menu/**
-  - `Arranque.js` — Primera escena: carga las ilustraciones y prepara las calcomanías.
+  - `Arranque.js` — Primera escena: carga las ilustraciones y los efectos de sonido, y prepara las calcomanías.
   - `FinNivel.js` — Pantalla que aparece al ganar o perder.
   - `historial.js` — Versiones antiguas del juego, para ver cómo fue creciendo.
   - `ListaMinijuegos.js` — Lista de los cuatro minijuegos: una tarjeta por cada uno, con un botón para volver al menú.
   - `Menu.js` — Menú principal: título, crédito de la artista y dos tarjetas grandes, Campaña y Minijuegos.
   - `minijuegos.js` — Los minijuegos y la campaña: lo que muestra el menú y la portada de cada uno (título, reglas, niveles si los tiene y opciones del modo desarrollador).
-  - `opciones.js` — Cartel de opciones del menú principal: por ahora, elegir el idioma del juego.
+  - `opciones.js` — Cartel de opciones del menú principal: elegir el idioma del juego, y encender o apagar la música y los efectos.
   - `Portada.js` — Portada de un minijuego o de la campaña: se ve al elegirlo en el menú.
   - `Versiones.js` — Pantalla discreta con las versiones antiguas de un juego.
 
@@ -90,9 +92,10 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
 - `generar_docs.mjs` — Genera la documentación viva: tablas y mapas que salen del propio código.
 - `publicar.mjs` — Publica el juego en GitHub Pages, con las versiones antiguas incluidas.
 - `revisar_aventura.mjs` — Revisa la aventura: datos, textos, una partida automática, las reglas y el guardado.
-- `revisar_minijuegos.mjs` — Revisa los minijuegos: que sus datos e imágenes estén completos y que las reglas del jardín y de la pesca funcionen.
+- `revisar_minijuegos.mjs` — Revisa los minijuegos y el sonido: que sus datos, imágenes y sonidos estén completos y que las reglas del jardín y de la pesca funcionen.
 - `revisar_poses.mjs` — Revisa las poses de los brazos: dice cuánto se dobla el codo en cada una y avisa si alguna es incómoda.
 - `revisar_textos.mjs` — Revisa los textos de todo el juego: claves del catálogo que faltan o sobran, y textos sin alguno de sus idiomas.
+- `sonido_de_prueba.mjs` — Genera los sonidos temporales de public/sonido/: archivos WAV hechos con código, para probar el sonido mientras llega la música de verdad.
 - **imagenes/**
   - `preparar_brazos.py` — Prepara el brazo de la protagonista en cada ilustración del nivel 1.
   - `preparar_cuerpos.py` — Prepara el cuerpo articulado de la protagonista (día 13: cuerpo entero; día 6: de la cintura para arriba).
@@ -101,10 +104,11 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
   - `regenerar.py` — Regenera las imágenes derivadas, todas o solo las de unos días, en el orden correcto.
   - `ver_recortes.py` — Muestra, ampliados y con cuadrícula, los recortes del brazo de un día y avisa si en reposo no coinciden con el dibujo.
 
-## `public/` — imágenes
+## `public/` — imágenes y sonido
 
 - **ilustraciones/** — las 16 ilustraciones originales de mayedecolores. No se modifican.
 - **derivados/recortes/** — gatos, brazos y objetos recortados de las ilustraciones (los generan los scripts de `herramientas/imagenes/`).
 - **derivados/escenarios/** — ilustraciones sin gatos ni brazo, para el minijuego de los gatos (también generadas).
 - **arte/** — el arte nuevo que mayedecolores dibuja para el juego (ver `src/comun/arte.js` y `docs/arte.md`).
 - **generadas/** — imágenes hechas con IA, si algún día se agregan (ver `src/comun/generadas.js`).
+- **sonido/** — la música y los efectos (ver `src/comun/sonidos.js` y `docs/sonido.md`).

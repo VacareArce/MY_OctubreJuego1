@@ -20,4 +20,9 @@ export const COMUN = {
 
   // El cartel de opciones (src/menu/opciones.js).
   'opciones.titulo': { es: 'Opciones', en: 'Options' },
+  'opciones.sonido': { es: 'Sonido', en: 'Sound' },
+  'opciones.musica.si': { es: 'Música: sí', en: 'Music: on' },
+  'opciones.musica.no': { es: 'Música: no', en: 'Music: off' },
+  'opciones.efectos.si': { es: 'Efectos: sí', en: 'Effects: on' },
+  'opciones.efectos.no': { es: 'Efectos: no', en: 'Effects: off' },
 };

@@ -15,7 +15,7 @@ Juego web (Phaser 3 + Vite, JavaScript) con una **campaña** (una aventura de ex
 
 ## Cómo está organizado
 
-- `src/comun/` — lo que comparten todos los juegos (configuración, botones, carteles, calcomanías).
+- `src/comun/` — lo que comparten todos los juegos (configuración, botones, carteles, calcomanías, sonido).
 - `src/comun/textos/` — el catálogo de textos de interfaz, un archivo por parte del juego.
 - `src/menu/` — arranque, menú, lista de minijuegos, opciones, fin de nivel, versiones.
 - `src/juegos/<juego>/` — cada juego con su escena, sus datos y sus reglas: `aventura` (la campaña), `gatos`, `cosecha`, `jardin`, `pesca`.
@@ -32,6 +32,7 @@ El detalle archivo por archivo está en `docs/mapa.md`. Las recetas de cambios c
 - El juego mide 540×675 (se pinta al doble con zoom de cámara). Las coordenadas de las ilustraciones originales son 1080×1350; las del juego, la mitad.
 - El progreso se guarda en `localStorage` con llaves `dias-de-gatos.*`.
 - **Se piensa primero en el teléfono**, donde el juego se ve a dos tercios de su tamaño. La letra se elige por nombre (`LETRA.chica`, `normal`, `grande`, `titulo`, en `src/comun/config.js`) y nunca baja de `LETRA.chica`. Lo que se toca se hace con `crearRotuloTocable` o `hacerTocable` (`src/comun/interfaz.js`), que dan una zona de al menos `TOQUE_MINIMO`. Los textos se escriben de corrido, sin `\n`: quien los dibuja parte los renglones.
+- **El sonido pasa por `src/comun/sonido.js`:** `sonar(clave)` para un efecto y `ponerMusica(clave)` para la música; las escenas no usan `this.sound`. Los sonidos se declaran en `src/comun/sonidos.js` y sus archivos van en `public/sonido/`. El juego nunca depende de que algo suene.
 
 ## Textos e idioma
 
@@ -53,8 +54,8 @@ El detalle archivo por archivo está en `docs/mapa.md`. Las recetas de cambios c
 ## Cómo se prueba
 
 - **Antes de dar un cambio por terminado: `npm run comprobar`.** Corre el linter, los revisores (campaña, textos y minijuegos), mira que la documentación generada esté al día y compila el juego. Tarda unos diez segundos; si un paso falla, muestra lo que dijo y cómo repetir solo ese. No reemplaza abrir el juego: cómo se ve y se siente solo se comprueba jugando.
-- Los revisores viven en `herramientas/`: `revisar_aventura.mjs` (la campaña), `revisar_textos.mjs` (claves del catálogo que faltan o sobran, y textos sin algún idioma, en todo `src/`) y `revisar_minijuegos.mjs` (imágenes, datos y las reglas del jardín y la pesca). Una regla nueva en `reglas.js` lleva su prueba en el revisor que le toca.
-- `npm run dev` y abrir `http://localhost:5173`. `window.juego` es la instancia de Phaser y `window.pruebas` (`src/comun/pruebas.js`, solo en local o con `?debug`) trae atajos: `await pruebas.nivel(4)`, `pruebas.ofrecer()`, `pruebas.acercar(x, y, veces)`, `pruebas.congelar()`, `pruebas.estado()`.
+- Los revisores viven en `herramientas/`: `revisar_aventura.mjs` (la campaña), `revisar_textos.mjs` (claves del catálogo que faltan o sobran, y textos sin algún idioma, en todo `src/`) y `revisar_minijuegos.mjs` (imágenes, datos, sonidos y las reglas del jardín y la pesca). Una regla nueva en `reglas.js` lleva su prueba en el revisor que le toca.
+- `npm run dev` y abrir `http://localhost:5173`. `window.juego` es la instancia de Phaser y `window.pruebas` (`src/comun/pruebas.js`, solo en local o con `?debug`) trae atajos: `await pruebas.nivel(4)`, `pruebas.ofrecer()`, `pruebas.acercar(x, y, veces)`, `pruebas.congelar()`, `pruebas.estado()`, `pruebas.sonido()`.
 - `?debug` (escondites y huesos), `?rapido` (jardín ×10), `?laboratorio` (animación del brazo), `?nivel=<Escena>` (abre un juego directo). Las tres primeras también se encienden con el engranaje de la portada (modo desarrollador, `src/comun/desarrollo.js`).
 - Cada minijuego, y la campaña, se declara en `src/menu/minijuegos.js` (título, reglas, niveles, opciones de desarrollo); su portada es `src/menu/Portada.js`.
 - Las animaciones corren lento si la pestaña está en segundo plano: probar con la pestaña visible.
@@ -75,7 +76,7 @@ Las ideas para el juego se anotan en `docs/ideas/`, dentro del repositorio.
 - **Qué sigue:** `docs/rumbo.md` ordena las ideas: en «Ahora», como mucho una cosa por carril (arte, música, código y diseño); hasta cinco en «Después»; y el resto sin compromiso. Trae también los cinco pasos de cada cambio (elegir, delimitar, hacer por etapas jugables, verificar, cerrar).
 - **Antes de empezar un cambio:** llenar su ficha en el rumbo (qué cambia para quien juega, qué queda fuera y cómo se sabe que está).
 - **Qué arte hace falta:** `docs/arte.md`. Al necesitar un dibujo que no existe o al usar un elemento temporal, anotarlo allí; al recibir un dibujo de ella, marcarlo. Estos documentos se van escribiendo a medida que el juego avanza, no por adelantado.
-- **Qué música y sonidos hacen falta:** `docs/sonido.md`, que es además la guía para el músico (qué se le pide, cómo entrega y cómo se integra). Hoy el juego no tiene sonido: ver la idea 10 en `docs/ideas/`.
+- **Qué música y sonidos hacen falta:** `docs/sonido.md`, que es además la guía para el músico (qué se le pide, cómo entrega y cómo se integra). Hoy solo hay sonidos de prueba, anotados allí como temporales; la receta es «Agregar un sonido», en `docs/guia.md`, y lo que falta está en la idea 10 de `docs/ideas/`.
 - **Al tomar una decisión que alguien podría querer deshacer** (de diseño o de estructura): anotarla arriba en `docs/decisiones.md`, en cuatro líneas, con lo que se descartó y por qué.
 
 ## Publicación

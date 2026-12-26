@@ -7,7 +7,9 @@
 //   pruebas.ofrecer()             la protagonista ofrece la vida ahora mismo
 //   await pruebas.esperar(900)    deja pasar 900 milisegundos
 //   pruebas.congelar()            detiene todo para mirarlo con calma (pruebas.seguir() lo reanuda)
+//   pruebas.sonido()              qué música suena y por dónde va, y qué está encendido
 import { ANCHO, ALTO, NITIDEZ } from './config.js';
+import { estadoDelSonido } from './sonido.js';
 
 const NIVEL_DE_GATOS = 'NivelAtrapaGatos';
 const LLAVE_RONDA = 'atrapa.ronda'; // la misma que usa NivelAtrapaGatos.js
@@ -88,6 +90,12 @@ export function instalarPruebas(juego) {
     },
     alejar() {
       escena().cameras.main.setZoom(NITIDEZ).setScroll(0, 0);
+    },
+
+    // Un resumen de cómo está el sonido, para comprobarlo sin oírlo: qué está encendido, qué pieza
+    // suena y por qué segundo va (si al cambiar de dibujo sigue creciendo, la música no volvió a empezar).
+    sonido() {
+      return estadoDelSonido();
     },
 
     // Un resumen de cómo está el nivel de los gatos, para comprobar sin mirar.

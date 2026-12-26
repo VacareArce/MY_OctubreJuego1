@@ -26,7 +26,7 @@ Corre seis comprobaciones seguidas y al final dice cuáles pasaron. Si una falla
 | Linter | Nombres mal escritos, cosas que se importan y no se usan, claves repetidas en una lista | `npm run lint` |
 | Campaña | Datos y textos de la aventura, una partida automática, reglas y guardado | `npm run revisar` |
 | Textos | Que cada clave pedida con `t()` exista, que no sobren claves y que a ningún texto le falte un idioma | `node herramientas/revisar_textos.mjs` |
-| Minijuegos | Que las imágenes existan, que los datos cuadren y que las reglas del jardín y de la pesca funcionen | `node herramientas/revisar_minijuegos.mjs` |
+| Minijuegos y sonido | Que las imágenes y los sonidos existan, que los datos cuadren y que las reglas del jardín y de la pesca funcionen | `node herramientas/revisar_minijuegos.mjs` |
 | Documentación | Que `docs/` esté al día con el código | `npm run docs -- --comprobar` |
 | Compilación | Que el juego compile: archivos y nombres importados que existen | `npm run build` |
 
@@ -147,6 +147,7 @@ En local (`npm run dev`) o con `?debug`, la consola del navegador tiene `window.
 | `await pruebas.esperar(900)` | deja pasar 900 milisegundos |
 | `pruebas.estado()` | resumen: nivel, vidas, dónde están el codo y la mano |
 | `pruebas.abrir('Jardin')` | abre cualquier escena por su clave |
+| `pruebas.sonido()` | qué está encendido, qué música suena y por qué segundo va |
 
 Para agregar un atajo, sumarlo al objeto de `instalarPruebas` con un comentario de una línea. En el juego publicado no existe.
 
@@ -185,6 +186,36 @@ Lo que se ajusta en cada sitio:
 ## Poner en el juego un dibujo nuevo de mayedecolores
 
 El arte que ella dibuja para el juego va en `public/arte/` y se declara en `src/comun/arte.js`. Los pasos, los nombres de archivo y lo que está pedido están en [arte.md](arte.md), en «Cómo entra al juego un dibujo nuevo».
+
+## Agregar un sonido
+
+Todo el sonido pasa por `src/comun/sonido.js`. La lista de sonidos es `src/comun/sonidos.js` y los archivos van en `public/sonido/`. Qué sonidos hacen falta y cómo se entregan está en [sonido.md](sonido.md).
+
+1. **Los archivos.** Dos por sonido, con el nombre de su clave, en minúsculas y con guiones: `efecto-acierto.ogg` y `efecto-acierto.m4a`. Se copian a `public/sonido/`. Los WAV originales no van en el proyecto.
+2. **El renglón**, en `src/comun/sonidos.js`:
+
+   ```js
+   { clave: 'efecto-acierto', tipo: 'efecto', archivos: ['efecto-acierto.ogg', 'efecto-acierto.m4a'], volumen: 0.6 },
+   ```
+
+   `tipo` es `'musica'` o `'efecto'`, y `volumen` va de 0 a 1. Una música que se toca una sola vez (un cierre) lleva además `bucle: false`.
+3. **La llamada**, si el juego todavía no pide ese sonido. Las dos funciones se importan de `src/comun/sonido.js`:
+   - Un efecto: `sonar('efecto-acierto')`, en el momento en que pasa.
+   - Una música: `ponerMusica('musica-menu')`, en el `create` de la escena donde suena. Si ya es la que suena, no se corta; si suena otra, funde de una a la otra.
+4. **Oírlo.** Con `npm run dev`, jugar hasta donde suena y ajustar `volumen` de oído. `pruebas.sonido()`, en la consola, dice qué música suena. Al final, `npm run comprobar`.
+
+Si el renglón ya existía, no se añade otro: se cambian sus `archivos`.
+
+- **Con la lista vacía (`archivos: []`)**, el juego ya llama a ese sonido pero todavía no existe: no suena. Así está hoy `musica-menu`.
+- **Con `temporal: true`**, suena un sonido de prueba. Al llegar el de verdad se ponen sus dos archivos, se quita `temporal: true`, se borra el archivo `temporal-…` y se anota en la tabla «Lo temporal» de [sonido.md](sonido.md).
+
+Para saber:
+
+- Los efectos se cargan al arrancar el juego; cada música se descarga cuando se pide y se suelta cuando deja de sonar.
+- El navegador no deja sonar nada hasta el primer toque. Si una música se pide antes, empieza con ese toque.
+- La música y los efectos se encienden y se apagan por separado en «Opciones».
+- Un sonido de prueba puede ser un solo archivo, también WAV, y se llama `temporal-<clave>`. Los cuatro de hoy los hace `node herramientas/sonido_de_prueba.mjs`.
+- `npm run comprobar` falla si a un sonido le falta un archivo o uno de los dos formatos, si el nombre no coincide con la clave, si en `public/sonido/` hay un archivo que la lista no nombra, si el código pide un sonido que no está en la lista o si todo el sonido pasa de 8 MB.
 
 ## Usar una imagen generada con IA
 

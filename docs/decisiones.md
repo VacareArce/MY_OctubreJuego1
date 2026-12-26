@@ -6,6 +6,30 @@ Cada entrada lleva la fecha, qué se eligió, qué se descartó (si quedó anota
 
 Las entradas del 2026-12-17 al 2026-12-19 se reunieron el 2026-12-25 de lo que ya estaba escrito en el proyecto (comentarios del código, `CLAUDE.md`, las ideas realizadas y el historial de git). Si alguna no fue así, se corrige.
 
+## 2026-12-25 · El sonido pasa por un solo módulo, y la música no es de ninguna escena
+
+- **Se eligió:** `sonar` y `ponerMusica`, de `src/comun/sonido.js`; las escenas no usan el sonido de Phaser. La música la lleva el módulo: pedir la pieza que ya suena no la corta, y pedir otra funde de una a la otra.
+- **Se descartó:** que cada escena maneje su música.
+- **Por qué:** la campaña reinicia su escena en cada cambio de dibujo, y la música volvería a empezar cada vez.
+
+## 2026-12-25 · El juego descarga cada sonido por su cuenta, y la música solo mientras suena
+
+- **Se eligió:** los efectos se descargan al arrancar y cada música cuando se pide; al dejar de sonar, se suelta de la memoria. El módulo los baja y los descifra él mismo, probando el `.ogg` y después el `.m4a`.
+- **Se descartó:** cargar toda la música al arrancar (un minuto ya descifrado ocupa unos 20 MB) y usar el cargador de la escena (`this.load.audio`): se pierde si la escena se reinicia a media descarga y no prueba el segundo formato cuando el primero falla.
+- **A cambio:** al volver a una música ya soltada hay que descifrarla otra vez, y el juego no espera a los efectos para empezar (tardan un instante).
+
+## 2026-12-25 · Un sonido se llama como su archivo, y el juego puede pedirlo antes de que exista
+
+- **Se eligió:** la clave es el nombre del archivo (`musica-dia`). Un renglón con `archivos: []` es un sonido que el juego ya pide y todavía no existe: no suena. Un temporal se llama `temporal-<clave>` y lleva `temporal: true`.
+- **Se descartó:** claves cortas distintas del archivo (`'dia'`), y que pedir un sonido que no está en la lista pasara sin avisar: un nombre mal escrito no se notaría nunca.
+- **Por qué:** así el músico pone sus archivos y cambia un renglón, sin tocar las escenas, y `npm run comprobar` avisa de cualquier nombre que no cuadre.
+
+## 2026-12-25 · Los sonidos de prueba suenan en el juego, y todo empieza encendido
+
+- **Se eligió:** tratarlos como a los dibujos temporales: suenan en el juego tal como está y se anotan en `docs/sonido.md`. La música y los efectos están encendidos la primera vez, y en «Opciones» solo se encienden o se apagan.
+- **Se descartó:** que los de prueba solo se oyeran al desarrollar, y un volumen graduable (queda como idea 10.g).
+- **Por decidir:** si se publica una versión antes de tener sonido de verdad, hay que elegir si sale con ellos o en silencio.
+
 ## 2026-12-25 · Mientras llegan sus dibujos, lo que falta se genera con IA
 
 - **Se eligió:** no esperar los dibujos para avanzar. Lo que falta se genera con IA como temporal, empezando por los seis peces de la pesca.
