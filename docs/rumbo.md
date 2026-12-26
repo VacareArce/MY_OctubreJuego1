@@ -24,7 +24,7 @@ Se suma un músico. Hoy el juego no tiene ningún sonido.
 - **Cómo se sabe que está:** él tiene la guía (`docs/sonido.md`), está hablado lo de «Para hablar con él» y existe una primera pieza para oírla en un teléfono.
 - **Ya está preparado dónde entra el sonido** (10.a, en el carril de código): con una pieza suya en la mano, se sigue «Agregar un sonido», en `docs/guia.md`.
 
-### Código · 9.e: el motor de los acertijos, etapa 6
+### Código · 9.e: el motor de los acertijos, etapa 7
 
 El plan completo, con sus nueve etapas, está en `docs/motor-de-acertijos.md`. Aprobado el 2026-12-25.
 
@@ -32,13 +32,15 @@ El plan completo, con sus nueve etapas, está en `docs/motor-de-acertijos.md`. A
 
 **La etapa 5 (el mapa y el rumbo) se hizo el 2026-12-26: con ella se juegan los cinco acertijos del capítulo 1. Falta probarla en un teléfono de verdad,** sobre todo para saber si la lunita del mapa basta como pista y si el rumbo resulta demasiado fácil. La construyó un agente, la leyó un revisor y se jugó en el navegador.
 
-**La etapa 6 (el arte temporal y la primera prueba) se hizo el 2026-12-26: los tres lugares se ven con 19 imágenes temporales hechas con IA, y el capítulo lo jugó entero, sin conocer las respuestas, un agente de IA. Falta que lo juegue una persona, y probarlo en un teléfono de verdad.** Lo que salió de la prueba, y cómo hacerla con una persona, está en `docs/capitulos/capitulo-1.md`: no se cambió nada todavía, es la lista para decidir. También falta enseñarle las imágenes a ella antes de publicar una versión que las lleve. Lo que sigue es la etapa 7: las pistas.
+**La etapa 6 (el arte temporal y la primera prueba) se hizo el 2026-12-26: los tres lugares se ven con 19 imágenes temporales hechas con IA, y el capítulo lo jugó entero, sin conocer las respuestas, un agente de IA. Falta que lo juegue una persona, y probarlo en un teléfono de verdad.** Lo que salió de la prueba, y cómo hacerla con una persona, está en `docs/capitulos/capitulo-1.md`: no se cambió nada todavía, es la lista para decidir. También falta enseñarle las imágenes a ella antes de publicar una versión que las lleve.
 
-La ficha de la etapa 6:
+**La etapa 7 (las pistas) se hizo el 2026-12-26: un botón «?» enseña los acertijos que se pueden intentar y, al elegir uno, un gato da una pista; son tres por acertijo y las pedidas se pueden releer. Falta probarla en un teléfono de verdad,** y ver con una persona si las pistas ayudan sin dar la respuesta demasiado pronto. La construyó un agente, la leyó un revisor y se probó en el navegador. Lo que sigue es la etapa 8: el comienzo y el final.
 
-- **Qué cambia para quien juega:** todavía nada desde el menú. Abriendo el juego con `?nivel=Acertijos`, el muelle, la cubierta y el camarote dejan de ser formas de colores: el fondo y las cosas (el barco, la cesta, la boya, los postes, el mástil, la vela, el baúl, el barril, la hamaca, la mesa, el espejo…) son imágenes temporales hechas con IA, y el juego lo avisa en su pantalla. Los acertijos son los mismos.
-- **Qué queda fuera:** los gatos, que no se hacen con IA (siguen siendo recortes de sus dibujos o formas); lo que es la clave de un acertijo y tiene que coincidir en varios sitios, que se sigue pintando con código (las cuerdas, los banderines, los dibujos del candado, las estrellas y el mapa); la forma de la pantalla, que sigue en 540 × 675; las pistas, el comienzo y el final, y la entrada en el menú.
-- **Cómo se sabe que está:** `npm run comprobar` pasa; ninguna zona ni clave cambia, y el revisor recorre los mismos estados; las imágenes están declaradas en `src/comun/generadas.js`, anotadas en `docs/arte.md`, y no se descargan hasta entrar en la aventura; se juega entera en tamaño de teléfono y en los dos idiomas, de día y de noche; y la juega de principio a fin alguien que no conoce las respuestas, con lo que se le atascó anotado en `docs/capitulos/capitulo-1.md`.
+La ficha de la etapa 7:
+
+- **Qué cambia para quien juega:** todavía nada desde el menú. Abriendo el juego con `?nivel=Acertijos`, arriba hay un botón «?»: enseña los acertijos que se pueden intentar en ese momento y, al elegir uno, un gato da una pista. Son tres por acertijo, cada una más clara que la anterior, y las que ya se pidieron se pueden volver a leer. Pedirlas no cuesta nada, y lo pedido se guarda.
+- **Qué queda fuera:** el comienzo y el final de verdad (etapa 8), la entrada en el menú (etapa 9) y lo que salió de la primera prueba (el rumbo y la amarra demasiado fáciles, el barril y el bote que no responden, el toque que se pierde al cerrar el mapa), que sigue siendo la lista para decidir.
+- **Cómo se sabe que está:** `npm run comprobar` pasa; el revisor comprueba que cada acertijo tiene sus tres pistas en los dos idiomas, que en toda partida sin terminar hay algún acertijo del que pedir pista y que ninguno se ofrece antes de que se pueda intentar; las pistas pedidas siguen ahí al recargar; no cambia nada de lo que ya se jugaba ni la forma de lo guardado; y se juega en tamaño de teléfono y en los dos idiomas.
 
 ### Esperando un teléfono · 10.a: la tubería del sonido
 
@@ -76,7 +78,7 @@ De paso se resuelve con ella la idea 5.p: cuál gato es Lois y cuál Lestat en c
 
 Este orden es una propuesta: se cambia cuando haga falta.
 
-1. **9.c y 9.f · Las etapas 7 a 9:** las pistas de los gatos, el comienzo y el final, y la entrada en el menú.
+1. **9.f · Las etapas 8 y 9:** el comienzo y el final, y la entrada en el menú.
 2. **6.d · Probar la pantalla alta en un teléfono,** antes de pedirle los dibujos definitivos.
 
 ## Más adelante (sin orden ni compromiso)

@@ -7,7 +7,8 @@
 //   lugar:   clave del lugar donde se está
 //   momento: 'dia' o 'noche' (se cambia con un interruptor, como la hamaca)
 //   hechas:  lista de las acciones ya hechas, en el orden en que se hicieron
-//   pistas:  { clave del acertijo: cuántas pistas se han pedido } (vacío hasta la etapa 7)
+//   pistas:  { clave del acertijo: cuántas pistas se han pedido }. El que no está, ninguna. No cambian nada de lo que se puede
+//            hacer: solo se guardan para volver a leerlas
 // Lo demás (qué metas están listas, qué se lleva, qué hay en el cuaderno, si se terminó) no se guarda: se calcula a
 // partir de `hechas`.
 //
@@ -110,6 +111,18 @@ export function metas(cap, estado) {
 
 export function terminado(cap, estado) {
   return metas(cap, estado).every((meta) => meta.lista);
+}
+
+// Los acertijos de los que se puede pedir una pista ahora, como están en los datos y en su orden: los que ya se ofrecen (se
+// cumple su `requiere`) y siguen sin resolver.
+export function acertijosAbiertos(cap, estado) {
+  return cap.acertijos.filter(({ requiere, seResuelveCon }) => seCumple(cap, estado, requiere) && !estado.hechas.includes(seResuelveCon));
+}
+
+// Las pistas que ya se pidieron de un acertijo (`clave`), como están en los datos y en el orden en que se dieron.
+export function pistasPedidas(cap, estado, clave) {
+  const acertijo = cap.acertijos.find((uno) => uno.clave === clave);
+  return acertijo?.pistas.slice(0, estado.pistas[clave] ?? 0) ?? [];
 }
 
 // ¿Esta zona hace algo con el objeto que se tiene seleccionado? Lo dice su `requiere` o el de alguna de sus acciones.
@@ -225,4 +238,18 @@ export function resolver(cap, estado, clave, respuesta) {
   const { solucion, siFalla } = accion.candado;
   const abre = respuesta?.length === solucion.length && solucion.every((dibujo, rueda) => dibujo === respuesta[rueda]);
   return abre ? hacer(cap, estado, 'acierto', accion) : { estado, resultado: { tipo: 'error', dice: seDice(cap, estado, siFalla) } };
+}
+
+// Pide la pista siguiente de un acertijo (`clave`). Devuelve { estado, resultado }, como tocar():
+//   { tipo: 'pista', dice, cual, cuantas }  la que toca, en `dice`; es la número `cual` (desde 1) de las `cuantas` que tiene. En
+//                                           el estado queda apuntada una más
+//   { tipo: 'nada' }                        ese acertijo no existe, ahora no está abierto o ya se pidieron todas: no cambia nada
+export function pedirPista(cap, estado, clave) {
+  const acertijo = acertijosAbiertos(cap, estado).find((uno) => uno.clave === clave);
+  const pedidas = pistasPedidas(cap, estado, clave).length;
+  if (!acertijo || pedidas === acertijo.pistas.length) return { estado, resultado: { tipo: 'nada' } };
+  return {
+    estado: { ...estado, pistas: { ...estado.pistas, [clave]: pedidas + 1 } },
+    resultado: { tipo: 'pista', dice: [acertijo.pistas[pedidas]], cual: pedidas + 1, cuantas: acertijo.pistas.length },
+  };
 }

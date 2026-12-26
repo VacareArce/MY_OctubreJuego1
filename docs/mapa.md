@@ -49,11 +49,12 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
     - `letreros.js` — Los letreros de las salidas, los botones de arriba, la bandeja y las vistas de cerca de los acertijos: dónde van y qué parte de la pantalla responde por ellos.
     - `movimiento.js` — Mueve una cosa de un punto a otro en un arco: lo usan los objetos que vuelan a la bandeja y el gato que salta.
     - `Persecucion.js` — La persecución de la luz: la manchita del espejo va hasta un sitio y un gato salta detrás y lo araña.
+    - `Pistas.js` — Las pistas de los acertijos: el botón «?» de la barra de arriba y la hoja donde se piden y se vuelven a leer.
     - `reglas.js` — Las reglas de los acertijos: qué se puede hacer en un capítulo y qué pasa al tocar cada cosa.
     - `Vista.js` — Una vista de cerca: un papel grande por encima del lugar, con su dibujo y una fila de botones.
     - **capitulos/**
       - `capitulo-1-bocetos.js` — Los bocetos del capítulo 1: sus dibujos, escritos como listas de piezas, que son formas sencillas o imágenes.
-      - `capitulo-1.js` — Los datos del capítulo 1 de la aventura de acertijos, «Antes de zarpar»: sus lugares, sus objetos, lo que se toca y sus metas.
+      - `capitulo-1.js` — Los datos del capítulo 1 de la aventura de acertijos, «Antes de zarpar»: sus lugares, sus objetos, lo que se toca, sus metas y sus pistas.
   - **aventura/**
     - `Aventura.js` — Escena de la campaña: la aventura de los encargos, que dibuja lo que dice el estado guardado.
     - `dialogo.js` — Diálogos de la aventura: una caja de papel con el retrato y el nombre de quien habla, y su texto, que avanza al tocar.

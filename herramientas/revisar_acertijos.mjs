@@ -7,18 +7,20 @@
 //      de los dibujos. Ninguna imagen tapa lo que es la clave de un acertijo, y no hay ninguna de los acertijos que no se use.
 //   2. Textos: los dos idiomas, sin saltos de línea y sin pasar del largo máximo.
 //   3. Zonas: caben en el dibujo, miden lo mínimo para el dedo y nada tapa su centro: ni otra zona, ni un letrero, ni la
-//      pausa, ni el botón del cuaderno, ni la bandeja. Y las estrellas: las del mapa son las de uno solo de los grupos del
+//      pausa, ni el botón del cuaderno, ni el de las pistas, ni la bandeja. Y las estrellas: las del mapa son las de uno solo de los grupos del
 //      cielo, el bueno; los grupos se distinguen y se ven enteros, y sus estrellas no están demasiado juntas.
 //   4. Las cuerdas de la amarra: pocos cruces, y la del barco va de su argolla al poste bueno. Y los banderines y las
 //      estrellas: los pintados son los de los datos, y las estrellas caben donde se pintan.
 //   5. Reglas: no cambian lo que reciben, equivocarse no cambia nada y acertar cumple la meta. Los objetos se llevan
 //      mientras sirven, y solo se usa lo que se lleva. El cuaderno enseña lo que se miró, y un candado solo se abre con su
-//      respuesta. El mapa se mira de cerca, y sin haber visto su tinta no se puede fijar el rumbo.
+//      respuesta. El mapa se mira de cerca, y sin haber visto su tinta no se puede fijar el rumbo. Las pistas se piden de los
+//      acertijos abiertos, de una en una, y pedirlas no cambia nada de lo que se puede hacer.
 //   6. El recorrido: prueba todo lo que se puede hacer, en cualquier orden, también usar cada objeto en cada sitio; desde
 //      cualquier punto se llega al final, nunca se lleva más de lo que cabe y no hay nada escrito o dibujado que no
 //      salga nunca. De cada candado prueba todas las combinaciones, y solo una abre. Lo que hay que saber (la clave, las
-//      estrellas del mapa) se puede ver y dibujar antes de que haga falta.
-//   7. Guardado: ida y vuelta, claves que ya no existen, datos dañados, almacén roto y partidas de una versión más nueva.
+//      estrellas del mapa) se puede ver y dibujar antes de que haga falta. Y siempre hay algún acertijo del que pedir una
+//      pista, y ninguno se ofrece antes de que se pueda intentar, ni después.
+//   7. Guardado: ida y vuelta (también las pistas pedidas), claves que ya no existen, datos dañados, almacén roto y partidas de una versión más nueva.
 //   8. El propio revisor: con un capítulo de prueba y un error o una trampa a propósito cada vez, avisa.
 //
 // No comprueba lo que solo se ve jugando: que un acertijo se entienda, divierta o se lea bien en el teléfono.
@@ -37,16 +39,19 @@ import { BOCETOS_1 } from '../src/juegos/acertijos/capitulos/capitulo-1-bocetos.
 import { crucesDe } from '../src/juegos/acertijos/cuerdas.js';
 import { ANCLAS, caberEnCaja, encajar } from '../src/juegos/acertijos/encaje.js';
 import {
-  BANDEJA, BARRA, FILA_DE_BOTONES, HOJA, PROBAR, puntoDeCasilla, puntoDeRueda, RUEDA, textoDeSalida, toqueDeBandeja, toqueDeCuaderno, toqueDePausa, toqueDeSalida, VISTA,
+  anchoDePista, BANDEJA, BARRA, BOTON_PISTAS, FILA_DE_BOTONES, HOJA, HOJA_DE_PISTAS, PROBAR, puntoDeAcertijo, puntoDeCasilla, puntoDeRueda, RUEDA, textoDeSalida, toqueDeBandeja, toqueDeCuaderno, toqueDePausa,
+  toqueDePistas, toqueDeSalida, VISTA,
 } from '../src/juegos/acertijos/letreros.js';
 import {
-  abrirObjeto, accionesDe, accionesDeObjeto, CABEN, crearPartida, irA, llevados, lugarDe, metas, MOMENTOS, objetoDe, paginas, resolver, seCumple, terminado, tocablesDe, tocar, vistaDe, zonaEn, zonasDe,
+  abrirObjeto, accionesDe, accionesDeObjeto, acertijosAbiertos, CABEN, crearPartida, irA, llevados, lugarDe, metas, MOMENTOS, objetoDe, paginas, pedirPista, pistasPedidas, resolver, seCumple, terminado, tocablesDe,
+  tocar, vistaDe, zonaEn, zonasDe,
 } from '../src/juegos/acertijos/reglas.js';
 import { cargar, guardar, limpiar, LLAVE } from '../src/juegos/acertijos/guardado.js';
 import { LLAVE as LLAVE_CAMPANA } from '../src/juegos/aventura/guardado.js';
 import { almacenFalso, almacenRoto, grupo, sinProblemas, terminar } from './ayudas_de_revision.mjs';
 
 const MAX_LETRAS = 110; // letras por línea de diálogo, como en la campaña
+const PISTAS_POR_ACERTIJO = 3; // cada una más clara; la última casi da la respuesta (docs/motor-de-acertijos.md)
 const MAX_CRUCES = 3; // cruces de cuerdas en la amarra (docs/capitulos/capitulo-1.md)
 const LADOS = ['izquierda', 'derecha', 'arriba', 'abajo'];
 const CAMBIOS = ['momento']; // lo que puede cambiar un interruptor
@@ -60,6 +65,8 @@ const MAX_CAMINOS = 5; // cuántos atascos se cuentan con su camino, para que el
 // callarse uno que tapa. Si se cambia la fuente del juego, hay que volver a medirlas.
 const ANCHO_LETRA = { grande: 0.7, normal: 0.5, espacio: 0.25 };
 const ALTO_TEXTO = 25; // lo que mide de alto un renglón con LETRA.chica, medido en el juego
+const ALTO_TEXTO_NORMAL = 29; // y con LETRA.normal
+const MARGEN_DE_BOTON = 20; // lo que crearBoton (src/comun/interfaz.js) deja libre, entre los dos lados, antes de encoger su texto
 // Cuánto se separan dos figuras de estrellas, sin contar su sitio ni su tamaño (0 = iguales; ver `diferencia`). Por debajo de
 // MISMA_FIGURA son la misma. Por debajo de SE_CONFUNDEN, aunque haya que girarlas, de lejos parecen la misma: probado con once
 // figuras, una un poco deformada no pasa de 0,25, y dos distintas no bajan de 0,48.
@@ -70,7 +77,7 @@ const ENTRE_ESTRELLAS = 28; // lo mínimo entre dos estrellas de un grupo, en la
 // Qué campos lleva cada cosa. Un campo mal escrito no da error al jugar: simplemente no hace nada.
 // Por eso se revisa que estén los obligatorios y que no haya ninguno que no se conozca.
 const CAMPOS = {
-  capitulo: { obligatorios: ['clave', 'dibujo', 'empieza', 'lugares', 'metas'], opcionales: ['objetos', 'vistas', 'cuaderno'] },
+  capitulo: { obligatorios: ['clave', 'dibujo', 'empieza', 'lugares', 'metas', 'acertijos'], opcionales: ['objetos', 'vistas', 'cuaderno'] },
   dibujo: { obligatorios: ['ancho', 'alto'] },
   objeto: { obligatorios: ['clave', 'nombre', 'icono', 'siNoSirve'], opcionales: ['seQueda'] },
   objetoConVista: { obligatorios: ['clave', 'nombre', 'icono', 'vista'], opcionales: ['acciones', 'seQueda'] }, // se abre, no se selecciona
@@ -97,6 +104,8 @@ const CAMPOS = {
   // grupo es para usar algo, lo dice el `requiere` del grupo, no el de su `alAcertar`.
   requiereSinUsar: { obligatorios: [], opcionales: ['lugar', 'momento', 'tiene', 'hecho', 'sinHacer'] },
   meta: { obligatorios: ['clave', 'icono', 'listaCon'] },
+  acertijo: { obligatorios: ['clave', 'nombre', 'seResuelveCon', 'pistas'], opcionales: ['requiere'] },
+  pista: { obligatorios: ['quien', 'es', 'en'] }, // siempre la dice un gato, y a cualquier hora la misma
   linea: { obligatorios: ['es', 'en'], opcionales: ['quien', 'requiere'] },
   boceto: { obligatorios: ['piezas'], opcionales: ['cuerdas', 'cruces', 'suelo', 'delante'] },
   pieza: { obligatorios: [], opcionales: ['clave', 'requiere', 'brilla', 'caja', 'elipse', 'puntos', 'linea', 'color', 'borde', 'grosor'] },
@@ -106,7 +115,7 @@ const CAMPOS = {
 const LISTAS = [
   'objetos', 'vistas', 'banderines', 'cuaderno', 'lugares', 'metas', 'salidas', 'zonas', 'gatos', 'opciones', 'acciones', 'mirar', 'responde', 'dice',
   'todaviaNo', 'estrellas', 'siNoSirve', 'siFalla', 'tapa', 'dibujos', 'solucion', 'hecho', 'sinHacer',
-  'piezas', 'cuerdas', 'cruces', 'delante',
+  'piezas', 'cuerdas', 'cruces', 'delante', 'acertijos', 'pistas',
 ];
 
 // Las formas que se pueden escribir y cómo se sabe que cada una está bien escrita.
@@ -158,8 +167,11 @@ const dialogosDeObjetos = (cap) =>
     .flatMap(({ clave, siNoSirve, acciones = [] }) => [[`objeto ${clave}, siNoSirve`, siNoSirve], ...acciones.map((accion) => [`objeto ${clave}, ${accion.clave}`, accion.dice])])
     .filter(([, lineas]) => lineas);
 
+// Las pistas, igual: cada una es una lista con su única línea.
+const dialogosDePistas = (cap) => cap.acertijos.flatMap(({ clave, pistas }) => pistas.map((pista, i) => [`acertijo ${clave}, pista ${i + 1}`, [pista]]));
+
 // Todo lo que se dice en un capítulo, igual.
-const dialogosDe = (cap) => [...dialogosDeObjetos(cap), ...cap.lugares.flatMap((lugar) => tocablesDe(lugar).flatMap((zona) => dialogosDeZona(lugar, zona)))];
+const dialogosDe = (cap) => [...dialogosDeObjetos(cap), ...dialogosDePistas(cap), ...cap.lugares.flatMap((lugar) => tocablesDe(lugar).flatMap((zona) => dialogosDeZona(lugar, zona)))];
 
 // Todas las piezas de los bocetos: [[dónde está, pieza, clave de su boceto], …].
 function piezasDe(bocetos) {
@@ -247,6 +259,12 @@ function problemasDeCampos(cap, bocetos) {
     }
   }
   for (const meta of lista(cap.metas)) revisar('meta', meta, `meta ${meta?.clave}`);
+  for (const acertijo of lista(cap.acertijos)) {
+    const donde = `acertijo ${acertijo?.clave}`;
+    revisar('acertijo', acertijo, donde);
+    if (acertijo?.requiere !== undefined) revisar('requiereSinUsar', acertijo.requiere, `${donde}, requiere`);
+    lista(acertijo?.pistas).forEach((pista, i) => revisar('pista', pista, `${donde}, pista ${i + 1}`));
+  }
   // Las condiciones de las líneas de texto, cuando ya se sabe que lo que las contiene está en su sitio.
   if (problemas.length === 0) {
     for (const [donde, lineas] of dialogosDe(cap)) {
@@ -396,6 +414,21 @@ function problemasDeDatos(cap, bocetos, { arte, generadas } = DECLARADAS) {
   for (const meta of cap.metas) {
     revisarDibujo(meta.icono, `meta ${meta.clave}, icono`);
     if (!acciones.includes(meta.listaCon)) problemas.push(`meta ${meta.clave}: ninguna acción se llama «${meta.listaCon}»`);
+    else if (!cap.acertijos.some((acertijo) => acertijo.seResuelveCon === meta.listaCon)) {
+      problemas.push(`meta ${meta.clave}: la deja lista «${meta.listaCon}», que no resuelve ningún acertijo: no se podría pedir una pista`);
+    }
+  }
+
+  // Los acertijos: cada uno se resuelve con una acción que existe, y es solo suya.
+  problemas.push(...repetidas(cap.acertijos.map((acertijo) => acertijo.clave), 'acertijos'));
+  for (const accion of dosVeces(cap.acertijos.map((acertijo) => acertijo.seResuelveCon))) {
+    const suyos = cap.acertijos.filter((acertijo) => acertijo.seResuelveCon === accion).map((acertijo) => acertijo.clave);
+    problemas.push(`acertijos «${suyos.join('» y «')}»: los dos se resuelven con «${accion}», y debe ser la de uno solo`);
+  }
+  for (const { clave, seResuelveCon, requiere, pistas } of cap.acertijos) {
+    revisarRequiere(requiere, `acertijo ${clave}`);
+    if (!acciones.includes(seResuelveCon)) problemas.push(`acertijo ${clave}: «seResuelveCon» nombra la acción «${seResuelveCon}», que no existe`);
+    if (pistas.length !== PISTAS_POR_ACERTIJO) problemas.push(`acertijo ${clave}: tiene ${pistas.length} pistas, y deben ser ${PISTAS_POR_ACERTIJO}`);
   }
   return problemas;
 }
@@ -520,6 +553,7 @@ function problemasDeTextos(cap) {
   cap.lugares.forEach((lugar) => revisarTexto(lugar.nombre, `${lugar.clave}, nombre`));
   cap.objetos?.forEach((objeto) => revisarTexto(objeto.nombre, `objeto ${objeto.clave}, nombre`));
   cap.cuaderno?.forEach((pagina) => revisarTexto(pagina.nombre, `página ${pagina.clave}, nombre`));
+  cap.acertijos.forEach((acertijo) => revisarTexto(acertijo.nombre, `acertijo ${acertijo.clave}, nombre`));
   for (const [donde, lineas] of dialogosDe(cap)) {
     if (!Array.isArray(lineas) || lineas.length === 0) {
       problemas.push(`${donde}: debe ser una lista con al menos una línea`);
@@ -570,17 +604,52 @@ function accionesSinOrden(cap, { requiere, acciones = [] }) {
   return acciones.flatMap((una, i) => acciones.slice(i + 1).filter((otra) => !seExcluyen(cap, condicion(una), condicion(otra))).map((otra) => [una.clave, otra.clave]));
 }
 
-// Lo que mide, como mucho, el papel del letrero de una salida: el del nombre más largo de los dos idiomas.
-function papelDeSalida(cap, salida) {
-  const anchoDe = (texto) =>
-    [...texto].reduce((suma, letra) => suma + (letra === ' ' ? ANCHO_LETRA.espacio : letra === 'm' || letra !== letra.toLowerCase() ? ANCHO_LETRA.grande : ANCHO_LETRA.normal), 0);
-  const nombre = lugarDe(cap, salida.hacia)?.nombre;
-  const anchos = IDIOMAS.map(({ clave: idioma }) => anchoDe(textoDeSalida(salida, nombre?.[idioma] ?? '')));
-  return { ancho: Math.max(...anchos) * LETRA.chica + MARGEN_ROTULO.ancho, alto: ALTO_TEXTO + MARGEN_ROTULO.alto };
+// Lo que mide de ancho, como mucho, un texto en un solo renglón con esa letra.
+const anchoDeTexto = (texto, letra) =>
+  letra * [...texto].reduce((suma, una) => suma + (una === ' ' ? ANCHO_LETRA.espacio : una === 'm' || una !== una.toLowerCase() ? ANCHO_LETRA.grande : ANCHO_LETRA.normal), 0);
+
+// Lo que mide, como mucho, un papel con un texto en LETRA.chica: el del más largo de los dos idiomas ({ es, en }). `escribir`
+// dice lo que se lee de verdad en él.
+const anchoDeRotulo = (nombre, escribir = (texto) => texto) => Math.max(...IDIOMAS.map(({ clave: idioma }) => anchoDeTexto(escribir(nombre?.[idioma] ?? ''), LETRA.chica))) + MARGEN_ROTULO.ancho;
+
+// Lo que mide, como mucho, el papel del letrero de una salida.
+const papelDeSalida = (cap, salida) => ({ ancho: anchoDeRotulo(lugarDe(cap, salida.hacia)?.nombre, (nombre) => textoDeSalida(salida, nombre)), alto: ALTO_TEXTO + MARGEN_ROTULO.alto });
+
+// En cuántos renglones se parte un texto en un sitio de ese ancho, como mucho: cada palabra baja al siguiente si no cabe.
+function renglonesDe(texto, ancho, letra) {
+  let [renglones, escrito] = [1, ''];
+  for (const palabra of texto.split(' ')) {
+    const conElla = escrito ? `${escrito} ${palabra}` : palabra;
+    if (escrito && anchoDeTexto(conElla, letra) > ancho) [renglones, escrito] = [renglones + 1, palabra];
+    else escrito = conElla;
+  }
+  return renglones;
 }
 
-// Lo que va por encima del dibujo y se queda con los toques: la pausa, el botón del cuaderno, la bandeja y los letreros de
-// las salidas.
+// La hoja de las pistas, en los dos idiomas: las de cada acertijo caben escritas, todas a la vez, y su nombre cabe en un renglón,
+// en el título de su página y en su botón. (El botón encoge la letra si hace falta, pero no debería bajar de LETRA.chica.)
+function problemasDeLaHoja(cap) {
+  const { yTexto, retrato, entrePistas, margen, boton } = HOJA_DE_PISTAS;
+  const cabe = VISTA.dibujo.alto - yTexto;
+  const sitiosDelNombre = [
+    { donde: 'el título de su página', letra: LETRA.grande, ancho: VISTA.dibujo.ancho - margen * 2 },
+    { donde: 'su botón de la hoja', letra: LETRA.chica, ancho: boton.ancho - MARGEN_DE_BOTON },
+  ];
+  return cap.acertijos.flatMap(({ clave, nombre, pistas }) =>
+    IDIOMAS.flatMap(({ clave: idioma }) => {
+      const altos = pistas.map((pista) => Math.max(retrato, renglonesDe(pista[idioma] ?? '', anchoDePista(), LETRA.normal) * ALTO_TEXTO_NORMAL));
+      const mide = altos.reduce((suma, alto) => suma + alto, entrePistas * (pistas.length - 1));
+      const largos = sitiosDelNombre.map((sitio) => ({ ...sitio, mide: Math.round(anchoDeTexto(nombre?.[idioma] ?? '', sitio.letra)) })).filter((sitio) => sitio.mide > sitio.ancho);
+      return [
+        ...largos.map((sitio) => `acertijo ${clave}, nombre (${idioma}): puede medir ${sitio.mide} de ancho, y en ${sitio.donde} caben ${sitio.ancho}`),
+        ...(mide > cabe ? [`acertijo ${clave} (${idioma}): sus pistas escritas pueden medir ${mide} de alto, y en la hoja caben ${cabe}`] : []),
+      ];
+    })
+  );
+}
+
+// Lo que va por encima del dibujo y se queda con los toques: la pausa, los botones del cuaderno y de las pistas, la bandeja y
+// los letreros de las salidas.
 //   que = cómo se nombra en un aviso; caja = el rectángulo de la pantalla que responde por él.
 function loDeEncima(cap, lugar) {
   const encaje = encajar(cap.dibujo);
@@ -591,6 +660,7 @@ function loDeEncima(cap, lugar) {
   const fijos = [
     { que: 'el botón de pausa', caja: toqueDePausa() },
     { que: 'el botón del cuaderno', caja: toqueDeCuaderno() },
+    { que: 'el botón de las pistas', caja: toqueDePistas() },
     { que: 'la bandeja', caja: toqueDeBandeja() },
   ];
   return [...fijos, ...letreros];
@@ -600,12 +670,16 @@ const dentroDeCaja = (caja, { x, y }) => x >= caja.x && x <= caja.x + caja.ancho
 const sePisan = (una, otra) => una.x < otra.x + otra.ancho && otra.x < una.x + una.ancho && una.y < otra.y + otra.alto && otra.y < una.y + una.alto;
 
 // Las zonas: que quepan en el dibujo, que se acierten con el dedo y que nada las tape: ni otra zona, ni la
-// pausa, ni el botón del cuaderno, ni la bandeja, ni un letrero. Tampoco pueden pisarse entre sí.
+// pausa, ni un botón de la barra, ni la bandeja, ni un letrero. Tampoco pueden pisarse entre sí. Y el nombre del lugar, que va en
+// el centro de la barra, no llega al último de sus botones.
 function problemasDeZonas(cap) {
   const problemas = [];
   const { escala, aPantalla } = encajar(cap.dibujo);
   for (const lugar of cap.lugares) {
     const encima = loDeEncima(cap, lugar);
+    const sitioDelNombre = (ANCHO / 2 - BOTON_PISTAS.x) * 2 - BOTON_PISTAS.ancho;
+    const anchoDelNombre = anchoDeRotulo(lugar.nombre);
+    if (anchoDelNombre > sitioDelNombre) problemas.push(`${lugar.clave}: su nombre puede medir ${Math.round(anchoDelNombre)} de ancho en la barra, y hasta el botón de las pistas solo hay sitio para ${sitioDelNombre}`);
     encima.forEach((uno, i) => {
       const otro = encima.slice(0, i).find((anterior) => sePisan(uno.caja, anterior.caja));
       if (otro) problemas.push(`${lugar.clave}: ${otro.que} y ${uno.que} están demasiado juntos, y al tocar uno puede responder el otro`);
@@ -802,10 +876,11 @@ function recorrer(cap, tope = TOPE_ESTADOS) {
   return [...nodos.values()];
 }
 
-// Los nodos desde los que se puede llegar a alguno que cumpla `esDestino`. Se busca hacia atrás, desde el destino.
-function lleganA(nodos, esDestino) {
+// Los nodos desde los que se puede llegar a alguno que cumpla `esDestino`. Se busca hacia atrás, desde el destino. Con
+// `sePuede(antes, despues)`, solo por los pasos que cumplan eso.
+function lleganA(nodos, esDestino, sePuede = () => true) {
   const llegan = new Set(nodos.filter(esDestino));
-  for (const nodo of llegan) nodo.anteriores.forEach((anterior) => llegan.add(anterior));
+  for (const nodo of llegan) nodo.anteriores.filter((anterior) => sePuede(anterior, nodo)).forEach((anterior) => llegan.add(anterior));
   return llegan;
 }
 
@@ -875,6 +950,37 @@ function problemasDeCandados(cap, nodos) {
     }
     return problemas;
   });
+}
+
+// Los acertijos de los que se puede pedir una pista. Mientras no se termine siempre hay alguno; todos se ofrecen en alguna
+// partida; y el que se ofrece se puede intentar de verdad: se llega a hacer su acción sin resolver antes otro acertijo. Si no,
+// la pista hablaría de algo que quien juega todavía no puede ni ver. (Recoger algo o mirar una cosa sí puede ir antes.) Y al
+// revés: el que ya se puede resolver se ofrece; si no, quien se atascara ahí no tendría a quién preguntar. Los estados desde los
+// que no se llega al final no se miran: de esos ya avisa problemasDelRecorrido.
+function problemasDeAcertijos(cap, nodos) {
+  const conFinal = lleganA(nodos, (nodo) => nodo.final);
+  const jugables = nodos.filter((nodo) => !nodo.final && conFinal.has(nodo));
+  const abiertos = new Map(jugables.map((nodo) => [nodo, acertijosAbiertos(cap, nodo.estado).map((acertijo) => acertijo.clave)]));
+  const problemas = [];
+  const sinNinguno = jugables.find((nodo) => abiertos.get(nodo).length === 0);
+  if (sinNinguno) problemas.push(`no hay ningún acertijo del que pedir una pista en «${sinNinguno.estado.lugar}», ${deQueHora(sinNinguno.estado)}, y todavía no se ha terminado. Camino: ${caminoHasta(sinNinguno)}`);
+
+  // Cuántos acertijos van resueltos. Un paso que no cambia esta cuenta no resuelve ninguno.
+  const resueltos = ({ estado }) => cap.acertijos.filter(({ seResuelveCon }) => estado.hechas.includes(seResuelveCon)).length;
+  for (const { clave, seResuelveCon } of cap.acertijos) {
+    const conEl = jugables.filter((nodo) => abiertos.get(nodo).includes(clave));
+    if (conEl.length === 0) {
+      problemas.push(`el acertijo «${clave}» no se ofrece en ninguna partida: nunca se cumple su «requiere» mientras sigue sin resolver`);
+      continue;
+    }
+    const seHaceAqui = (nodo) => nodo.pasos.some(({ estado }) => estado.hechas.includes(seResuelveCon)) && !nodo.estado.hechas.includes(seResuelveCon);
+    const seLlega = lleganA(nodos, seHaceAqui, (antes, despues) => resueltos(antes) === resueltos(despues));
+    const aDestiempo = conEl.find((nodo) => !seLlega.has(nodo));
+    if (aDestiempo) problemas.push(`el acertijo «${clave}» se ofrece cuando no se puede intentar: desde ahí no se llega a «${seResuelveCon}» sin resolver antes otro. Camino: ${caminoHasta(aDestiempo)}`);
+    const tarde = jugables.find((nodo) => seHaceAqui(nodo) && !abiertos.get(nodo).includes(clave));
+    if (tarde) problemas.push(`el acertijo «${clave}» se ofrece tarde: ya se puede hacer «${seResuelveCon}», que lo resuelve, y todavía no se puede pedir una pista. Camino: ${caminoHasta(tarde)}`);
+  }
+  return problemas;
 }
 
 const deQueHora = ({ momento }) => (momento === 'dia' ? 'de día' : 'de noche');
@@ -1005,7 +1111,7 @@ for (const { cap, bocetos } of CAPITULOS) {
     if (problemas.length > 0) datosBien = false;
     sinProblemas(problemas, `Hay datos por corregir en ${cap.clave}:`);
   });
-  grupoConCampos(`2. Textos de «${cap.clave}»`, () => sinProblemas(problemasDeTextos(cap), `Hay textos por corregir en ${cap.clave}:`));
+  grupoConCampos(`2. Textos de «${cap.clave}»`, () => sinProblemas([...problemasDeTextos(cap), ...problemasDeLaHoja(cap)], `Hay textos por corregir en ${cap.clave}:`));
   grupoConCampos(`3. Zonas de «${cap.clave}»`, () => sinProblemas(problemasDeZonas(cap), `Hay zonas por corregir en ${cap.clave}:`));
   grupoConCampos(`3b. Las estrellas de «${cap.clave}»`, () => sinProblemas(problemasDeEstrellas(cap), `Hay estrellas por corregir en ${cap.clave}:`));
 }
@@ -1038,6 +1144,17 @@ if (BOCETOS_1['capitulo-1-muelle']) grupoConCampos('4. Las cuerdas de la amarra'
   const hay = crucesDe(cuerdas);
   assert.ok(hay.length <= MAX_CRUCES, `las cuerdas se cruzan ${hay.length} veces, y el máximo es ${MAX_CRUCES}`);
   assert.deepEqual(hay.map((cruce) => pareja(cruce.entre)).sort(), cruces.map((cruce) => pareja([cruce.encima, cruce.debajo])).sort(), 'los cruces dibujados no son los que dice `cruces`');
+
+  // La última pista de la amarra cuenta con palabras los dos cruces de la cuerda del barco: por encima de cuál pasa y por debajo
+  // de cuál. Aquí están esas palabras: quien escriba la frase de otra manera las cambia también aquí.
+  const [DE_LA, OF_THE] = [{ cesta: 'de la de la cesta', boya: 'de la de la boya' }, { cesta: "the basket's", boya: "the buoy's" }];
+  const cruzaElBarco = cruces.filter((cruce) => [cruce.encima, cruce.debajo].includes('barco'));
+  const { es, en } = CAPITULO_1.acertijos.find((acertijo) => acertijo.clave === 'amarra').pistas.at(-1);
+  assert.equal(cruzaElBarco.length, 2, `la cuerda del barco se cruza ${cruzaElBarco.length} veces, y la última pista de la amarra cuenta dos`);
+  for (const { encima, debajo } of cruzaElBarco) {
+    const frases = encima === 'barco' ? [`por encima ${DE_LA[debajo]}`, `over ${OF_THE[debajo]}`] : [`por debajo ${DE_LA[encima]}`, `under ${OF_THE[encima]}`];
+    [es, en].forEach((pista, i) => assert.ok(pista.includes(frases[i]), `la cuerda «${encima}» pasa por encima de «${debajo}», y la última pista de la amarra no dice «${frases[i]}»: «${pista}»`));
+  }
 });
 
 grupo('4b. Un cruce no se cuenta dos veces', () => {
@@ -1504,6 +1621,17 @@ grupoConCampos('5e. Las vistas de cerca, el candado y la hoja del cuaderno', () 
       assert.ok(!todas.slice(0, i).some((anterior) => sePisan(caja, anterior)), `${clave}: dos cosas del candado se pisan`);
     });
   }
+  // Los botones de la hoja de las pistas: uno por acertijo, aunque se ofrecieran todos a la vez. Debajo de la frase, dentro del
+  // dibujo y sin pisarse.
+  for (const { clave, acertijos } of CAPITULOS.map(({ cap }) => cap)) {
+    const { yTexto, boton } = HOJA_DE_PISTAS;
+    const suyos = acertijos.map((_, i) => puntoDeAcertijo(i)).map(({ x, y }) => toqueEnPantalla(x, y, boton.ancho, TOQUE_MINIMO));
+    const sitio = { x: 0, y: yTexto + ALTO_TEXTO_NORMAL, ancho: VISTA.dibujo.ancho, alto: VISTA.dibujo.alto - yTexto - ALTO_TEXTO_NORMAL };
+    suyos.forEach((caja, i) => {
+      assert.ok(cabe(sitio, caja), `${clave}: en la hoja de las pistas no cabe el botón de su acertijo número ${i + 1}`);
+      assert.ok(!suyos.slice(0, i).some((anterior) => sePisan(caja, anterior)), `${clave}: dos botones de la hoja de las pistas se pisan`);
+    });
+  }
   // Con el cuaderno abierto delante del candado, la tapa se sigue viendo entera.
   assert.ok(VISTA.dibujo.y + RUEDA.tapa <= HOJA.papel.y, 'la hoja del cuaderno tapa los banderines pintados en el baúl');
 });
@@ -1611,6 +1739,69 @@ grupoConCampos('5g. El mapa y el rumbo: mirar un objeto de cerca y elegir las es
   assert.deepEqual([vacia.hechas, llevados(conCaja, vacia)], [['tomar', 'leer', 'vaciar'], ['llave']]);
 });
 
+grupoConCampos('5h. Las pistas: de qué acertijos se piden, y pedirlas', () => {
+  const cap = congelar(CAPITULO_1);
+  const inicio = congelar(crearPartida(cap));
+  const con = (...hechas) => congelar({ ...inicio, hechas });
+  const abiertos = (estado) => acertijosAbiertos(cap, estado).map((acertijo) => acertijo.clave);
+  const suyas = (clave) => cap.acertijos.find((acertijo) => acertijo.clave === clave).pistas;
+
+  // Cuáles se ofrecen: al empezar, los tres que no dependen de nada. El baúl trae el mapa, y ver la tinta trae el rumbo.
+  assert.deepEqual(abiertos(inicio), ['baul', 'amarra', 'vela']);
+  assert.deepEqual(acertijosAbiertos(cap, inicio)[0], cap.acertijos[0], 'como están en los datos');
+  assert.deepEqual(abiertos(con('soltar-amarra')), ['baul', 'vela']);
+  assert.deepEqual(abiertos(con('abrir-baul')), ['tinta', 'amarra', 'vela'], 'en el orden de los datos');
+  assert.deepEqual(abiertos(con('abrir-baul', 'ver-tinta')), ['amarra', 'vela', 'rumbo']);
+  assert.deepEqual(abiertos(con('abrir-baul', 'ver-tinta', 'soltar-amarra', 'soltar-vela')), ['rumbo']);
+  // Lo que no resuelve ninguno no cambia nada, ni tampoco el lugar o la hora.
+  assert.deepEqual(abiertos(congelar({ ...con('mirar-banderines', 'recoger-espejo'), lugar: 'camarote', momento: 'noche' })), ['baul', 'amarra', 'vela']);
+  const todoHecho = con('abrir-baul', 'ver-tinta', 'soltar-amarra', 'soltar-vela', 'fijar-rumbo');
+  assert.deepEqual([terminado(cap, todoHecho), abiertos(todoHecho)], [true, []]);
+
+  // Pedirlas, de una en una: sale la que toca y queda apuntada, sin tocar el estado de antes ni nada más de la partida.
+  assert.deepEqual(pistasPedidas(cap, inicio, 'baul'), []);
+  let ahora = inicio;
+  for (const cual of [1, 2, 3]) {
+    const { estado, resultado } = pedirPista(cap, ahora, 'baul');
+    assert.deepEqual(resultado, { tipo: 'pista', dice: [suyas('baul')[cual - 1]], cual, cuantas: 3 });
+    assert.deepEqual(estado, { ...inicio, pistas: { baul: cual } });
+    assert.deepEqual(pistasPedidas(cap, estado, 'baul'), suyas('baul').slice(0, cual));
+    ahora = congelar(estado);
+  }
+  // Con las tres ya no hay más. Las de otro van aparte.
+  const nada = (estado, clave) => {
+    const respuesta = pedirPista(cap, estado, clave);
+    assert.equal(respuesta.estado, estado, `pedir una de «${clave}» no debe cambiar el estado`);
+    assert.deepEqual(respuesta.resultado, { tipo: 'nada' });
+  };
+  nada(ahora, 'baul');
+  const conOtra = congelar(pedirPista(cap, ahora, 'vela').estado);
+  assert.deepEqual(conOtra.pistas, { baul: 3, vela: 1 });
+  // Tampoco de uno que no existe, que todavía no se ofrece o que ya se resolvió. De este se conservan las que se pidieron.
+  for (const clave of ['no-existe', 'toString', '', null, undefined, 'tinta', 'rumbo']) nada(inicio, clave);
+  const abierto = congelar({ ...conOtra, hechas: ['abrir-baul'] });
+  nada(abierto, 'baul');
+  assert.deepEqual([pistasPedidas(cap, abierto, 'baul').length, pistasPedidas(cap, abierto, 'tinta'), pistasPedidas(cap, abierto, 'no-existe')], [3, [], []]);
+  assert.equal(pedirPista(cap, abierto, 'tinta').resultado.cual, 1);
+  nada(todoHecho, 'rumbo');
+  // A media partida, en otro lugar y de noche, tampoco cambia nada más: ni el lugar, ni la hora, ni lo hecho, ni las de otro.
+  const aMedias = congelar({ lugar: 'cubierta', momento: 'noche', hechas: ['recoger-espejo', 'abrir-baul', 'ver-tinta'], pistas: { tinta: 3, rumbo: 1 } });
+  assert.deepEqual(pedirPista(cap, aMedias, 'rumbo'), {
+    estado: { lugar: 'cubierta', momento: 'noche', hechas: ['recoger-espejo', 'abrir-baul', 'ver-tinta'], pistas: { tinta: 3, rumbo: 2 } },
+    resultado: { tipo: 'pista', dice: [suyas('rumbo')[1]], cual: 2, cuantas: 3 },
+  });
+
+  // Pedirlas todas no cambia nada de lo que se puede hacer: en cada estado de cada partida se puede hacer lo mismo, y pasa lo mismo.
+  const todas = Object.fromEntries(cap.acertijos.map(({ clave, pistas }) => [clave, pistas.length]));
+  const sinPistas = (pasos) => pasos.map(({ estado, ...paso }) => ({ ...paso, estado: { ...estado, pistas: null } }));
+  for (const { estado, final, pasos } of recorrer(cap)) {
+    if (final) continue;
+    const conTodas = pasosDesde(cap, congelar({ ...estado, pistas: todas }));
+    assert.deepEqual(sinPistas(conTodas), sinPistas(pasos));
+    assert.ok(conTodas.every((paso) => paso.estado.pistas === todas), 'y ninguna se olvida al jugar');
+  }
+});
+
 // ---------- 6. El recorrido ----------
 
 // Que se pueda terminar no basta: aquí se comprueba que no hay ninguna manera de jugar que deje sin final.
@@ -1622,7 +1813,7 @@ for (const { cap, bocetos } of CAPITULOS) {
     console.log(`     «${cap.clave}»: ${nodos.length} estados recorridos (el tope es ${TOPE_ESTADOS}), ${finales.length} de ellos finales.`);
     if (finales.length > 0) console.log(`     El final más corto: ${caminoHasta(finales[0])}`);
     for (const { clave, candado } of candadosDe(cap)) console.log(`     El candado de «${clave}»: ${combinacionesDe(candado).length} combinaciones probadas.`);
-    sinProblemas([...problemasDelRecorrido(cap, nodos), ...problemasDeCandados(cap, nodos), ...problemasDelCielo(cap, nodos), ...loQueNuncaSale(cap, bocetos, nodos)], `Hay cosas por corregir en las partidas de ${cap.clave}:`);
+    sinProblemas([...problemasDelRecorrido(cap, nodos), ...problemasDeCandados(cap, nodos), ...problemasDelCielo(cap, nodos), ...problemasDeAcertijos(cap, nodos), ...loQueNuncaSale(cap, bocetos, nodos)], `Hay cosas por corregir en las partidas de ${cap.clave}:`);
   });
 }
 
@@ -1677,6 +1868,16 @@ grupoConCampos('7. Guardado', () => {
   assert.deepEqual([llevados(cap, cargar(cap, almacen)), paginas(cap, cargar(cap, almacen)).length], [['mapa'], 1]);
   guardar(cap, avanzada, almacen);
 
+  // Las pistas pedidas: se guardan, siguen ahí al volver y no se pierden al seguir jugando.
+  const conPistas = [pedirPista, pedirPista].reduce((estado, pedir) => pedir(cap, estado, 'baul').estado, pedirPista(cap, avanzada, 'vela').estado);
+  guardar(cap, conPistas, almacen);
+  assert.deepEqual(JSON.parse(almacen.datos.get(LLAVE)), { version: 1, actual: 'capitulo-1', capitulos: { 'capitulo-1': { ...avanzada, pistas: { vela: 1, baul: 2 } } } });
+  assert.deepEqual(cargar(cap, almacen), conPistas);
+  assert.deepEqual(pistasPedidas(cap, cargar(cap, almacen), 'baul'), cap.acertijos[0].pistas.slice(0, 2));
+  guardar(cap, irA(cap, cargar(cap, almacen), 'camarote'), almacen);
+  assert.deepEqual(cargar(cap, almacen).pistas, { vela: 1, baul: 2 });
+  guardar(cap, avanzada, almacen);
+
   // Guardar un capítulo no toca lo guardado de otro.
   const otro = { ...cap, clave: 'otro-capitulo' };
   guardar(otro, nueva, almacen);
@@ -1686,6 +1887,14 @@ grupoConCampos('7. Guardado', () => {
   // Claves que ya no existen: se quitan y lo demás se conserva.
   const vieja = { lugar: 'lugar-fantasma', momento: 'tarde', hechas: ['accion-fantasma', 'soltar-amarra', 'soltar-amarra', 7], pistas: { fantasma: 2 }, sobra: true };
   assert.deepEqual(limpiar(cap, vieja), { ...nueva, hechas: ['soltar-amarra'] });
+
+  // De las pistas se quedan las de los acertijos que existen, si es un número entero de 0 a las que tiene. Lo demás se quita, sin
+  // perder lo que está bien.
+  for (const cuantas of [0, 1, 3]) assert.deepEqual(limpiar(cap, { ...avanzada, pistas: { baul: cuantas, fantasma: 1 } }), { ...avanzada, pistas: { baul: cuantas } });
+  for (const cuantas of [4, -1, 1.5, '2', null, true, [1], {}, NaN, Infinity]) {
+    assert.deepEqual(limpiar(cap, { ...avanzada, pistas: { baul: cuantas, vela: 2 } }), { ...avanzada, pistas: { vela: 2 } }, `con ${cuantas} pistas del baúl`);
+  }
+  for (const pistas of [null, undefined, 5, 'baul', [1, 2], ['baul']]) assert.deepEqual(limpiar(cap, { ...avanzada, pistas }), avanzada);
 
   // Datos dañados: siempre sale una partida válida.
   for (const basura of [null, undefined, 42, 'texto', true, [], {}, { lugar: 7, hechas: 'x', pistas: 5 }]) {
@@ -1744,6 +1953,9 @@ grupoConCampos('7. Guardado', () => {
 
 // ---------- 8. El propio revisor ----------
 
+// Las tres pistas de un acertijo de prueba.
+const tresPistas = () => Array.from({ length: PISTAS_POR_ACERTIJO }, () => ({ quien: 'lois', es: 'x', en: 'x' }));
+
 // Un capítulo pequeño y correcto, distinto cada vez que se pide, para estropearlo a propósito.
 function capituloDePrueba() {
   const dice = [{ es: 'x', en: 'x' }];
@@ -1774,6 +1986,7 @@ function capituloDePrueba() {
         },
       ],
       metas: [{ clave: 'meta', icono: 'icono', listaCon: 'hacer' }],
+      acertijos: [{ clave: 'acertar', nombre: { ...nombre }, seResuelveCon: 'hacer', pistas: tresPistas() }],
     },
     bocetos: { fondo: { piezas: [{ caja: [0, 0, 540, 675], color: 0 }, { elipse: [270, 90, 9, 9], color: 0, requiere: { momento: 'noche' } }] }, icono: { piezas: [{ linea: [[0, 0], [9, 9]], borde: 0 }] } },
   };
@@ -1883,7 +2096,7 @@ function capituloConClaves() {
 grupo('8. El revisor avisa de los errores puestos a propósito', () => {
   const revisar = ({ cap, bocetos, declaradas }) => {
     const campos = problemasDeCampos(cap, bocetos);
-    return campos.length > 0 ? campos : [...problemasDeDatos(cap, bocetos, declaradas), ...problemasDeTextos(cap), ...problemasDeZonas(cap), ...problemasDeEstrellas(cap)];
+    return campos.length > 0 ? campos : [...problemasDeDatos(cap, bocetos, declaradas), ...problemasDeTextos(cap), ...problemasDeLaHoja(cap), ...problemasDeZonas(cap), ...problemasDeEstrellas(cap)];
   };
   // Correcto tal como está; de paso, prueba que una zona de día y otra de noche pueden compartir sitio.
   assert.deepEqual(revisar(capituloDePrueba()), []);
@@ -1953,6 +2166,41 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     [({ bocetos }) => { bocetos.fondo.piezas[1].requiere = { hecho: ['volar'] }; }, 'boceto fondo, pieza 2: «requiere» nombra la acción «volar», que no existe'],
     [({ bocetos }) => { bocetos.fondo.piezas[1].requiere = { hora: 'noche' }; }, 'boceto fondo, pieza 2, requiere: el campo «hora» no se conoce'],
     [({ bocetos }) => { bocetos.fondo.piezas[1].brilla = false; }, 'boceto fondo, pieza 2: «brilla» solo puede ser true'],
+  ];
+  // Los de los acertijos y sus pistas.
+  const acertar = ({ cap }) => cap.acertijos[0];
+  const otroAcertijo = (resto) => ({ cap }) => cap.acertijos.push({ clave: 'otro', nombre: { es: 'x', en: 'x' }, seResuelveCon: 'hacer', pistas: tresPistas(), ...resto });
+  const erroresConAcertijos = [
+    [({ cap }) => { delete cap.acertijos; }, 'capítulo: falta «acertijos»'],
+    [({ cap }) => { cap.acertijos = { acertar: {} }; }, 'capítulo: «acertijos» debe ser una lista'],
+    [(p) => { delete acertar(p).seResuelveCon; }, 'acertijo acertar: falta «seResuelveCon»'],
+    [(p) => { acertar(p).seApoyaEn = ['x']; }, 'acertijo acertar: el campo «seApoyaEn» no se conoce'],
+    [(p) => { acertar(p).seResuelveCon = 'volar'; }, 'acertijo acertar: «seResuelveCon» nombra la acción «volar», que no existe'],
+    [(p) => { acertar(p).seResuelveCon = 'volar'; }, 'meta meta: la deja lista «hacer», que no resuelve ningún acertijo'],
+    [({ cap }) => { cap.acertijos = []; }, 'meta meta: la deja lista «hacer», que no resuelve ningún acertijo'],
+    [otroAcertijo(), 'acertijos «acertar» y «otro»: los dos se resuelven con «hacer», y debe ser la de uno solo'],
+    [otroAcertijo({ clave: 'acertar' }), 'acertijos: la clave «acertar» está repetida'],
+    [(p) => { acertar(p).requiere = { hecho: ['volar'] }; }, 'acertijo acertar: «requiere» nombra la acción «volar», que no existe'],
+    [(p) => { acertar(p).requiere = { momento: 'tarde' }; }, 'acertijo acertar: «requiere.momento» debe ser dia o noche'],
+    [(p) => { acertar(p).requiere = { hechas: ['hacer'] }; }, 'acertijo acertar, requiere: el campo «hechas» no se conoce'],
+    [(p) => { acertar(p).requiere = { usando: 'llave' }; }, 'acertijo acertar, requiere: el campo «usando» no se conoce'],
+    [(p) => { delete acertar(p).nombre.en; }, 'acertijo acertar, nombre: falta el texto en «en»'],
+    [(p) => { acertar(p).pistas = 'x'; }, 'acertijo acertar: «pistas» debe ser una lista'],
+    [(p) => { acertar(p).pistas.pop(); }, 'acertijo acertar: tiene 2 pistas, y deben ser 3'],
+    [(p) => { acertar(p).pistas.push(...tresPistas()); }, 'acertijo acertar: tiene 6 pistas, y deben ser 3'],
+    [(p) => { delete acertar(p).pistas[1].quien; }, 'acertijo acertar, pista 2: falta «quien»'],
+    [(p) => { acertar(p).pistas[1].quien = 'loro'; }, 'acertijo acertar, pista 2: «loro» no es un personaje'],
+    [(p) => { delete acertar(p).pistas[2].en; }, 'acertijo acertar, pista 3: falta «en»'],
+    [(p) => { acertar(p).pistas[2].es = ' '; }, 'acertijo acertar, pista 3: falta el texto en «es»'],
+    [(p) => { acertar(p).pistas[0].en = 'x\nx'; }, 'acertijo acertar, pista 1 (en): no debe llevar saltos de línea a mano'],
+    [(p) => { acertar(p).pistas[0].en = 'x'.repeat(MAX_LETRAS + 1); }, `acertijo acertar, pista 1 (en): tiene ${MAX_LETRAS + 1} letras y el máximo es ${MAX_LETRAS}`],
+    [(p) => { acertar(p).pistas[0].requiere = { momento: 'dia' }; }, 'acertijo acertar, pista 1: el campo «requiere» no se conoce'],
+    // Un nombre que no cabe: ni en el título ni en el botón, o solo en el botón (29 letras: 435 de 468, y 319 de 300).
+    [(p) => { acertar(p).nombre.en = 'x'.repeat(100); }, 'acertijo acertar, nombre (en): puede medir 1500 de ancho, y en el título de su página caben 468'],
+    [(p) => { acertar(p).nombre.en = 'x'.repeat(100); }, 'acertijo acertar, nombre (en): puede medir 1100 de ancho, y en su botón de la hoja caben 300'],
+    [(p) => { acertar(p).nombre.es = 'x'.repeat(29); }, 'acertijo acertar, nombre (es): puede medir 319 de ancho, y en su botón de la hoja caben 300'],
+    // Seis palabras tan anchas que cada una ocupa su renglón, en las tres pistas: 18 renglones y dos separaciones.
+    [(p) => { acertar(p).pistas.forEach((pista) => { pista.en = Array(6).fill('M'.repeat(16)).join(' '); }); }, `acertijo acertar (en): sus pistas escritas pueden medir ${18 * ALTO_TEXTO_NORMAL + 2 * HOJA_DE_PISTAS.entrePistas} de alto, y en la hoja caben `],
   ];
   // Lo mismo, con el capítulo que tiene un objeto y un gato. `gancho` es la zona donde se recoge la llave.
   const [objeto, grupoA, gancho] = [({ cap }) => cap.objetos[0], ({ cap }) => cap.lugares[0].zonas[2], ({ cap }) => cap.lugares[1].zonas[1]];
@@ -2140,6 +2388,7 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     }
   };
   probar(errores, capituloDePrueba);
+  probar(erroresConAcertijos, capituloDePrueba);
   probar(erroresConLlave, capituloConLlave);
   probar(erroresConCandado, capituloConCandado);
   probar(erroresConEstrellas, capituloConEstrellas);
@@ -2240,8 +2489,10 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
   const tapados = [
     ['la opción buena, bajo la pausa', ([a]) => { a.zonas[2].opciones[0].forma = { elipse: [36, 40, 35, 35] }; }, ['a, una: su centro queda tapado por el botón de pausa, que se queda con el toque']],
     ['la opción buena, bajo el botón del cuaderno', ([a]) => { a.zonas[2].opciones[0].forma = { elipse: [104, 40, 35, 35] }; }, ['a, una: su centro queda tapado por el botón del cuaderno, que se queda con el toque']],
+    ['la opción buena, bajo el botón de las pistas', ([a]) => { a.zonas[2].opciones[0].forma = { elipse: [172, 40, 35, 35] }; }, ['a, una: su centro queda tapado por el botón de las pistas, que se queda con el toque']],
+    ['un lugar con un nombre que llega al botón de las pistas', ([a]) => { a.nombre = { es: 'x', en: 'The old lighthouse' }; }, ['a: su nombre puede medir 215 de ancho en la barra, y hasta el botón de las pistas solo hay sitio para 164']],
     ['la opción buena, bajo un letrero', ([a]) => { a.zonas[2].opciones[0].forma = { elipse: [500, 600, 35, 35] }; }, ['a, una: su centro queda tapado por el letrero hacia «b», que se queda con el toque']],
-    ['un letrero más largo en inglés que en español', ([a, b]) => { b.nombre = { es: 'x', en: 'The old lighthouse' }; a.salidas[0].donde = 560; a.zonas[2].opciones[1].forma = { elipse: [390, 560, 35, 35] }; }, ['a, otra: su centro queda tapado por el letrero hacia «b», que se queda con el toque']],
+    ['un letrero más largo en inglés que en español', ([a, b]) => { b.nombre = { es: 'x', en: 'The lookout' }; a.salidas[0].donde = 560; a.zonas[2].opciones[1].forma = { elipse: [390, 560, 35, 35] }; }, ['a, otra: su centro queda tapado por el letrero hacia «b», que se queda con el toque']],
     ['dos letreros en el mismo sitio', ([a]) => { a.salidas.push({ ...a.salidas[0] }); }, ['a: el letrero hacia «b» y el letrero hacia «b» están demasiado juntos, y al tocar uno puede responder el otro']],
     ['dos letreros del mismo lado que se rozan', ([a]) => { a.salidas.push({ ...a.salidas[0], donde: 540 }); }, ['a: el letrero hacia «b» y el letrero hacia «b» están demasiado juntos, y al tocar uno puede responder el otro']],
     ['dos letreros del mismo lado, separados', ([a]) => { a.salidas.push({ ...a.salidas[0], donde: 530 }); }, []],
@@ -2472,6 +2723,49 @@ grupo('8b. El recorrido encuentra las trampas puestas a propósito', () => {
     ['un mapa que no se queda sale solo al verlo, y se termina igual', (lugares, cap) => { delete cap.objetos[0].seQueda; }, []],
   ];
   for (const [trampa, cambiar, esperados] of trampasConEstrellas) assert.deepEqual(todoLoDelCielo(cambiar), esperados, trampa);
+
+  // De qué se puede pedir una pista. `acertijo` es otro más, que se resuelve con la acción `accion`.
+  const loDeLosAcertijos = (cambiar = () => {}, capitulo = capituloDePrueba) => {
+    const { cap } = capitulo();
+    cambiar(cap.lugares, cap);
+    return problemasDeAcertijos(cap, recorrer(cap));
+  };
+  const acertijo = (accion, resto) => ({ clave: `de-${accion}`, nombre: { es: 'x', en: 'x' }, seResuelveCon: accion, pistas: tresPistas(), ...resto });
+  const esperaA = (...hecho) => (lugares, cap) => { cap.acertijos[0].requiere = { hecho }; };
+  const juntas = (...cambios) => (...todo) => cambios.forEach((cambiar) => cambiar(...todo));
+  const conLaCaja = (lugares, cap) => { cap.acertijos.push(acertijo('abrir')); };
+  // Tal como están, en todos se puede pedir. Ir antes a por la llave, o a ver el mapa de noche, no es resolver otro acertijo.
+  for (const capitulo of [capituloDePrueba, capituloConLlave, capituloConCandado, capituloConEstrellas]) assert.deepEqual(loDeLosAcertijos(() => {}, capitulo), [], capitulo.name);
+  const trampasConAcertijos = [
+    ['dos en cadena: el segundo espera al primero', juntas(conLaCaja, esperaA('abrir')), capituloConCandado, []],
+    ['dos en cadena, y el segundo se ofrece desde el principio', conLaCaja, capituloConCandado, [
+      'el acertijo «acertar» se ofrece cuando no se puede intentar: desde ahí no se llega a «hacer» sin resolver antes otro. Camino: nada más empezar',
+    ]],
+    ['uno que solo se ofrece de noche, y no hay otro', (lugares, cap) => { cap.acertijos[0].requiere = { momento: 'noche' }; }, capituloDePrueba, [
+      'no hay ningún acertijo del que pedir una pista en «a», de día, y todavía no se ha terminado. Camino: nada más empezar',
+      'el acertijo «acertar» se ofrece tarde: ya se puede hacer «hacer», que lo resuelve, y todavía no se puede pedir una pista. Camino: nada más empezar',
+    ]],
+    // Entre uno y otro hay un hueco: abierta la caja, no se ofrece nada hasta haber mirado los banderines.
+    ['dos en cadena, y el segundo espera a algo más', juntas(conLaCaja, esperaA('abrir', 'mirarlos')), capituloConCandado, [
+      'no hay ningún acertijo del que pedir una pista en «b», de día, y todavía no se ha terminado. Camino: va a «b» → abre «abrir»',
+      'el acertijo «acertar» se ofrece tarde: ya se puede hacer «hacer», que lo resuelve, y todavía no se puede pedir una pista. Camino: va a «b» → abre «abrir» → va a «a»',
+    ]],
+    // Siempre hay otro del que pedir: solo se nota mirando este. Se resuelve desde el principio, y espera a la palanca.
+    ['uno que se ofrece tarde', juntas(([a], cap) => { a.zonas.push(palanca); cap.acertijos.push(acertijo('romper')); }, esperaA('romper')), capituloDePrueba, [
+      'el acertijo «acertar» se ofrece tarde: ya se puede hacer «hacer», que lo resuelve, y todavía no se puede pedir una pista. Camino: nada más empezar',
+    ]],
+    ['uno que espera a algo que de verdad va antes', juntas(([a], cap) => { a.zonas.push(palanca); a.zonas[2].requiere = { hecho: ['romper'] }; cap.acertijos.push(acertijo('romper')); }, esperaA('romper')), capituloDePrueba, []],
+    ['uno que no se ofrece nunca', ([a], cap) => { a.zonas.push(palanca); cap.acertijos.push(acertijo('romper', { requiere: { hecho: ['romper'] } })); }, capituloDePrueba, [
+      'el acertijo «de-romper» no se ofrece en ninguna partida: nunca se cumple su «requiere» mientras sigue sin resolver',
+    ]],
+    // La palanca sobra para terminar, pero se ofrece; y si antes se recoge la llave, ya no se puede romper.
+    ['uno que deja de poder resolverse', ([a], cap) => { a.zonas.push({ ...palanca, requiere: { sinHacer: ['descolgar'] } }); cap.acertijos.push(acertijo('romper')); }, capituloConLlave, [
+      'el acertijo «de-romper» se ofrece cuando no se puede intentar: desde ahí no se llega a «romper» sin resolver antes otro. Camino: va a «b» → toca «gancho»',
+    ]],
+    // De un atasco ya avisa el recorrido: aquí no se repite.
+    ['un atasco', ([, b]) => { b.salidas = []; }, capituloDePrueba, []],
+  ];
+  for (const [trampa, cambiar, capitulo, esperados] of trampasConAcertijos) assert.deepEqual(loDeLosAcertijos(cambiar, capitulo), esperados, trampa);
 
   // El tope: con seis estados cabe justo; con uno menos no se da por bueno nada, ni siquiera lo ya recorrido.
   assert.equal(recorrer(capituloDePrueba().cap, 6).length, 6);

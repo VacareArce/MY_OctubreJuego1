@@ -17,7 +17,9 @@ import { t } from '../../comun/idioma.js';
 import { mostrarDialogo } from '../aventura/dialogo.js';
 import { CAPITULO_1 as CAPITULO } from './capitulos/capitulo-1.js';
 import { BOCETOS_1 as BOCETOS } from './capitulos/capitulo-1-bocetos.js';
-import { abrirObjeto, crearPartida, irA, llevados, lugarDe, metas, objetoDe, paginas, resolver, seCumple, terminado, tocar, vistaDe, zonaEn, zonasDe } from './reglas.js';
+import {
+  abrirObjeto, acertijosAbiertos, crearPartida, irA, llevados, lugarDe, metas, objetoDe, paginas, pedirPista, pistasPedidas, resolver, seCumple, terminado, tocar, vistaDe, zonaEn, zonasDe,
+} from './reglas.js';
 import { cargar, guardar } from './guardado.js';
 import { encajar } from './encaje.js';
 import { BARRA, haciaDeSalida, puntoDeSalida, SALIDA, textoDeSalida, VISTA } from './letreros.js';
@@ -26,6 +28,7 @@ import Bandeja from './Bandeja.js';
 import Candado from './Candado.js';
 import Cuaderno, { BotonCuaderno } from './Cuaderno.js';
 import Persecucion from './Persecucion.js';
+import Pistas, { crearBotonPistas } from './Pistas.js';
 import Vista from './Vista.js';
 
 // Medidas de la escena, en píxeles del juego (la pantalla mide 540 x 675). Las de la barra, los letreros de las
@@ -55,7 +58,7 @@ const FUNDIDO = {
 const CENTRO_DE_VISTA = { x: VISTA.dibujo.x + VISTA.dibujo.ancho / 2, y: VISTA.dibujo.y + VISTA.dibujo.alto / 2 };
 // Milisegundos que tarda la pantalla en responder después de abrir o cerrar algo de cerca. Los botones de abajo de una vista caen
 // encima de la bandeja, y los del cuaderno, encima de los del candado: sin esta espera, un doble toque abriría el mapa y lo
-// cerraría, o al revés.
+// cerraría, o al revés. Y el que pide una pista se saltaría lo que dice el gato.
 const ESPERA_DE_VISTA = 350;
 const TOQUE = { radio: 16, escala: 1.8, duracion: 260 }; // el aro que aparece donde se toca
 // El brillo que marca cada sitio donde se puede usar el objeto seleccionado. Todos iguales: ninguno dice cuál es el bueno.
@@ -95,7 +98,7 @@ export default class Acertijos extends Phaser.Scene {
     this.time.paused = false; // por si se salió con un cartel abierto
     // La pantalla está siempre en UN modo, y solo responde lo que es de ese modo:
     //   'cambiando'  = entrando o saliendo de un lugar, o cambiando de hora: no responde nada
-    //   'explorando' = se tocan las zonas, las salidas, la bandeja, el cuaderno y la pausa
+    //   'explorando' = se tocan las zonas, las salidas, la bandeja, el cuaderno, las pistas y la pausa
     //   'usando'     = igual, pero con un objeto seleccionado: al tocar el dibujo, se usa ahí
     //   'animando'   = algo se mueve solo (un objeto que vuela, un gato que salta), o algo de cerca se acaba de abrir o de
     //                  cerrar: no responde nada
@@ -103,6 +106,7 @@ export default class Acertijos extends Phaser.Scene {
     //   'vista'      = algo se ve de cerca: solo responde su botón de volver
     //   'candado'    = el candado, de cerca: responden sus ruedas y sus botones
     //   'cuaderno'   = el cuaderno abierto: solo responden sus botones
+    //   'pistas'     = la hoja de las pistas: solo responden sus botones
     //   'pausa'      = el cartel de pausa
     //   'final'      = el cartel de final
     this.modo = 'cambiando';
@@ -122,7 +126,7 @@ export default class Acertijos extends Phaser.Scene {
     this.insignias = []; // las metas que se ven arriba (ver pintarMetas)
     this.marcas = []; // los brillos de los sitios donde usar un objeto (ver pintarMarcas)
     this.guias = []; // solo con ?debug (ver pintarGuias)
-    this.vista = null; // lo que se está viendo de cerca: una Vista o un Candado
+    this.vista = null; // lo que se está viendo de cerca: una Vista, un Candado o la hoja de las Pistas
     this.encaje = encajar(CAPITULO.dibujo); // pasa las coordenadas del dibujo a la pantalla, y al revés
 
     // Detrás de todo, un papel del tamaño de la pantalla que recibe los toques.
@@ -138,6 +142,7 @@ export default class Acertijos extends Phaser.Scene {
     crearBotonPausa(this, BARRA.xPausa, BARRA.y, () => this.abrirPausa());
     if (paginas(CAPITULO, this.estado).length === 0) this.hojaNueva = false; // se empezó de nuevo
     this.botonCuaderno = new BotonCuaderno(this, { nueva: this.hojaNueva, alPulsar: () => this.responde() && this.abrirCuaderno() });
+    crearBotonPistas(this, () => this.responde() && this.abrirPistas());
     crearRotulo(this, ANCHO / 2, BARRA.y, t(this.lugar.nombre));
     this.crearSalidas();
     this.pintarMetas();
@@ -165,7 +170,7 @@ export default class Acertijos extends Phaser.Scene {
     this.pintarGuias();
   }
 
-  // ¿Se puede tocar ahora el dibujo, una salida, la bandeja, el cuaderno o la pausa?
+  // ¿Se puede tocar ahora el dibujo, una salida, la bandeja, el cuaderno, las pistas o la pausa?
   responde() {
     return this.modo === 'explorando' || this.modo === 'usando';
   }
@@ -517,6 +522,41 @@ export default class Acertijos extends Phaser.Scene {
         });
       },
     });
+  }
+
+  // Abre la hoja de las pistas, con los acertijos que se pueden intentar ahora. Al cerrarla se sigue como se estaba, también con
+  // un objeto seleccionado.
+  abrirPistas() {
+    const responder = () =>
+      this.trasUnMomento(() => {
+        this.modo = 'pistas';
+      });
+    this.vista = new Pistas(this, {
+      acertijos: acertijosAbiertos(CAPITULO, this.estado),
+      pedidas: (clave) => pistasPedidas(CAPITULO, this.estado, clave),
+      responde: () => this.modo === 'pistas',
+      alPasar: responder,
+      alPedir: (acertijo) => this.darPista(acertijo, responder),
+      alCerrar: () => {
+        this.cerrarVista();
+        this.trasUnMomento(() => this.seguir());
+      },
+    });
+    responder();
+  }
+
+  // Da la pista siguiente de un acertijo: queda guardada, la dice un gato y, al cerrar el diálogo, está escrita en la hoja.
+  // Después se hace `alTerminar`.
+  darPista(acertijo, alTerminar) {
+    const { estado, resultado } = pedirPista(CAPITULO, this.estado, acertijo.clave);
+    this.estado = estado;
+    guardar(CAPITULO, estado); // antes de que hable, como en anotar
+    this.trasUnMomento(() =>
+      this.hablar(resultado.dice, false, () => {
+        this.vista.ensenar(acertijo);
+        alTerminar();
+      })
+    );
   }
 
   // ---------- Carteles ----------

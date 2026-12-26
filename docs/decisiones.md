@@ -6,6 +6,13 @@ Cada entrada lleva la fecha, qué se eligió, qué se descartó (si quedó anota
 
 Las entradas del 2026-12-17 al 2026-12-19 se reunieron el 2026-12-25 de lo que ya estaba escrito en el proyecto (comentarios del código, `CLAUDE.md`, las ideas realizadas y el historial de git). Si alguna no fue así, se corrige.
 
+## 2026-12-26 · Las pistas se piden con un botón «?», eligiendo el acertijo
+
+- **Se eligió:** un botón en la barra de arriba que enseña los acertijos que se pueden intentar en ese momento. Al elegir uno, un gato da la pista siguiente (son tres, cada una más clara) y queda escrita para releerla. No cuestan nada y no hay que esperar. Se guarda cuántas se pidieron, solo para poder releerlas: ni se le muestra a quien juega ni le resta nada.
+- **Se descartó:** pedirlas tocando a un gato y pedirlas tocando las metas.
+- **Por qué:** los gatos están en un lugar concreto, y no se sabría de qué acertijo hablan. Y las metas son tres, pero los acertijos son cinco: del baúl y del mapa no se podría pedir ninguna.
+- **A cambio:** la lista dice qué acertijos hay. Por eso sus nombres son neutros («El mapa», no «La tinta»), y cada uno sale solo cuando ya se puede intentar.
+
 ## 2026-12-26 · Un dibujo de los acertijos es su lista de piezas, y una pieza puede ser una imagen
 
 - **Se eligió:** que un dibujo sea siempre su boceto, y que poner una imagen sea escribirla en esa lista, con el hueco donde va. Una ilustración completa es una pieza que ocupa todo el dibujo, y lo que cambia encima de ella, otras piezas con `requiere`.

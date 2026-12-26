@@ -78,6 +78,10 @@ export function limpiar(cap, dato) {
   const acciones = accionesDe(cap);
   if (Array.isArray(dato.hechas)) estado.hechas = [...new Set(dato.hechas)].filter((accion) => acciones.includes(accion));
 
-  // Todavía no hay pistas (llegan en la etapa 7), así que no hay ninguna que conservar.
+  // De cada acertijo que existe, cuántas pistas se han pedido: un número entero que no pase de las que tiene.
+  for (const { clave, pistas } of cap.acertijos) {
+    const pedidas = esObjeto(dato.pistas) ? dato.pistas[clave] : undefined;
+    if (Number.isInteger(pedidas) && pedidas >= 0 && pedidas <= pistas.length) estado.pistas[clave] = pedidas;
+  }
   return estado;
 }
