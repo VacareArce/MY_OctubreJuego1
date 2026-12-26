@@ -11,10 +11,11 @@
 //   pruebas.reiniciarCapitulo()   abre los acertijos con la partida del capítulo recién empezada
 //   pruebas.acertijos()           en qué modo está la pantalla de los acertijos y cómo va la partida
 //   pruebas.momento('noche')      hace de noche en los acertijos sin ir a la hamaca ('dia' para volver)
+//   pruebas.objeto('espejo')      da un objeto de los acertijos sin ir a buscarlo
 import { ANCHO, ALTO, NITIDEZ } from './config.js';
 import { estadoDelSonido } from './sonido.js';
 import { CAPITULO_1 } from '../juegos/acertijos/capitulos/capitulo-1.js';
-import { crearPartida, metas, MOMENTOS } from '../juegos/acertijos/reglas.js';
+import { accionesDeObjeto, crearPartida, llevados, metas, MOMENTOS } from '../juegos/acertijos/reglas.js';
 import { cargar, guardar } from '../juegos/acertijos/guardado.js';
 
 const NIVEL_DE_GATOS = 'NivelAtrapaGatos';
@@ -119,12 +120,24 @@ export function instalarPruebas(juego) {
       return true;
     },
 
-    // Un resumen de la partida de los acertijos: el modo de la pantalla, el estado y qué metas están listas.
-    // Solo sirve con los acertijos abiertos.
+    // Da un objeto de los acertijos: deja hecha la acción con la que se consigue y los abre donde iban.
+    // Devuelve lo que se lleva después (si el objeto ya no hace falta para nada, no aparece).
+    objeto(cual) {
+      const partida = cargar(CAPITULO_1);
+      const [accion] = accionesDeObjeto(CAPITULO_1, cual).dan;
+      if (!accion) return false; // ese objeto no existe
+      if (!partida.hechas.includes(accion)) partida.hechas.push(accion);
+      guardar(CAPITULO_1, partida);
+      escena().scene.start('Acertijos');
+      return llevados(CAPITULO_1, partida);
+    },
+
+    // Un resumen de la partida de los acertijos: el modo de la pantalla, el estado, qué se lleva, qué objeto está
+    // seleccionado y qué metas están listas. Solo sirve con los acertijos abiertos.
     acertijos() {
-      const { modo, estado } = juego.scene.getScene('Acertijos');
+      const { modo, estado, bandeja } = juego.scene.getScene('Acertijos');
       const listas = metas(CAPITULO_1, estado).filter((meta) => meta.lista);
-      return { modo, ...estado, metasListas: listas.map((meta) => meta.clave) };
+      return { modo, ...estado, lleva: llevados(CAPITULO_1, estado), usando: bandeja.elegido, metasListas: listas.map((meta) => meta.clave) };
     },
 
     // Un resumen de cómo está el nivel de los gatos, para comprobar sin mirar.

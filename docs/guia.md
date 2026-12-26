@@ -25,7 +25,7 @@ Corre siete comprobaciones seguidas y al final dice cuáles pasaron. Si una fall
 |---|---|---|
 | Linter | Nombres mal escritos, cosas que se importan y no se usan, claves repetidas en una lista | `npm run lint` |
 | Campaña | Datos y textos de la aventura, una partida automática, reglas y guardado | `npm run revisar` |
-| Acertijos | Datos, textos y zonas del capítulo, los cruces de las cuerdas, las reglas, todas las partidas posibles (que ninguna se quede sin final) y el guardado | `node herramientas/revisar_acertijos.mjs` |
+| Acertijos | Datos, textos y zonas del capítulo, los cruces de las cuerdas, las reglas, todas las partidas posibles (que ninguna se quede sin final y que nunca se lleve más de lo que cabe) y el guardado | `node herramientas/revisar_acertijos.mjs` |
 | Textos | Que cada clave pedida con `t()` exista, que no sobren claves y que a ningún texto le falte un idioma | `node herramientas/revisar_textos.mjs` |
 | Minijuegos y sonido | Que las imágenes y los sonidos existan, que los datos cuadren y que las reglas del jardín y de la pesca funcionen | `node herramientas/revisar_minijuegos.mjs` |
 | Documentación | Que `docs/` esté al día con el código | `npm run docs -- --comprobar` |
@@ -150,8 +150,9 @@ En local (`npm run dev`) o con `?debug`, la consola del navegador tiene `window.
 | `pruebas.abrir('Jardin')` | abre cualquier escena por su clave |
 | `pruebas.sonido()` | qué está encendido, qué música suena y por qué segundo va |
 | `pruebas.reiniciarCapitulo()` | borra lo hecho en el capítulo de los acertijos y lo abre desde el principio |
-| `pruebas.acertijos()` | con los acertijos abiertos: el modo de la pantalla, el estado de la partida y las metas listas |
+| `pruebas.acertijos()` | con los acertijos abiertos: el modo de la pantalla, el estado de la partida, lo que se lleva, el objeto seleccionado y las metas listas |
 | `pruebas.momento('noche')` | hace de noche en los acertijos sin ir a la hamaca; con `'dia'`, vuelve el día |
+| `pruebas.objeto('espejo')` | da un objeto de los acertijos sin ir a buscarlo |
 
 Para agregar un atajo, sumarlo al objeto de `instalarPruebas` con un comentario de una línea. En el juego publicado no existe.
 
@@ -316,11 +317,36 @@ La aventura de acertijos (`src/juegos/acertijos/`) se arma con datos, igual que 
      { clave: 'hamaca', forma: { puntos: [ … ] }, interruptor: { cambia: 'momento', dice: [{ quien: 'lestat', es: '…', en: '…' }] } },
      ```
 
-3. **Si es para una meta,** la meta lleva en `listaCon` la clave de esa acción.
+3. **Si es para una meta,** la meta lleva en `listaCon` la clave de esa acción. Si va antes de otra cosa, esa otra la pide con `requiere: { hecho: [ … ] }`. Y si de verdad se puede terminar sin hacerla, la acción lleva `opcional: true`: sin esa marca, el revisor avisa de que no hace falta.
 4. **Dibujarla.** Mientras no haya una imagen, se añaden sus formas al boceto del lugar, en `capitulos/capitulo-1-bocetos.js`.
-5. **Comprobarla:** `node herramientas/revisar_acertijos.mjs` avisa si falta un campo o un idioma, si la zona es pequeña para el dedo, si se sale del dibujo o si la tapa otra zona, un letrero o la pausa. También prueba todas las partidas posibles y, si alguna se queda sin final, muestra el camino que lleva a ella. Para volver a empezar el capítulo: `pruebas.reiniciarCapitulo()` en la consola.
+5. **Comprobarla:** `node herramientas/revisar_acertijos.mjs` avisa si falta un campo o un idioma, si la zona es pequeña para el dedo, si se sale del dibujo o si la tapa otra zona, un letrero, la bandeja o la pausa. También prueba todas las partidas posibles y, si alguna se queda sin final, muestra el camino que lleva a ella. Para volver a empezar el capítulo: `pruebas.reiniciarCapitulo()` en la consola.
 
 Después de publicar el capítulo, las claves de sus lugares, zonas y acciones no se renombran: quedan guardadas en la partida de quien juega.
+
+## Agregar un objeto a un capítulo de acertijos
+
+Un objeto se recoge en un sitio y se usa en otro: se toca en la bandeja y después se toca dónde. El ejemplo es el espejo del capítulo 1. Todo va en `capitulos/capitulo-1.js`, menos el dibujo.
+
+1. **El objeto,** en la lista `objetos`:
+
+   ```js
+   { clave: 'espejo', nombre: { es: 'el espejo', en: 'the mirror' }, icono: 'objeto-espejo', siNoSirve: [{ es: '…', en: '…' }] },
+   ```
+
+   El `nombre` va con su artículo y en minúscula, porque se lee en «Usando el espejo». `siNoSirve` es lo que se dice al usarlo donde no hace nada: con `requiere: { lugar: 'muelle' }` o `{ momento: 'noche' }` cambia según dónde y cuándo.
+2. **Dónde se recoge:** una zona con una acción que lo `da`. Con `requiere`, la zona desaparece al recogerlo:
+
+   ```js
+   { clave: 'espejo', forma: { … }, requiere: { sinHacer: ['recoger-espejo'] },
+     acciones: [{ clave: 'recoger-espejo', da: 'espejo', dice: [{ es: '…', en: '…' }] }] },
+   ```
+
+3. **Para qué sirve:** `requiere: { usando: 'espejo' }` en un grupo «elegir una», en una zona o en una de sus `acciones`. Si basta con llevarlo encima, sin seleccionarlo, es `tiene` en vez de `usando`.
+   - Solo cuentan las acciones: un interruptor o una zona que solo se mira pueden llevar ese `requiere`, pero no son «pedir» el objeto. Si nada más lo pide, no llega a la bandeja, y el revisor lo dice.
+4. **Sus dibujos:** el icono, un boceto con el nombre de `icono`, que cabe en un cuadro de 40 × 40; y sus piezas en el boceto del lugar, con el mismo `requiere` que la zona.
+5. **Comprobarlo:** `node herramientas/revisar_acertijos.mjs` avisa si nadie lo da, si no sirve para nada, si se queda en la bandeja para siempre, si se pueden llevar más de cuatro a la vez o si en algún sitio no dice nada. Para tenerlo sin ir a buscarlo: `pruebas.objeto('espejo')` en la consola.
+
+No hay que escribir cuándo se va: sale solo de la bandeja cuando ya no queda ninguna acción que lo pida. Después de publicar, su clave no se renombra.
 
 ## Hacer que algo solo pase de noche (o de día) en los acertijos
 
@@ -338,6 +364,6 @@ Se escribe `requiere: { momento: 'noche' }` en lo que tenga que cambiar. Sirve e
 
 - **En una zona o en un grupo:** solo existe de noche. Una de día y otra de noche pueden ocupar el mismo sitio.
 
-`requiere` también puede pedir `hecho` o `sinHacer`, con una lista de acciones: así una pieza aparece o desaparece al resolver algo.
+`requiere` también puede pedir `hecho` o `sinHacer`, con una lista de acciones: así una pieza aparece o desaparece al resolver algo. Con `tiene` y `usando` pide un objeto (ver la receta anterior).
 
 Para verlo sin ir a la hamaca: `pruebas.momento('noche')` en la consola.

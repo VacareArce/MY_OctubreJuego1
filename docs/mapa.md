@@ -38,15 +38,18 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
 - **juegos/**
   - **acertijos/**
     - `Acertijos.js` — Escena de la aventura de acertijos: dibuja lo que dice el estado de la partida y responde a los toques.
+    - `Bandeja.js` — La bandeja de los acertijos: lo que se lleva, en casillas, y cuál de esos objetos está seleccionado para usarlo.
     - `Boceto.js` — Pinta los dibujos de un capítulo: la imagen, si ya existe, o su boceto hecho con formas si todavía no.
     - `cuerdas.js` — Las cuerdas de un boceto: calcula su curva, dónde se cruzan y el tramo que se repinta en cada cruce.
     - `encaje.js` — El encaje: pasa las coordenadas del dibujo de un capítulo a la pantalla, y las de la pantalla al dibujo.
     - `guardado.js` — El guardado de los acertijos en el navegador (localStorage): siempre devuelve una partida válida al cargar.
-    - `letreros.js` — Los letreros de las salidas y el botón de pausa de los acertijos: dónde van y qué parte de la pantalla responde por ellos.
+    - `letreros.js` — Los letreros de las salidas, el botón de pausa y la bandeja de los acertijos: dónde van y qué parte de la pantalla responde por ellos.
+    - `movimiento.js` — Mueve una cosa de un punto a otro en un arco: lo usan los objetos que vuelan a la bandeja y el gato que salta.
+    - `Persecucion.js` — La persecución de la luz: la manchita del espejo va hasta un sitio y un gato salta detrás y lo araña.
     - `reglas.js` — Las reglas de los acertijos: qué se puede hacer en un capítulo y qué pasa al tocar cada cosa.
     - **capitulos/**
       - `capitulo-1-bocetos.js` — Los bocetos del capítulo 1: dibujos temporales, hechos con formas sencillas, mientras llegan los de verdad.
-      - `capitulo-1.js` — Los datos del capítulo 1 de la aventura de acertijos, «Antes de zarpar»: sus lugares, lo que se toca y sus metas.
+      - `capitulo-1.js` — Los datos del capítulo 1 de la aventura de acertijos, «Antes de zarpar»: sus lugares, sus objetos, lo que se toca y sus metas.
   - **aventura/**
     - `Aventura.js` — Escena de la campaña: la aventura de los encargos, que dibuja lo que dice el estado guardado.
     - `dialogo.js` — Diálogos de la aventura: una caja de papel con el retrato y el nombre de quien habla, y su texto, que avanza al tocar.

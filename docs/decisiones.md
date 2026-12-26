@@ -6,6 +6,18 @@ Cada entrada lleva la fecha, qué se eligió, qué se descartó (si quedó anota
 
 Las entradas del 2026-12-17 al 2026-12-19 se reunieron el 2026-12-25 de lo que ya estaba escrito en el proyecto (comentarios del código, `CLAUDE.md`, las ideas realizadas y el historial de git). Si alguna no fue así, se corrige.
 
+## 2026-12-25 · En los acertijos, con un objeto seleccionado solo se puede usar ese objeto
+
+- **Se eligió:** mientras hay un objeto seleccionado, tocar cualquier sitio es intentar usarlo ahí. Si no sirve, se dice algo y sigue seleccionado; para mirar, elegir un poste o acostarse, primero se suelta. Las salidas y la pausa sí funcionan.
+- **Se descartó:** que lo que no usa el objeto respondiera como siempre.
+- **Por qué:** un toque hace una sola cosa, y el mismo sitio puede responder distinto con el objeto en la mano y sin él. A cambio, quien se olvide de soltarlo no puede acostarse en la hamaca hasta que lo suelte.
+
+## 2026-12-25 · En los acertijos, los sitios donde usar un objeto se marcan solo si hay que elegir uno
+
+- **Se eligió:** un brillo pequeño e igual en cada opción de un grupo «elegir una» (los cuatro sitios a los que puede ir la luz).
+- **Se descartó:** no marcar nada (habría que adivinar dónde se puede tocar) y marcar también las zonas sueltas (la marca daría la respuesta).
+- **Por qué:** el acertijo de la vela es entender a Lois, no encontrar un sitio escondido.
+
 ## 2026-12-25 · En los acertijos, lo que cambia con la hora lleva `requiere`; no hay un dibujo de día y otro de noche
 
 - **Se eligió:** un solo dibujo por lugar, visto de noche a través del velo azul. Lo que solo sale a una hora (una pieza, una zona o una línea de texto) lleva `requiere: { momento: 'noche' }`, la misma condición que ya usaban las zonas.
