@@ -4,7 +4,7 @@
 // (reglas.js). Para cambiar de lugar o de hora se guarda, se hace un fundido y la escena empieza otra vez,
 // sin pasarle datos: al empezar siempre lee la partida guardada (guardado.js).
 //
-// Todavía no sale en el menú: se abre con ?nivel=Acertijos en la dirección (docs/motor-de-acertijos.md).
+// Es la primera tarjeta del menú (src/menu/minijuegos.js). También se abre con ?nivel=Acertijos en la dirección.
 import Phaser from 'phaser';
 import { ANCHO, ALTO, COLORES, LETRA, MARCA as FIRMA, estiloTexto } from '../../comun/config.js'; // aquí MARCA es otra cosa: los brillos
 import { Carteles, mostrarPausa } from '../../comun/carteles.js';
@@ -667,7 +667,7 @@ export default class Acertijos extends Phaser.Scene {
   abrirPausa() {
     if (!this.responde()) return;
     // Si algún dibujo es un temporal hecho con IA, la pausa lo dice: no son dibujos de mayedecolores.
-    mostrarPausa(this.carteles, { destino: 'Menu', nota: hayGeneradasEn('acertijos') ? 'acertijos.pausa.ia' : undefined });
+    mostrarPausa(this.carteles, { nota: hayGeneradasEn('acertijos') ? 'acertijos.pausa.ia' : undefined });
   }
 
   // ---------- Adornos ----------

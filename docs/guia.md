@@ -27,7 +27,7 @@ Corre siete comprobaciones seguidas y al final dice cuáles pasaron. Si una fall
 | Campaña | Datos y textos de la aventura, una partida automática, reglas y guardado | `npm run revisar` |
 | Acertijos | Datos, textos y zonas del capítulo, los cruces de las cuerdas, que las estrellas del mapa sean las del cielo, las reglas, todas las partidas posibles (que ninguna se quede sin final y que nunca se lleve más de lo que cabe), todas las combinaciones del candado, que siempre se pueda pedir una pista de algo que se pueda intentar, que el comienzo y el final nombren cosas que existen, y el guardado | `node herramientas/revisar_acertijos.mjs` |
 | Textos | Que cada clave pedida con `t()` exista, que no sobren claves y que a ningún texto le falte un idioma | `node herramientas/revisar_textos.mjs` |
-| Minijuegos y sonido | Que las imágenes y los sonidos existan, que los datos cuadren y que las reglas del jardín y de la pesca funcionen | `node herramientas/revisar_minijuegos.mjs` |
+| Minijuegos y sonido | Que las imágenes y los sonidos existan, que los datos cuadren (también lo que se lee en el menú), que de cada juego se vuelva al menú donde está y que las reglas del jardín y de la pesca funcionen | `node herramientas/revisar_minijuegos.mjs` |
 | Documentación | Que `docs/` esté al día con el código | `npm run docs -- --comprobar` |
 | Compilación | Que el juego compile: archivos y nombres importados que existen | `npm run build` |
 
@@ -240,9 +240,28 @@ Los interruptores se apagan al cerrar la pestaña. La misma clave funciona en la
 
 ## Cambiar las reglas de un minijuego
 
-Los pasos que muestra el botón «Reglas» (y el «?» o la pausa dentro del juego) están en `reglas.pasos` de cada minijuego, en `src/menu/minijuegos.js`. Cada paso es `[icono, texto]`, y el texto va en los dos idiomas: `{ es: '…', en: '…' }`.
+Los pasos que muestra el botón «Reglas» (y el «?» o la pausa dentro del juego) están en `reglas.pasos` de cada uno, en `src/menu/minijuegos.js`. Ahí están también los de la primera aventura (`CAMPANA`) y los de la aventura de acertijos (`AVENTURA_DE_ACERTIJOS`). Cada paso es `[icono, texto]`, y el texto va en los dos idiomas: `{ es: '…', en: '…' }`.
 
 El texto se escribe de corrido. El cartel parte los renglones, elige la letra más grande con la que todo quepa en la pantalla y se acomoda solo: ya no lleva medidas por juego.
+
+## Cambiar lo que se ve en el menú
+
+El menú principal tiene dos tarjetas: la aventura de acertijos («El mapa de la capitana») y «Minijuegos», que abre una lista con la campaña («La primera aventura») y los cuatro minijuegos. Cada tarjeta de un juego abre su portada.
+
+Todo lo que se lee de un juego en su tarjeta y en su portada está en `src/menu/minijuegos.js`, con cada campo explicado al principio. Hay tres sitios:
+
+- `AVENTURA_DE_ACERTIJOS`: la primera tarjeta del menú principal.
+- `CAMPANA`: la primera de la lista. Va aparte porque no es un minijuego.
+- `MINIJUEGOS`: los demás de la lista, en ese orden.
+
+1. **Cambiar un título, una descripción o una miniatura:** se cambia ahí. En la lista, la descripción ocupa dos renglones como mucho (80 letras). La de la aventura de acertijos puede ser un poco más larga (110: con tres renglones pisaría el título en su portada) y lleva el nombre del capítulo, igual que en sus datos.
+2. **Agregar un minijuego:** se copia uno de `MINIJUEGOS`, con una `clave` nueva (la de su escena, que además se registra en `src/main.js`), unos `numeros` que no use nadie y su propia `llave` de las reglas. En la lista ya no cabe una sexta tarjeta: antes hay que hacerle sitio en `src/menu/ListaMinijuegos.js` (`TARJETA`).
+3. **La estrella de completado** sale de los `numeros` ya guardados, que se apuntan con `marcarCompletado`. Un juego que lo sepa por su propia partida lleva, en vez de `numeros`, una función `completado`: el ejemplo es la aventura de acertijos.
+4. **A dónde se vuelve al salir** lo dice `menuDe`, según en qué lista esté el juego: no hay que escribirlo en cada escena.
+5. **Lo que borra el engranaje** son las llaves de `desarrollo.guardado`. Si el juego recuerda su partida también en la memoria, lleva además `alBorrar`, una función que la olvida.
+6. **Comprobarlo:** `npm run comprobar` avisa si falta un idioma, una imagen, la escena en `src/main.js` o de dónde sale la estrella, y si dos juegos comparten clave, número o llave. Del tamaño solo cuenta: cuántas letras tiene cada descripción y cada paso de las reglas, cuántos pasos hay y cuántos juegos hay en la lista. No mide los títulos, ni cómo se parte cada texto en renglones: hay que mirarlos en los dos idiomas.
+
+Después de publicar no se cambian ni las claves, ni los `numeros`, ni las llaves: están en lo guardado de quien juega. El título y la descripción, sí.
 
 ## Dar cuerpo articulado a una protagonista (agacharse, inclinarse)
 
@@ -286,7 +305,7 @@ Todo lo que lee quien juega va en los dos idiomas y se pide con `t()` de `src/co
 
 ## Agregar un lugar, un objeto o un encargo a la campaña
 
-La campaña (`src/juegos/aventura/`) se arma con datos; la escena no se toca.
+La campaña (`src/juegos/aventura/`), que en el juego se llama «La primera aventura», se arma con datos; la escena no se toca.
 
 1. **Un lugar:** una entrada nueva en `lugares.js` con su `clave`, su `nombre`, el `fondo` (la clave de la ilustración) y sus `zonas`. Para llegar a él, añadir una `salida` en un lugar vecino y otra de vuelta.
 2. **Una zona:** dentro del lugar, con su `forma` (`elipse: [x, y, radioX, radioY]`, en píxeles del juego). Abrir el juego con `?debug` dibuja las zonas y escribe en la consola la coordenada de cada toque, para medirlas. Una zona puede dar un objeto (`da`), hablar (`mirar`) o ser de un gato (`personaje`). El objeto de `da` solo se recoge cuando algún encargo ya pedido lo necesita; mientras tanto, la zona muestra su `mirar`.
@@ -303,7 +322,7 @@ Las claves de lugares, zonas, objetos y encargos quedan guardadas en el progreso
 
 ## Agregar una zona a un capítulo de acertijos
 
-La aventura de acertijos (`src/juegos/acertijos/`) se arma con datos, igual que la campaña. Se abre con `http://localhost:5173/?nivel=Acertijos`. El plan está en [motor-de-acertijos.md](motor-de-acertijos.md).
+La aventura de acertijos (`src/juegos/acertijos/`) se arma con datos, igual que la campaña. Es la primera tarjeta del menú; para ir directo, `http://localhost:5173/?nivel=Acertijos`. El plan está en [motor-de-acertijos.md](motor-de-acertijos.md).
 
 1. **Medirla.** Abrir el juego con `?nivel=Acertijos&debug`: se ven los contornos de las zonas, y cada toque escribe en la consola su coordenada **sobre el dibujo**, que es la que va en los datos.
 2. **Escribirla** en las `zonas` de su lugar, en `capitulos/capitulo-1.js`. Cada campo está explicado al principio de ese archivo.

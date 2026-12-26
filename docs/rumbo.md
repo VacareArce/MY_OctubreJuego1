@@ -6,7 +6,7 @@ Escrito el 2026-12-25. Se reordena cada vez que se cierra algo.
 
 ## Ahora
 
-Lo que está en marcha: como mucho una cosa por carril, porque cada una depende de alguien distinto. (En el de código hay dos: la idea 6 ya está hecha y solo espera una prueba en un teléfono de verdad.)
+Lo que está en marcha: como mucho una cosa por carril, porque cada una depende de alguien distinto. (En el de código no hay nada en marcha: la aventura de acertijos, la tubería del sonido y la idea 6 ya están hechas y esperan una prueba en un teléfono de verdad.)
 
 ### Arte · Los peces nuevos de la pesca
 
@@ -24,7 +24,7 @@ Se suma un músico. Hoy el juego no tiene ningún sonido.
 - **Cómo se sabe que está:** él tiene la guía (`docs/sonido.md`), está hablado lo de «Para hablar con él» y existe una primera pieza para oírla en un teléfono.
 - **Ya está preparado dónde entra el sonido** (10.a, en el carril de código): con una pieza suya en la mano, se sigue «Agregar un sonido», en `docs/guia.md`.
 
-### Código · 9.e: el motor de los acertijos, etapa 8
+### Esperando un teléfono y a una persona · Idea 9: la aventura de acertijos, capítulo 1
 
 El plan completo, con sus nueve etapas, está en `docs/motor-de-acertijos.md`. Aprobado el 2026-12-25.
 
@@ -36,13 +36,15 @@ El plan completo, con sus nueve etapas, está en `docs/motor-de-acertijos.md`. A
 
 **La etapa 7 (las pistas) se hizo el 2026-12-26: un botón «?» enseña los acertijos que se pueden intentar y, al elegir uno, un gato da una pista; son tres por acertijo y las pedidas se pueden releer. Falta probarla en un teléfono de verdad,** y ver con una persona si las pistas ayudan sin dar la respuesta demasiado pronto. La construyó un agente, la leyó un revisor y se probó en el navegador.
 
-**La etapa 8 (el comienzo y el final) se hizo el 2026-12-26: la partida empieza en la cubierta, donde Lois cuenta qué se busca y nombra las tres metas, y al tenerlas listas se cuenta el final (anochece, el timón, el barco sale y, al amanecer, el reverso del mapa) hasta el cartel de fin del capítulo. Falta probarla en un teléfono de verdad,** y ver con una persona si el comienzo basta para saber qué hacer. La construyó un agente, la leyó un revisor y se jugó en el navegador. Lo que sigue es la etapa 9: la entrada en el menú.
+**La etapa 8 (el comienzo y el final) se hizo el 2026-12-26: la partida empieza en la cubierta, donde Lois cuenta qué se busca y nombra las tres metas, y al tenerlas listas se cuenta el final (anochece, el timón, el barco sale y, al amanecer, el reverso del mapa) hasta el cartel de fin del capítulo. Falta probarla en un teléfono de verdad,** y ver con una persona si el comienzo basta para saber qué hacer. La construyó un agente, la leyó un revisor y se jugó en el navegador.
 
-La ficha de la etapa 8:
+**La etapa 9 (la entrada en el menú) se hizo el 2026-12-26: con ella están hechas las nueve etapas del plan. La aventura, «El mapa de la capitana», es la primera tarjeta del menú, y la campaña, con el nombre «La primera aventura», está en la lista de minijuegos. No se publicó ninguna versión.** Antes de publicar falta enseñarle a ella las imágenes temporales, que la juegue una persona en un teléfono de verdad, decidir qué se cambia de lo que salió de la primera prueba (`docs/capitulos/capitulo-1.md`) y decidir cómo se avisa cuando la partida no se está guardando.
 
-- **Qué cambia para quien juega:** todavía nada desde el menú. Abriendo el juego con `?nivel=Acertijos`, la partida empieza en la cubierta: Lois cuenta que en el baúl de la X hay un mapa y que para zarpar hacen falta tres cosas, y las tres metas de arriba se encienden un momento al nombrarlas. Al tener las tres listas ya no sale un cartel de golpe: anochece, Lois gira el timón, Lestat suelta la amarra, el barco sale y, al amanecer, se ve lo que hay detrás del mapa. Después, el cartel de fin del capítulo.
-- **Qué queda fuera:** la entrada en el menú (etapa 9); lo que salió de la primera prueba y no es del comienzo ni del final (el rumbo y la amarra demasiado fáciles, el barril y el bote que no responden, el toque que se pierde al cerrar el mapa); los dibujos de Lois y de Lestat haciendo cada cosa, que se cuentan con texto; y avisar cuando la partida no se está guardando.
-- **Cómo se sabe que está:** `npm run comprobar` pasa; el comienzo se cuenta una sola vez por partida y no vuelve al recargar ni al volver a la cubierta; el final se puede pasar tocando y no deja la pantalla sin salida; una partida ya terminada se vuelve a abrir en el cartel de fin; no cambia ningún acertijo ni la forma de lo guardado más de lo que haga falta, y una partida de antes sigue cargando; y se juega de principio a fin en tamaño de teléfono y en los dos idiomas.
+La ficha de la etapa 9:
+
+- **Qué cambia para quien juega:** al abrir el juego, la primera tarjeta del menú es la aventura nueva, «El mapa de la capitana», con su portada (qué es, cómo se juega y empezar); desde ahí se juega el capítulo 1. La campaña de encargos pasa a llamarse «La primera aventura» y está en la lista de minijuegos, la primera. Las partidas guardadas de las dos siguen ahí.
+- **Qué queda fuera:** publicar una versión (antes falta enseñarle a ella las imágenes temporales, probarla en un teléfono y con una persona, y decidir cómo se avisa cuando la partida no se está guardando); lo que salió de la primera prueba; y más capítulos.
+- **Cómo se sabe que está:** `npm run comprobar` pasa; desde el menú se entra en la aventura, se juega y se vuelve; la campaña se abre desde la lista y vuelve a ella, también al terminarla y al volver de un minijuego que se juega por un encargo; las cinco tarjetas de la lista caben y se tocan bien en un teléfono, en los dos idiomas; `?nivel=Acertijos` sigue funcionando; y no se pierde nada de lo guardado.
 
 ### Esperando un teléfono · 10.a: la tubería del sonido
 
@@ -80,14 +82,14 @@ De paso se resuelve con ella la idea 5.p: cuál gato es Lois y cuál Lestat en c
 
 Este orden es una propuesta: se cambia cuando haga falta.
 
-1. **9.f · La etapa 9:** la entrada en el menú, con la campaña como «La primera aventura».
-2. **6.d · Probar la pantalla alta en un teléfono,** antes de pedirle los dibujos definitivos.
+1. **Lo que salió de la primera prueba del capítulo 1** (`docs/capitulos/capitulo-1.md`): decidir qué se cambia. Lo más claro: la amarra y el rumbo salen sin pensar, y hay toques que no responden mientras algo vuela.
+2. **Publicar la versión 8,** con la aventura en el menú, cuando ella haya visto las imágenes temporales y la haya jugado una persona en un teléfono. Antes hay que decidir cómo se avisa cuando la partida no se está guardando.
+3. **6.d · Probar la pantalla alta en un teléfono,** antes de pedirle los dibujos definitivos.
 
 ## Más adelante (sin orden ni compromiso)
 
 De la aventura nueva y del sonido:
 
-- **9.f · El menú:** la aventura nueva al frente, y la campaña actual como «La primera aventura» junto a los minijuegos.
 - **10.c y 10.d · Los sonidos de cada minijuego, las voces de los gatos y la música de la aventura nueva.**
 - **10.e · Música que cambia por capas.**
 - **10.f · El script que convierte los WAV a `.ogg` y `.m4a`.** Hará falta cuando llegue la primera pieza, y pide instalar `ffmpeg`.

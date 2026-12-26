@@ -164,13 +164,13 @@ La tubería del sonido (idea 10.a) se hizo el 2026-12-25. Con ella son posibles 
 
 | Clave | Dónde lo llama el juego | Hoy |
 |---|---|---|
-| `musica-menu` | Al entrar en el menú principal | todavía no existe: el menú queda en silencio |
+| `musica-menu` | Al entrar en el menú principal y en la lista de minijuegos | todavía no existe: los dos quedan en silencio |
 | `musica-dia` | En la campaña, de día | temporal |
 | `musica-noche` | En la campaña, de noche | temporal |
 | `efecto-tocar` | Al tocar cualquier botón | temporal |
 | `efecto-recoger` | Cuando un objeto entra en la bandeja «Llevas» | temporal |
 
-La música de la campaña sigue sonando en el minijuego que se abre desde un encargo y en el final, y se calla al volver al menú. Los demás sonidos de la primera tanda todavía no tienen llamada: se añade al llegar cada uno (10.b).
+La música de la campaña sigue sonando en el minijuego que se abre desde un encargo y en el final, y se calla al volver a la lista de minijuegos, que es donde está su tarjeta. Los demás sonidos de la primera tanda todavía no tienen llamada: se añade al llegar cada uno (10.b).
 
 ### Lo que falta
 

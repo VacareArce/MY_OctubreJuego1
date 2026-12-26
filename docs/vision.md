@@ -16,7 +16,7 @@ Lo que viene es **una aventura de acertijos con una historia larga**. Quien jueg
 
 La historia parte de una semilla, **«El mapa de la capitana»** (nombre provisional): Lois encuentra un mapa lleno de acertijos y el barco zarpa. Cada capítulo es una parada del viaje. El detalle está en `docs/historia.md`.
 
-Lo que existe hoy **se queda como está**: la campaña de encargos pasa a ser una opción más, junto a los minijuegos, y la aventura nueva ocupa el lugar principal del menú. Más adelante se verá si se integran.
+Lo que ya existía **se queda como está**: la campaña de encargos es una opción más, junto a los minijuegos, con el nombre de «La primera aventura», y la aventura nueva ocupa el lugar principal del menú. Más adelante se verá si se integran.
 
 ## Pilares
 

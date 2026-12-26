@@ -4,6 +4,7 @@ import { ANCHO, ALTO, COLORES, LETRA, estiloTexto } from '../../comun/config.js'
 import { crearBoton } from '../../comun/interfaz.js';
 import { crearCredito } from '../../comun/creditos.js';
 import { t } from '../../comun/idioma.js';
+import { CAMPANA, menuDe } from '../../menu/minijuegos.js';
 
 // Medidas de la escena, en píxeles del juego (la pantalla mide 540 x 675).
 const CUADRO = { ilustracion: 'dia-14', y: 202, ancho: 288, alto: 360, vaiven: 1.2, duracion: 2400 }; // el dibujo, enmarcado
@@ -41,7 +42,8 @@ export default class Final extends Phaser.Scene {
 
     // Para volver a empezar está el botón de la lista de encargos, dentro de la aventura.
     crearBoton(this, cx - BOTONES.separacion, BOTONES.y, t('aventura.fin.seguir'), () => this.scene.start('Aventura'), BOTONES.ancho);
-    crearBoton(this, cx + BOTONES.separacion, BOTONES.y, t('comun.menu'), () => this.scene.start('Menu'), BOTONES.ancho);
+    // «← Menú» vuelve a la lista donde está la campaña.
+    crearBoton(this, cx + BOTONES.separacion, BOTONES.y, t('comun.menu'), () => this.scene.start(menuDe(CAMPANA.clave)), BOTONES.ancho);
 
     crearCredito(this, cx, CREDITO.y, CREDITO.tamano);
 

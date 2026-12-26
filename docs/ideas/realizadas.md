@@ -58,3 +58,30 @@ Pedida y hecha el 2026-12-25: «el inventario a veces no parece inventario».
 Ahora es una bandeja fija, siempre a la vista, con el rótulo «Llevas» y sus
 cuatro casillas; las vacías se ven como huecos y lo que se recoge las va
 llenando de izquierda a derecha.
+
+## Idea 9 — Una aventura de acertijos con una historia larga
+
+Hecho el 2026-12-25 y el 2026-12-26, en las nueve etapas del plan del motor
+(`docs/motor-de-acertijos.md`): el capítulo 1, «Antes de zarpar», se juega
+entero desde el menú, con su comienzo y su final, cinco acertijos, pistas y
+dibujos temporales. Falta probarlo en un teléfono de verdad y con una
+persona, y todavía no está en ninguna versión publicada.
+
+- **9.c** Los gatos dan pistas, solo si se les piden, en tres pasos: primero
+  orientan, después señalan dónde mirar y al final casi lo dicen. Las ya
+  vistas se pueden volver a leer. (Etapa 7.)
+- **9.e** Los acertijos son datos: cada acción dice qué pide, qué hace quien
+  juega y qué cambia. No hay que programar cada acertijo por separado.
+  (Etapas 1 a 5.)
+- **9.f** Lo que existía se quedó como estaba: la campaña de encargos es una
+  opción más junto a los minijuegos, con el nombre «La primera aventura», y
+  la aventura nueva ocupa el lugar principal del menú. (Etapa 9.)
+- **9.g** Un revisor comprueba que nadie se queda atascado: recorre todas las
+  partidas posibles del capítulo y avisa si desde algún punto no se llega al
+  final. (Etapa 2.)
+- **9.i** El cuaderno: lo que parece una pista queda dibujado, y se abre en
+  cualquier lugar. (Etapa 4.)
+- **9.j** Las metas a la vista: tres dibujos que se encienden cuando cada
+  parte del capítulo está lista. (Etapa 1.)
+
+Siguen pendientes, en su archivo: 9.a, 9.b, 9.d y 9.h.

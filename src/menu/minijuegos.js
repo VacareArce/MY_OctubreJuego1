@@ -1,20 +1,33 @@
-// Los minijuegos y la campaña: lo que muestra el menú y la portada de cada uno
+// La aventura de acertijos, la campaña y los minijuegos: lo que muestra el menú y la portada de cada uno
 // (título, reglas, niveles si los tiene y opciones del modo desarrollador).
+//
+// Dónde sale cada uno: la aventura de acertijos, en la primera tarjeta del menú principal; la campaña y los
+// minijuegos, en la lista que abre la segunda (EN_LA_LISTA, más abajo).
 //
 // clave       = nombre de la escena que se abre al empezar.
 // numeros     = con qué números se guarda que ya se completó (uno por nivel que da estrella).
+// completado  = en vez de `numeros`: una función que dice si ya se completó. Es para el juego que lo sabe por su
+//               propia partida guardada. Si lleva la estrella se pregunta siempre con estaCompleto(), más abajo.
+// miniatura   = la clave de la ilustración de su tarjeta y de su portada.
+// titulo y descripcion = lo que se lee en su tarjeta y en su portada.
 // reglas      = lo que explica el botón «Reglas» (y el «?» dentro del juego): un título, los pasos
 //               ([icono, texto] o [icono, texto, anchoDelIcono]), el texto del botón y la llave con
 //               que se recuerda que ya se vieron. El cartel se acomoda solo (src/comun/carteles.js).
 // niveles     = lista de niveles, si el minijuego tiene varios. Un nivel con «escena»
 //               se abre en esa escena; sin ella, es una ronda de la escena principal.
-// desarrollo  = interruptores y datos guardados que ofrece el engranaje.
+// desarrollo  = lo que ofrece el engranaje: sus `interruptores` ([clave, texto]), las llaves de lo `guardado`, que se
+//               borran con «borrar», y `alBorrar` (opcional), una función que se llama además entonces. Es para el juego
+//               que recuerda su partida también en la memoria.
 //
 // Los textos que lee quien juega (titulo, descripcion, titulo y pasos de las reglas, boton,
 // nombre de cada nivel) son { es, en }: se leen con t() al dibujar (src/comun/idioma.js).
 // Se escriben de corrido, sin saltos de línea: quien los dibuja parte los renglones.
+import { nivelesCompletados } from '../comun/progreso.js';
 import { RONDAS } from '../juegos/gatos/rondas.js';
 import { esPuerta } from '../juegos/aventura/puerta.js';
+import { CAPITULO_1 } from '../juegos/acertijos/capitulos/capitulo-1.js';
+import { terminado } from '../juegos/acertijos/reglas.js';
+import { borrar as borrarAcertijos, cargar as cargarAcertijos, LLAVE as LLAVE_DE_ACERTIJOS } from '../juegos/acertijos/guardado.js';
 
 export const MINIJUEGOS = [
   {
@@ -133,18 +146,18 @@ export const MINIJUEGOS = [
   },
 ];
 
-// La campaña (la aventura con los gatos Lois y Lestat) tiene la misma forma que un
-// minijuego, pero va aparte: el menú la ofrece en su propia tarjeta y no está en MINIJUEGOS.
+// La campaña (la aventura de los encargos, con los gatos Lois y Lestat) tiene la misma forma que un minijuego,
+// pero va aparte: sale la primera en la lista de minijuegos y no está en MINIJUEGOS, porque no es uno de ellos.
 // No tiene «niveles»: es una sola escena ('Aventura') que se recorre de dibujo en dibujo.
-// Sus textos son { es, en } porque se leen con t() al dibujar (src/comun/idioma.js).
+// Quien juega la conoce por su título. En el código y en docs/ se le sigue diciendo «la campaña».
 export const CAMPANA = {
   clave: 'Aventura',
   numeros: [6],
   miniatura: 'dia-10',
-  titulo: { es: 'Los encargos de los gatos', en: "The Cats' Errands" },
+  titulo: { es: 'La primera aventura', en: 'The First Adventure' },
   descripcion: {
-    es: 'Recorre los dibujos y ayuda a Lois y Lestat con sus encargos.',
-    en: 'Wander through the drawings and help Lois and Lestat with their errands.',
+    es: 'Los encargos de los gatos: recorre los dibujos y ayuda a Lois y a Lestat.',
+    en: "The cats' errands: wander through the drawings and help Lois and Lestat.",
   },
   reglas: {
     titulo: { es: 'Cómo ayudar a los gatos', en: 'How to help the cats' },
@@ -165,17 +178,67 @@ export const CAMPANA = {
   },
 };
 
-// Busca un minijuego (o la campaña) por la clave de su escena, o la de alguno de sus niveles.
+// La aventura de acertijos es la primera tarjeta del menú principal. También tiene la misma forma que un minijuego.
+// Su título es provisional (docs/historia.md) y se puede cambiar: lo que se guarda es su llave, no su nombre.
+export const AVENTURA_DE_ACERTIJOS = {
+  clave: 'Acertijos',
+  // La estrella sale al terminar el capítulo 1, el único que hay. No se guarda aparte: lo dice su partida.
+  completado: () => terminado(CAPITULO_1, cargarAcertijos(CAPITULO_1)),
+  miniatura: 'dia-11',
+  titulo: { es: 'El mapa de la capitana', en: "The Captain's Map" },
+  // Lleva el nombre del capítulo como está en sus datos (capitulo-1.js): el revisor avisa si dejan de coincidir.
+  descripcion: {
+    es: 'Capítulo 1: Antes de zarpar. Resuelve los acertijos para que el barco pueda salir.',
+    en: 'Chapter 1: Before setting sail. Solve the puzzles so the boat can leave.',
+  },
+  // Se leen con el botón «Reglas» de la portada. Al empezar no salen solas: ahí es Lois quien cuenta qué hay que hacer.
+  // Por eso su `boton` no se ve nunca (la portada pone «Entendido») y su `llave` se guarda, pero nadie la lee.
+  reglas: {
+    titulo: { es: 'Cómo resolver los acertijos', en: 'How to solve the puzzles' },
+    pasos: [
+      ['1', { es: 'Toca las cosas del dibujo para mirarlas o usarlas.', en: 'Tap things in the drawing to look at them or use them.' }],
+      ['2', {
+        es: 'Lo que llevas está abajo: tócalo para mirarlo de cerca o para usarlo en algún sitio.',
+        en: 'What you carry is at the bottom: tap it to look at it up close or to use it somewhere.',
+      }],
+      ['3', { es: 'Lo que parezca una pista queda dibujado en el cuaderno.', en: 'Anything that looks like a clue gets drawn in the notebook.' }],
+      ['4', { es: 'Arriba se ve lo que falta para zarpar: cada cosa se enciende al estar lista.', en: 'The top shows what you need to set sail: each thing lights up when it is ready.' }],
+      ['5', { es: 'Si te atascas, toca el «?» y un gato te dará una pista.', en: 'If you get stuck, tap the "?" and a cat will give you a hint.' }],
+      ['6', { es: 'La partida se guarda sola.', en: 'Your game is saved automatically.' }],
+    ],
+    boton: { es: '¡A zarpar!', en: "Let's set sail!" },
+    llave: 'dias-de-gatos.acertijos.instructivo',
+  },
+  desarrollo: {
+    interruptores: [['debug', { es: 'Ver zonas y coordenadas', en: 'Show zones and coordinates' }]],
+    guardado: [LLAVE_DE_ACERTIJOS],
+    alBorrar: () => borrarAcertijos(),
+  },
+};
+
+// Lo que enseña la lista de minijuegos, en orden: primero la campaña y después los minijuegos.
+export const EN_LA_LISTA = [CAMPANA, ...MINIJUEGOS];
+
+// ¿Es esa la clave de la escena de este juego, o la de alguno de sus niveles?
+const seAbreEn = (juego, clave) => juego.clave === clave || Boolean(juego.niveles?.some((nivel) => nivel.escena === clave));
+
+// Busca un minijuego (o la campaña, o la aventura de acertijos) por la clave de su escena, o la de alguno de sus niveles.
 export function minijuego(clave) {
-  return [...MINIJUEGOS, CAMPANA].find((juego) => juego.clave === clave || juego.niveles?.some((nivel) => nivel.escena === clave));
+  return [AVENTURA_DE_ACERTIJOS, ...EN_LA_LISTA].find((juego) => seAbreEn(juego, clave));
 }
 
-// ¿A qué lista vuelve quien sale de esta escena? Un minijuego (o uno de sus niveles) vuelve a
-// la lista 'Minijuegos'; la campaña y todo lo demás, al menú principal ('Menu').
-// Lo usan los botones «← Menú», la pausa y el fin de nivel.
+// ¿Lleva este juego la estrella de completado? Lo dice su función `completado` o, si no la tiene, lo guardado con sus `numeros`.
+export function estaCompleto({ numeros, completado }) {
+  if (completado) return completado();
+  const guardados = nivelesCompletados();
+  return numeros.every((numero) => guardados.includes(numero));
+}
+
+// ¿A qué menú vuelve quien sale de esta escena? Lo que está en la lista (la campaña, un minijuego o uno de sus niveles)
+// vuelve a ella ('Minijuegos'); la aventura de acertijos y todo lo demás, al menú principal ('Menu').
+// Lo usan los botones «← Menú» y «← Volver», la pausa, el fin de nivel y el final de la campaña.
 export function menuDe(claveEscena) {
   // Si este minijuego se está jugando para conseguir un objeto de la campaña, se vuelve a ella.
-  if (esPuerta(claveEscena)) return 'Aventura';
-  const esMinijuego = MINIJUEGOS.some((juego) => juego.clave === claveEscena || juego.niveles?.some((nivel) => nivel.escena === claveEscena));
-  return esMinijuego ? 'Minijuegos' : 'Menu';
+  if (esPuerta(claveEscena)) return CAMPANA.clave;
+  return EN_LA_LISTA.some((juego) => seAbreEn(juego, claveEscena)) ? 'Minijuegos' : 'Menu';
 }

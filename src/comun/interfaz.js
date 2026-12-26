@@ -115,8 +115,8 @@ export function crearRotuloTocable(escena, x, y, texto, alPulsar, { tamano = LET
   return rotulo;
 }
 
-// Botoncito «Menú» para salir de un nivel. Sin destino, vuelve a la lista de minijuegos
-// si la escena es un minijuego, y al menú principal si no (ver menuDe en src/menu/minijuegos.js).
+// Botoncito «Menú» para salir de un nivel. Sin destino, vuelve al menú donde está ese juego:
+// la lista de minijuegos o el menú principal (ver menuDe en src/menu/minijuegos.js).
 // Con destino y texto también sirve de «← Volver» hacia otra escena.
 export function crearBotonMenu(escena, x, y, destino = menuDe(escena.scene.key), texto = 'comun.menu') {
   // Va en la barra de arriba: su zona de toque crece hacia abajo.
