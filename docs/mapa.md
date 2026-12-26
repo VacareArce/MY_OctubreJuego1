@@ -15,6 +15,7 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
   - `corazones.js` — Corazones de vida pintados «a mano»: el relleno es un trozo de crayón tomado de una ilustración, con contorno irregular y algún hueco sin pintar, como cuando se colorea con lápiz.
   - `creditos.js` — El crédito de la artista: «ilustraciones de», el icono de Instagram y su cuenta con @.
   - `desarrollo.js` — Opciones del modo desarrollador: ayudas para probar y ajustar el juego.
+  - `formas.js` — Las formas de las zonas que se tocan: dice si un punto cae dentro de una y cuánto sitio ocupa.
   - `generadas.js` — Imágenes adicionales (no son ilustraciones originales de mayedecolores): elementos generados a partir de su estilo para lo que no existe en sus dibujos.
   - `idioma.js` — El idioma del juego: cuál está elegido, cómo cambiarlo y la función t() que devuelve cada texto en ese idioma.
   - `ilustraciones.js` — Lista de las ilustraciones de mayedecolores que carga el juego.
@@ -25,6 +26,7 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
   - `sonido.js` — El sonido del juego: el único módulo por el que pasan la música y los efectos.
   - `sonidos.js` — Los sonidos del juego: la lista de la música y los efectos, con sus archivos y su volumen.
   - **textos/**
+    - `acertijos.js` — Textos de interfaz de la aventura de acertijos.
     - `aventura.js` — Textos de interfaz de la campaña (la aventura de los encargos).
     - `catalogo.js` — El catálogo: todos los textos de interfaz del juego, reunidos de los archivos de esta carpeta.
     - `comun.js` — Textos que comparten todos los juegos: botones, pausa y opciones.
@@ -34,6 +36,16 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
     - `menu.js` — Textos del menú principal, la lista de minijuegos, la portada y el fin de nivel.
     - `pesca.js` — Textos de interfaz de la pesca (la libreta, los carteles de captura y la frase guía de arriba).
 - **juegos/**
+  - **acertijos/**
+    - `Acertijos.js` — Escena de la aventura de acertijos: dibuja lo que dice el estado de la partida y responde a los toques.
+    - `Boceto.js` — Pinta los dibujos de un capítulo: la imagen, si ya existe, o su boceto hecho con formas si todavía no.
+    - `cuerdas.js` — Las cuerdas de un boceto: calcula su curva, dónde se cruzan y el tramo que se repinta en cada cruce.
+    - `encaje.js` — El encaje: pasa las coordenadas del dibujo de un capítulo a la pantalla, y las de la pantalla al dibujo.
+    - `guardado.js` — El guardado de los acertijos en el navegador (localStorage): siempre devuelve una partida válida al cargar.
+    - `reglas.js` — Las reglas de los acertijos: qué se puede hacer en un capítulo y qué pasa al tocar cada cosa.
+    - **capitulos/**
+      - `capitulo-1-bocetos.js` — Los bocetos del capítulo 1: dibujos temporales, hechos con formas sencillas, mientras llegan los de verdad.
+      - `capitulo-1.js` — Los datos del capítulo 1 de la aventura de acertijos, «Antes de zarpar»: sus lugares, lo que se toca y sus metas.
   - **aventura/**
     - `Aventura.js` — Escena de la campaña: la aventura de los encargos, que dibuja lo que dice el estado guardado.
     - `dialogo.js` — Diálogos de la aventura: una caja de papel con el retrato y el nombre de quien habla, y su texto, que avanza al tocar.
@@ -87,10 +99,11 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
 
 ## `herramientas/` — lo que se corre a mano
 
-- `ayudas_de_revision.mjs` — Ayudas que comparten los revisores (revisar_textos.mjs y revisar_minijuegos.mjs): correr grupos de comprobaciones y dar el resultado.
+- `ayudas_de_revision.mjs` — Ayudas que comparten los revisores (revisar_acertijos.mjs, revisar_textos.mjs y revisar_minijuegos.mjs): correr grupos de comprobaciones y dar el resultado.
 - `comprobar.mjs` — Comprueba todo el proyecto de una vez: el linter, los revisores, la documentación y que el juego compile.
 - `generar_docs.mjs` — Genera la documentación viva: tablas y mapas que salen del propio código.
 - `publicar.mjs` — Publica el juego en GitHub Pages, con las versiones antiguas incluidas.
+- `revisar_acertijos.mjs` — Revisa la aventura de acertijos: los datos del capítulo, sus textos, las reglas, una partida automática y el guardado.
 - `revisar_aventura.mjs` — Revisa la aventura: datos, textos, una partida automática, las reglas y el guardado.
 - `revisar_minijuegos.mjs` — Revisa los minijuegos y el sonido: que sus datos, imágenes y sonidos estén completos y que las reglas del jardín y de la pesca funcionen.
 - `revisar_poses.mjs` — Revisa las poses de los brazos: dice cuánto se dobla el codo en cada una y avisa si alguna es incómoda.

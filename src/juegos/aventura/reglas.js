@@ -10,6 +10,7 @@
 //   momento:    'dia' o 'noche' (se cambia tocando el sol o la luna en «El cielo»)
 import { LUGAR, LUGAR_INICIAL } from './lugares.js';
 import { ENCARGOS, ENCARGO } from './encargos.js';
+import { contiene } from '../../comun/formas.js';
 
 export const MOMENTOS = ['dia', 'noche'];
 export const CABEN = 4; // objetos que caben en el inventario (las casillas de abajo)
@@ -77,25 +78,6 @@ export function zonasDe(lugar, estado) {
 // Con `estado`, solo se miran las zonas que existen ahora (ver zonasDe).
 export function zonaEn(lugar, x, y, estado) {
   return zonasDe(lugar, estado).find((zona) => contiene(zona.forma, x, y)) ?? null;
-}
-
-function contiene(forma, x, y) {
-  if (forma.elipse) {
-    const [cx, cy, rx, ry] = forma.elipse;
-    return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
-  }
-  if (forma.puntos) {
-    // Polígono: se cuentan las veces que un rayo hacia la derecha cruza sus lados (impar = dentro).
-    let dentro = false;
-    const p = forma.puntos;
-    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-      const [xi, yi] = p[i];
-      const [xj, yj] = p[j];
-      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) dentro = !dentro;
-    }
-    return dentro;
-  }
-  return false;
 }
 
 // Salidas del lugar actual que se pueden usar ahora (su condición se cumple y el destino existe).

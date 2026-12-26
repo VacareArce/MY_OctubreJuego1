@@ -24,7 +24,17 @@ Se suma un músico. Hoy el juego no tiene ningún sonido.
 - **Cómo se sabe que está:** él tiene la guía (`docs/sonido.md`), está hablado lo de «Para hablar con él» y existe una primera pieza para oírla en un teléfono.
 - **Ya está preparado dónde entra el sonido** (10.a, en el carril de código): con una pieza suya en la mano, se sigue «Agregar un sonido», en `docs/guia.md`.
 
-### Código · 10.a: la tubería del sonido
+### Código · 9.e: el motor de los acertijos, etapa 1
+
+El plan completo, con sus nueve etapas, está en `docs/motor-de-acertijos.md`. Aprobado el 2026-12-25.
+
+**Etapa 1 hecha en el código el 2026-12-25. Falta probarla en un teléfono de verdad.** La construyó un agente, la leyó un revisor y se jugó entera en el navegador. Lo que sigue es la etapa 2: el día y la noche.
+
+- **Qué cambia para quien juega:** todavía nada desde el menú. Abriendo el juego con `?nivel=Acertijos` se puede ir del muelle a la cubierta, resolver la amarra (elegir el poste siguiendo la cuerda) y ver un cartel de final provisional; al recargar, la partida sigue donde iba.
+- **Qué queda fuera:** el día y la noche, los objetos, el candado, el cuaderno, el mapa, las pistas, el final de verdad, la entrada en el menú y los dibujos: todo se ve con formas hechas con código.
+- **Cómo se sabe que está:** `npm run comprobar` pasa con el revisor nuevo; equivocarse de poste responde y no rompe nada; al acertar se enciende la meta; la campaña de encargos sigue igual; y se juega en tamaño de teléfono y en los dos idiomas.
+
+### Esperando un teléfono · 10.a: la tubería del sonido
 
 **Hecha en el código el 2026-12-25. Falta probarla en un teléfono de verdad** antes de darla por cerrada. Es lo que le faltaba al carril de la música para poder oír una pieza dentro del juego.
 
@@ -34,7 +44,7 @@ Se suma un músico. Hoy el juego no tiene ningún sonido.
 - **Falta, en un iPhone y en un Android:** que suene tras el primer toque, que la música siga bien al volver de otra pestaña o de la pantalla bloqueada, qué pasa con el interruptor de silencio del iPhone y que los bucles empalmen. La lista está en `docs/sonido.md`, en «Lo que falta».
 - **Por decidir antes de publicar una versión:** si sale con los sonidos de prueba o en silencio (`docs/sonido.md`, «Lo temporal»).
 
-### Código · Idea 6: textos y elementos más grandes en móvil
+### Esperando un teléfono · Idea 6: textos y elementos más grandes en móvil
 
 **Hecha en el código el 2026-12-25. Falta probarla en un teléfono de verdad** antes de darla por cerrada.
 
@@ -60,10 +70,10 @@ De paso se resuelve con ella la idea 5.p: cuál gato es Lois y cuál Lestat en c
 
 Este orden es una propuesta: se cambia cuando haga falta.
 
-1. **9.d · El primer capítulo, en papel:** tres lugares y unos cinco acertijos, pensados hacia atrás desde lo que se descubre al final. Necesita la sinopsis.
-2. **9.e · Los acertijos como datos:** que cada acción diga qué pide y qué cambia, sin programar cada acertijo aparte. Se puede empezar antes de tener la historia.
-3. **9.g · El revisor de acertijos:** comprueba que desde cualquier punto se puede terminar el capítulo.
-4. **9.c · Las pistas de los gatos,** en tres pasos y solo si se piden.
+1. **9.e y 9.g · Las etapas 2 a 5 del motor:** el día y la noche con el revisor que busca atascos, la vela, el baúl y el mapa. Al terminar se juegan los cinco acertijos.
+2. **Etapa 6 · El arte temporal del capítulo 1 y la primera prueba** con alguien que no sepa las respuestas.
+3. **9.c y 9.f · Las etapas 7 a 9:** las pistas de los gatos, el comienzo y el final, y la entrada en el menú.
+4. **6.d · Probar la pantalla alta en un teléfono,** antes de pedirle los dibujos definitivos.
 
 ## Más adelante (sin orden ni compromiso)
 

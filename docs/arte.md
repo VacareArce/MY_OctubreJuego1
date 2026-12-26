@@ -103,6 +103,18 @@ Son de lápiz de color, con escamas y contorno: más detallados que los dibujos 
 
 Para poner un temporal hecho con IA: el archivo va en `public/generadas/` y su línea, en `src/comun/generadas.js`, con el juego en que se usa (`juego: 'pesca'`). `npm run comprobar` avisa si falta el archivo, si no dice el juego o si ese juego todavía no sabe dar el aviso.
 
+### Los temporales hechos con código de la aventura nueva
+
+Desde el 2026-12-25, los lugares del capítulo 1 que ya se pueden jugar se ven con bocetos: formas sencillas descritas en `src/juegos/acertijos/capitulos/capitulo-1-bocetos.js`. Todavía no se le ha pedido ninguno a ella.
+
+| Qué | Dónde se ve | Archivo previsto |
+|---|---|---|
+| El muelle: el barco, la cesta, la boya, las tres cuerdas y los tres postes | El capítulo 1 | `capitulo-1-muelle.png` |
+| La cubierta: la baranda, el mástil y la vela recogida | El capítulo 1 | `capitulo-1-cubierta.png` |
+| El icono de la meta «amarra»: una cuerda que da una vuelta | Arriba a la derecha, en los acertijos | `meta-amarra.png` |
+
+Al llegar una imagen con ese nombre, el juego la usa en lugar del boceto, que entonces se borra de ese archivo. **El dibujo del muelle tiene que traer las cuerdas**, porque las del boceto desaparecen con él: tres cuerdas iguales, tres cruces como mucho en los que se vea cuál va por encima, y la del barco terminando en el poste de la derecha (o en otro, si se cambia la opción `buena` en los datos).
+
 ## Cómo entra al juego un dibujo nuevo
 
 El arte nuevo tiene su propia carpeta, `public/arte/`, y su lista, `src/comun/arte.js`, aparte de las 16 ilustraciones originales y de las imágenes generadas, para que no se confunda con ninguna de las dos.

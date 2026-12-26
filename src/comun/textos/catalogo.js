@@ -7,9 +7,10 @@
 import { COMUN } from './comun.js';
 import { MENU } from './menu.js';
 import { AVENTURA } from './aventura.js';
+import { ACERTIJOS } from './acertijos.js';
 import { GATOS } from './gatos.js';
 import { COSECHA } from './cosecha.js';
 import { JARDIN } from './jardin.js';
 import { PESCA } from './pesca.js';
 
-export const CATALOGO = { ...COMUN, ...MENU, ...AVENTURA, ...GATOS, ...COSECHA, ...JARDIN, ...PESCA };
+export const CATALOGO = { ...COMUN, ...MENU, ...AVENTURA, ...ACERTIJOS, ...GATOS, ...COSECHA, ...JARDIN, ...PESCA };

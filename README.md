@@ -62,6 +62,7 @@ Pone al día la documentación, compila la versión actual y las versiones antig
 | [docs/rumbo.md](docs/rumbo.md) | Qué sigue, en orden, y cómo se hace cada cambio | A mano |
 | [docs/historia.md](docs/historia.md) | La historia de la aventura nueva | A mano |
 | [docs/capitulos/](docs/capitulos/) | Cada capítulo de la aventura nueva, pensado en papel | A mano |
+| [docs/motor-de-acertijos.md](docs/motor-de-acertijos.md) | Cómo se construye la aventura de acertijos: datos, reglas, revisor y etapas | A mano |
 | [docs/arte.md](docs/arte.md) | Qué dibujos hacen falta y qué es temporal | A mano |
 | [docs/sonido.md](docs/sonido.md) | Qué música y sonidos hacen falta, y la guía para el músico | A mano |
 | [docs/decisiones.md](docs/decisiones.md) | Qué se decidió y por qué | A mano |

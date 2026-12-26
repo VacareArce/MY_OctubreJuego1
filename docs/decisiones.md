@@ -6,6 +6,35 @@ Cada entrada lleva la fecha, qué se eligió, qué se descartó (si quedó anota
 
 Las entradas del 2026-12-17 al 2026-12-19 se reunieron el 2026-12-25 de lo que ya estaba escrito en el proyecto (comentarios del código, `CLAUDE.md`, las ideas realizadas y el historial de git). Si alguna no fue así, se corrige.
 
+## 2026-12-25 · El fondo de un lugar es un nombre: imagen si existe, boceto si no
+
+- **Se eligió:** que el `fondo` de un lugar y el `icono` de una meta sean un nombre. Si el juego tiene una imagen con ese nombre, la usa; si no, pinta con código el boceto que se llama igual.
+- **Se descartó:** dibujar los lugares temporales dentro de la escena, o esperar a tener imágenes para empezar.
+- **Por qué:** cambiar un boceto por un dibujo no pide tocar las zonas ni la escena. A cambio, el revisor solo puede comprobar el poste bueno mientras las cuerdas sean un boceto: el dibujo del muelle tiene que traerlas pintadas igual.
+
+## 2026-12-25 · El motor de los acertijos va aparte de la campaña, y con nombres fijos
+
+- **Se eligió:** un motor nuevo en `src/juegos/acertijos/`, que de la campaña solo aprovecha los diálogos, los personajes y la función de las formas. Carpeta, escena y llave de guardado se llaman `acertijos`, porque el título de la historia es provisional.
+- **Se descartó:** generalizar la campaña (allí un objeto solo se recoge si alguien lo pidió, y se gasta al entregarlo) o copiarla entera.
+- **Cuesta deshacerlo:** los nombres, una vez publicados.
+
+## 2026-12-25 · En los acertijos se guarda lo que se hizo, y nada se «repite» al cargar
+
+- **Se eligió:** guardar el lugar, el momento, las acciones hechas y las pistas pedidas. El inventario, el cuaderno y las metas se calculan.
+- **Se descartó:** guardar cada lista por separado (podrían contradecirse) y rehacer la partida acción por acción cuando cambien los datos (los dos asesores lo vieron arriesgado: una partida válida podía perder progreso).
+- **Cuesta deshacerlo:** la forma de lo guardado, una vez publicada. Por eso lleva `version`.
+
+## 2026-12-25 · Las coordenadas de un capítulo se miden sobre el dibujo
+
+- **Se eligió:** que cada capítulo diga cuánto mide su dibujo y que una sola función lo pase a la pantalla.
+- **Se descartó:** escribir las zonas en coordenadas de pantalla, como en la campaña.
+- **Por qué:** la forma de los dibujos nuevos está sin decidir. Así, si acaban siendo más altos, no hay que reescribir el capítulo.
+
+## 2026-12-25 · Un objeto se usa tocándolo y después tocando dónde
+
+- **Se eligió:** seleccionar el objeto en la bandeja y después tocar el sitio. Elegir entre varias zonas (los postes, las estrellas) es tocar una directamente.
+- **Se descartó:** arrastrar (tapa la vista y pide puntería) y que tocar el objeto abra sus opciones (solo sirve si el objeto tiene un único uso).
+
 ## 2026-12-25 · El sonido pasa por un solo módulo, y la música no es de ninguna escena
 
 - **Se eligió:** `sonar` y `ponerMusica`, de `src/comun/sonido.js`; las escenas no usan el sonido de Phaser. La música la lleva el módulo: pedir la pieza que ya suena no la corta, y pedir otra funde de una a la otra.

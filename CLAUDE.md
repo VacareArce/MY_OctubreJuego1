@@ -18,9 +18,9 @@ Juego web (Phaser 3 + Vite, JavaScript) con una **campaña** (una aventura de ex
 - `src/comun/` — lo que comparten todos los juegos (configuración, botones, carteles, calcomanías, sonido).
 - `src/comun/textos/` — el catálogo de textos de interfaz, un archivo por parte del juego.
 - `src/menu/` — arranque, menú, lista de minijuegos, opciones, fin de nivel, versiones.
-- `src/juegos/<juego>/` — cada juego con su escena, sus datos y sus reglas: `aventura` (la campaña), `gatos`, `cosecha`, `jardin`, `pesca`.
+- `src/juegos/<juego>/` — cada juego con su escena, sus datos y sus reglas: `aventura` (la campaña), `acertijos` (la aventura de acertijos, en construcción: ver `docs/motor-de-acertijos.md`), `gatos`, `cosecha`, `jardin`, `pesca`.
 - `herramientas/` — comprobar el proyecto, publicar, generar documentación y preparar imágenes.
-- `docs/` — documentación; `mapa.md`, `referencia.md` y `bitacora.md` se generan. A mano van `guia.md` (recetas), `vision.md` (de dónde viene el juego, hacia dónde va y qué no entra), `rumbo.md` (qué sigue), `historia.md` (la historia de la aventura nueva), `capitulos/` (cada capítulo, pensado en papel), `arte.md` (qué dibujos hacen falta y qué es temporal), `sonido.md` (qué música y sonidos hacen falta y cómo se entregan), `decisiones.md` (qué se decidió y por qué) e `ideas/` (las ideas guardadas).
+- `docs/` — documentación; `mapa.md`, `referencia.md` y `bitacora.md` se generan. A mano van `guia.md` (recetas), `vision.md` (de dónde viene el juego, hacia dónde va y qué no entra), `rumbo.md` (qué sigue), `historia.md` (la historia de la aventura nueva), `capitulos/` (cada capítulo, pensado en papel), `motor-de-acertijos.md` (cómo se construye la aventura de acertijos: datos, reglas, revisor y etapas), `arte.md` (qué dibujos hacen falta y qué es temporal), `sonido.md` (qué música y sonidos hacen falta y cómo se entregan), `decisiones.md` (qué se decidió y por qué) e `ideas/` (las ideas guardadas).
 
 El detalle archivo por archivo está en `docs/mapa.md`. Las recetas de cambios comunes, en `docs/guia.md`.
 
@@ -53,9 +53,9 @@ El detalle archivo por archivo está en `docs/mapa.md`. Las recetas de cambios c
 
 ## Cómo se prueba
 
-- **Antes de dar un cambio por terminado: `npm run comprobar`.** Corre el linter, los revisores (campaña, textos y minijuegos), mira que la documentación generada esté al día y compila el juego. Tarda unos diez segundos; si un paso falla, muestra lo que dijo y cómo repetir solo ese. No reemplaza abrir el juego: cómo se ve y se siente solo se comprueba jugando.
-- Los revisores viven en `herramientas/`: `revisar_aventura.mjs` (la campaña), `revisar_textos.mjs` (claves del catálogo que faltan o sobran, y textos sin algún idioma, en todo `src/`) y `revisar_minijuegos.mjs` (imágenes, datos, sonidos y las reglas del jardín y la pesca). Una regla nueva en `reglas.js` lleva su prueba en el revisor que le toca.
-- `npm run dev` y abrir `http://localhost:5173`. `window.juego` es la instancia de Phaser y `window.pruebas` (`src/comun/pruebas.js`, solo en local o con `?debug`) trae atajos: `await pruebas.nivel(4)`, `pruebas.ofrecer()`, `pruebas.acercar(x, y, veces)`, `pruebas.congelar()`, `pruebas.estado()`, `pruebas.sonido()`.
+- **Antes de dar un cambio por terminado: `npm run comprobar`.** Corre el linter, los revisores (campaña, acertijos, textos y minijuegos), mira que la documentación generada esté al día y compila el juego. Tarda unos diez segundos; si un paso falla, muestra lo que dijo y cómo repetir solo ese. No reemplaza abrir el juego: cómo se ve y se siente solo se comprueba jugando.
+- Los revisores viven en `herramientas/`: `revisar_aventura.mjs` (la campaña), `revisar_acertijos.mjs` (la aventura de acertijos: datos, reglas, partida automática y guardado), `revisar_textos.mjs` (claves del catálogo que faltan o sobran, y textos sin algún idioma, en todo `src/`) y `revisar_minijuegos.mjs` (imágenes, datos, sonidos y las reglas del jardín y la pesca). Una regla nueva en `reglas.js` lleva su prueba en el revisor que le toca.
+- `npm run dev` y abrir `http://localhost:5173`. `window.juego` es la instancia de Phaser y `window.pruebas` (`src/comun/pruebas.js`, solo en local o con `?debug`) trae atajos: `await pruebas.nivel(4)`, `pruebas.ofrecer()`, `pruebas.acercar(x, y, veces)`, `pruebas.congelar()`, `pruebas.estado()`, `pruebas.sonido()`. La aventura de acertijos todavía no sale en el menú: se abre con `?nivel=Acertijos`, y `pruebas.reiniciarCapitulo()` la vuelve a empezar.
 - `?debug` (escondites y huesos), `?rapido` (jardín ×10), `?laboratorio` (animación del brazo), `?nivel=<Escena>` (abre un juego directo). Las tres primeras también se encienden con el engranaje de la portada (modo desarrollador, `src/comun/desarrollo.js`).
 - Cada minijuego, y la campaña, se declara en `src/menu/minijuegos.js` (título, reglas, niveles, opciones de desarrollo); su portada es `src/menu/Portada.js`.
 - Las animaciones corren lento si la pestaña está en segundo plano: probar con la pestaña visible.
@@ -72,7 +72,7 @@ Las ideas para el juego se anotan en `docs/ideas/`, dentro del repositorio.
 ## Rumbo y decisiones
 
 - **Qué es el juego:** `docs/vision.md` (de dónde viene, hacia dónde va, los pilares y qué no entra). Si una idea no sirve a ningún pilar, se dice antes de hacerla.
-- **La historia de la aventura nueva:** `docs/historia.md` (la semilla, la sinopsis, los capítulos y los personajes); cada capítulo se piensa primero en papel, en `docs/capitulos/`. Lo que viene después de la versión 7 es una aventura de acertijos: ver la idea 9 en `docs/ideas/`.
+- **La historia de la aventura nueva:** `docs/historia.md` (la semilla, la sinopsis, los capítulos y los personajes); cada capítulo se piensa primero en papel, en `docs/capitulos/`. El plan del motor que la hace funcionar está en `docs/motor-de-acertijos.md`. Lo que viene después de la versión 7 es una aventura de acertijos: ver la idea 9 en `docs/ideas/`.
 - **Qué sigue:** `docs/rumbo.md` ordena las ideas: en «Ahora», como mucho una cosa por carril (arte, música, código y diseño); hasta cinco en «Después»; y el resto sin compromiso. Trae también los cinco pasos de cada cambio (elegir, delimitar, hacer por etapas jugables, verificar, cerrar).
 - **Antes de empezar un cambio:** llenar su ficha en el rumbo (qué cambia para quien juega, qué queda fuera y cómo se sabe que está).
 - **Qué arte hace falta:** `docs/arte.md`. Al necesitar un dibujo que no existe o al usar un elemento temporal, anotarlo allí; al recibir un dibujo de ella, marcarlo. Estos documentos se van escribiendo a medida que el juego avanza, no por adelantado.

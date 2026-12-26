@@ -14,6 +14,8 @@ La numeración es `9.<letra>`.
 
 ## Cómo se construye
 
+El plan aprobado, con el formato de los datos y las nueve etapas, está en `docs/motor-de-acertijos.md`.
+
 - **9.e Los acertijos son datos.** Cada acción dice qué pide (objetos, cosas ya hechas, si es de día o de noche), qué hace quien juega y qué cambia (aparece, desaparece o se abre algo). Así no hay que programar cada acertijo por separado.
 - **9.g Un revisor que comprueba que nadie se queda atascado.** No basta con que exista una manera de terminar: desde cualquier punto al que se pueda llegar tiene que seguir habiendo un camino al final. Se comprueba capítulo por capítulo.
 - **9.h El orden de trabajo:** la sinopsis (media página) → el primer capítulo, con elementos temporales → que lo juegue alguien que no sepa las respuestas → los dibujos definitivos → el capítulo siguiente.
