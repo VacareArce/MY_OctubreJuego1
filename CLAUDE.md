@@ -2,7 +2,7 @@
 
 ## Qué es
 
-Juego web (Phaser 3 + Vite, JavaScript) con una **campaña** (una aventura de exploración con encargos, protagonizada por los gatos Lois y Lestat) y cuatro minijuegos (gatos, cosecha, jardín y pesca). El menú principal ofrece los dos caminos. Los minijuegos que tienen etapas las llaman **niveles**: gatos tiene 5; la cosecha, 2 (ciruelas y poción). Nació como **regalo para la autora de las ilustraciones**, que firma como «mayedecolores». El regalo ya se entregó (versión 6) y ahora el juego se hace crecer **con ella**, que dibuja arte nuevo, y con un músico que le pondrá sonido: hacia dónde va está en `docs/vision.md`. Quien lo desarrolla está aprendiendo a hacer videojuegos.
+Juego web (Phaser 3 + Vite, JavaScript) con una **aventura de acertijos** («El mapa de la capitana», por capítulos, protagonizada por los gatos Lois y Lestat), una **campaña** (la primera aventura: exploración con encargos, con los mismos gatos) y cuatro minijuegos (gatos, cosecha, jardín y pesca). El menú principal ofrece la aventura de acertijos y «Minijuegos»; en esa lista están la campaña, con el nombre «La primera aventura», y los cuatro minijuegos. Los minijuegos que tienen etapas las llaman **niveles**: gatos tiene 5; la cosecha, 2 (ciruelas y poción). Nació como **regalo para la autora de las ilustraciones**, que firma como «mayedecolores». El regalo ya se entregó (versión 6) y ahora el juego se hace crecer **con ella**, que dibuja arte nuevo, y con un músico que le pondrá sonido: hacia dónde va está en `docs/vision.md`. Quien lo desarrolla está aprendiendo a hacer videojuegos.
 
 ## Lo que no se negocia
 
@@ -18,7 +18,7 @@ Juego web (Phaser 3 + Vite, JavaScript) con una **campaña** (una aventura de ex
 - `src/comun/` — lo que comparten todos los juegos (configuración, botones, carteles, calcomanías, sonido).
 - `src/comun/textos/` — el catálogo de textos de interfaz, un archivo por parte del juego.
 - `src/menu/` — arranque, menú, lista de minijuegos, opciones, fin de nivel, versiones.
-- `src/juegos/<juego>/` — cada juego con su escena, sus datos y sus reglas: `aventura` (la campaña), `acertijos` (la aventura de acertijos, en construcción: ver `docs/motor-de-acertijos.md`), `gatos`, `cosecha`, `jardin`, `pesca`.
+- `src/juegos/<juego>/` — cada juego con su escena, sus datos y sus reglas: `aventura` (la campaña), `acertijos` (la aventura de acertijos: ver `docs/motor-de-acertijos.md`), `gatos`, `cosecha`, `jardin`, `pesca`.
 - `herramientas/` — comprobar el proyecto, publicar, generar documentación y preparar imágenes.
 - `docs/` — documentación; `mapa.md`, `referencia.md` y `bitacora.md` se generan. A mano van `guia.md` (recetas), `vision.md` (de dónde viene el juego, hacia dónde va y qué no entra), `rumbo.md` (qué sigue), `historia.md` (la historia de la aventura nueva), `capitulos/` (cada capítulo, pensado en papel), `motor-de-acertijos.md` (cómo se construye la aventura de acertijos: datos, reglas, revisor y etapas), `arte.md` (qué dibujos hacen falta y qué es temporal), `sonido.md` (qué música y sonidos hacen falta y cómo se entregan), `decisiones.md` (qué se decidió y por qué) e `ideas/` (las ideas guardadas).
 
@@ -51,13 +51,21 @@ El detalle archivo por archivo está en `docs/mapa.md`. Las recetas de cambios c
 - Al cumplir el último encargo se abre la escena `Final` (el dibujo del día 14).
 - `npm run revisar` comprueba los datos y los textos y juega la partida sola; `node herramientas/revisar_aventura.mjs --guion en` imprime los diálogos de corrido.
 
+## La aventura de acertijos
+
+- Una sola escena (`Acertijos`) que dibuja lo que dice el estado guardado; cambiar de lugar o de hora la reinicia. Cada capítulo es datos (`src/juegos/acertijos/capitulos/capitulo-N.js`) y sus dibujos van aparte (`capitulo-N-bocetos.js`): añadir contenido no debería pedir tocar la escena. Cómo se escribe un capítulo y qué comprueba su revisor está en `docs/motor-de-acertijos.md`.
+- Las claves de lugares, zonas, objetos, acciones y acertijos se guardan en el progreso (`dias-de-gatos.acertijos`): una vez publicadas no se renombran.
+- Un dibujo es su lista de piezas: formas hechas con código o imágenes. Lo que es la clave de un acertijo y tiene que coincidir en varios sitios (las cuerdas, los banderines, las estrellas) se pinta con código, encima de las imágenes.
+- Los dibujos de hoy son temporales: imágenes hechas con IA (`public/generadas/cap1-…`, declaradas con `juego: 'acertijos'`, que se descargan al entrar en la aventura) y formas. El juego lo avisa en su cartel de pausa. **Los gatos no se hacen con IA.**
+- `npm run comprobar` recorre todas las partidas posibles del capítulo y falla si alguna se queda sin final.
+
 ## Cómo se prueba
 
 - **Antes de dar un cambio por terminado: `npm run comprobar`.** Corre el linter, los revisores (campaña, acertijos, textos y minijuegos), mira que la documentación generada esté al día y compila el juego. Tarda unos diez segundos; si un paso falla, muestra lo que dijo y cómo repetir solo ese. No reemplaza abrir el juego: cómo se ve y se siente solo se comprueba jugando.
 - Los revisores viven en `herramientas/`: `revisar_aventura.mjs` (la campaña), `revisar_acertijos.mjs` (la aventura de acertijos: datos, reglas, partida automática y guardado), `revisar_textos.mjs` (claves del catálogo que faltan o sobran, y textos sin algún idioma, en todo `src/`) y `revisar_minijuegos.mjs` (imágenes, datos, sonidos y las reglas del jardín y la pesca). Una regla nueva en `reglas.js` lleva su prueba en el revisor que le toca.
-- `npm run dev` y abrir `http://localhost:5173`. `window.juego` es la instancia de Phaser y `window.pruebas` (`src/comun/pruebas.js`, solo en local o con `?debug`) trae atajos: `await pruebas.nivel(4)`, `pruebas.ofrecer()`, `pruebas.acercar(x, y, veces)`, `pruebas.congelar()`, `pruebas.estado()`, `pruebas.sonido()`. La aventura de acertijos todavía no sale en el menú: se abre con `?nivel=Acertijos`, y `pruebas.reiniciarCapitulo()` la vuelve a empezar.
+- `npm run dev` y abrir `http://localhost:5173`. `window.juego` es la instancia de Phaser y `window.pruebas` (`src/comun/pruebas.js`, solo en local o con `?debug`) trae atajos: `await pruebas.nivel(4)`, `pruebas.ofrecer()`, `pruebas.acercar(x, y, veces)`, `pruebas.congelar()`, `pruebas.estado()`, `pruebas.sonido()`. La aventura de acertijos es la primera tarjeta del menú y también se abre directo con `?nivel=Acertijos`; `pruebas.reiniciarCapitulo()` la vuelve a empezar, `pruebas.acertijos()` enseña su estado y `pruebas.casiTerminado('rumbo')` la deja a un toque del final.
 - `?debug` (escondites y huesos), `?rapido` (jardín ×10), `?laboratorio` (animación del brazo), `?nivel=<Escena>` (abre un juego directo). Las tres primeras también se encienden con el engranaje de la portada (modo desarrollador, `src/comun/desarrollo.js`).
-- Cada minijuego, y la campaña, se declara en `src/menu/minijuegos.js` (título, reglas, niveles, opciones de desarrollo); su portada es `src/menu/Portada.js`.
+- Cada minijuego, la campaña y la aventura de acertijos se declaran en `src/menu/minijuegos.js` (título, reglas, niveles, opciones de desarrollo); su portada es `src/menu/Portada.js`.
 - Las animaciones corren lento si la pestaña está en segundo plano: probar con la pestaña visible.
 - Tras cambiar datos: `npm run docs`. Antes de publicar no hace falta: `npm run publicar` lo hace.
 

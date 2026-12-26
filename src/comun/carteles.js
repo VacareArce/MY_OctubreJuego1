@@ -164,8 +164,8 @@ const NOTA_DE_PAUSA = { ancho: 284, margen: 18 }; // el ancho de sus renglones y
 //   reglas  = función que muestra las reglas (opcional).
 //   nota    = un aviso con letra pequeña al pie del cartel, que crece lo que haga falta (opcional). Como los demás textos,
 //             pasa por t().
-//   destino = escena a la que lleva «Salir al menú» (opcional: por defecto, la lista
-//             de minijuegos si es un minijuego, y el menú principal si no).
+//   destino = escena a la que lleva «Salir al menú» (opcional: por defecto, el menú donde
+//             está ese juego, la lista de minijuegos o el menú principal: ver menuDe).
 // «Ver la pantalla» quita el cartel y deja el juego detenido tal como está,
 // para mirarlo con calma.
 export function mostrarPausa(carteles, opciones = {}) {

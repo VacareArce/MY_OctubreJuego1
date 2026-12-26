@@ -10,7 +10,8 @@
 //
 // Una partida de una versión más nueva que esta no se toca nunca. Puede pasar: las versiones antiguas del
 // juego se siguen pudiendo abrir en la misma dirección web, y todas comparten lo guardado. En ese caso se
-// juega una partida que solo dura mientras la página esté abierta, y la más nueva queda como estaba.
+// juega una partida que solo dura mientras la página esté abierta, y la más nueva queda como estaba. Lo único que la quita es
+// borrar(), que es pedirlo a propósito.
 import { crearPartida, lugarDe, accionesDe, MOMENTOS } from './reglas.js';
 
 export const LLAVE = 'dias-de-gatos.acertijos';
@@ -66,6 +67,17 @@ export function guardar(cap, estado, almacen = almacenPorDefecto()) {
 // Carga la partida de un capítulo. Si no hay nada que sirva, devuelve una nueva.
 export function cargar(cap, almacen = almacenPorDefecto()) {
   return limpiar(cap, capitulosDe(leer(almacen))[cap.clave]);
+}
+
+// Borra la partida de todos los capítulos: la del almacén, sea de la versión que sea, y la de la memoria. Lo usa el modo
+// desarrollador de la portada (src/menu/minijuegos.js).
+export function borrar(almacen = almacenPorDefecto()) {
+  memoria = null;
+  try {
+    almacen.removeItem(LLAVE);
+  } catch {
+    // Sin almacén no hay nada que borrar.
+  }
 }
 
 // Convierte cualquier cosa en un estado válido: toma solo lo que tiene la forma esperada y quita lo que

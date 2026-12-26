@@ -403,7 +403,6 @@ export default class Aventura extends Phaser.Scene {
   abrirPausa() {
     if (this.ocupada || this.carteles.abierto) return;
     mostrarPausa(this.carteles, {
-      destino: 'Menu',
       reglas: () => mostrarInstructivo(this.carteles, { ...CAMPANA.reglas, boton: t('comun.seguir') }),
     });
   }

@@ -57,7 +57,7 @@ export default class FinNivel extends Phaser.Scene {
     }
     crearBoton(this, ANCHO / 2, y, t(gano ? 'menu.jugarOtraVez' : 'menu.reintentar'), () => this.scene.start(repetir));
     y += ENTRE_BOTONES;
-    // Vuelve a la lista de minijuegos si venía de un minijuego, y al menú principal si venía de la campaña.
+    // Vuelve a la lista de minijuegos.
     crearBoton(this, ANCHO / 2, y, t('menu.botonMenu'), () => this.scene.start(menuDe(repetir)));
   }
 

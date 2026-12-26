@@ -1,12 +1,17 @@
 # Días de gatos
 
-Un juego web hecho como regalo para **mayedecolores**, la autora de las 16 ilustraciones que lo protagonizan. Todo lo que se ve sale de sus dibujos: los personajes son recortes de las ilustraciones y los fondos son las ilustraciones mismas.
+Un juego web hecho como regalo para **mayedecolores**, la autora de las 16 ilustraciones que lo protagonizan. Los personajes son recortes de sus ilustraciones y los fondos son las ilustraciones mismas, menos lo temporal: mientras no haya un dibujo suyo, seis peces de la pesca y casi todo lo que se ve en la aventura nueva son imágenes hechas con IA, y el juego lo avisa.
 
 **Jugar:** https://vacarearce.github.io/MY_OctubreJuego1/
 
 ## Los juegos
 
-Son cuatro minijuegos. Al elegir uno se abre su portada, con «Empezar», «Reglas» y, si tiene varios, «Niveles».
+El menú principal tiene dos tarjetas:
+
+- **El mapa de la capitana** (nombre provisional): una aventura de acertijos, por capítulos. Está el primero, con dibujos temporales hechos con IA mientras no haya dibujos suyos. Todavía no está en la versión publicada: ahí la primera tarjeta es la aventura de los encargos, con el nombre de «Campaña».
+- **Minijuegos:** la lista con «La primera aventura», donde se cumplen los encargos de los gatos Lois y Lestat, y cuatro minijuegos.
+
+Al elegir uno se abre su portada, con «Empezar», «Reglas» y, si tiene varios, «Niveles».
 
 | Minijuego | De qué trata | Niveles |
 |---|---|---|
@@ -32,7 +37,7 @@ Estas ayudas también se encienden con el engranaje ⚙ de la portada de cada mi
 
 - `?debug` muestra los escondites de los gatos y los huesos del brazo.
 - `?rapido` hace correr el tiempo del jardín diez veces más rápido.
-- `?nivel=Jardin` abre un juego directamente (`NivelAtrapaGatos`, `NivelCosecha`, `NivelPocion`, `Jardin`, `NivelPesca`).
+- `?nivel=Jardin` abre un juego directamente (`Acertijos`, `Aventura`, `NivelAtrapaGatos`, `NivelCosecha`, `NivelPocion`, `Jardin`, `NivelPesca`).
 
 ## Comprobar que todo sigue bien
 

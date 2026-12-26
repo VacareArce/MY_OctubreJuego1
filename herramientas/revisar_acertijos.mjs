@@ -23,7 +23,7 @@
 //      estrellas del mapa) se puede ver y dibujar antes de que haga falta. Y siempre hay algún acertijo del que pedir una
 //      pista, y ninguno se ofrece antes de que se pueda intentar, ni después.
 //   7. Guardado: ida y vuelta (también las pistas pedidas y si ya se contó el comienzo), partidas de etapas anteriores, claves que
-//      ya no existen, datos dañados, almacén roto y partidas de una versión más nueva.
+//      ya no existen, datos dañados, almacén roto, partidas de una versión más nueva y borrarlo todo.
 //   8. El propio revisor: con un capítulo de prueba y un error o una trampa a propósito cada vez, avisa.
 //
 // No comprueba lo que solo se ve jugando: que un acertijo se entienda, divierta o se lea bien en el teléfono.
@@ -50,7 +50,7 @@ import {
   abrirObjeto, accionesDe, accionesDeObjeto, acertijosAbiertos, apuntarEntrada, CABEN, crearPartida, faltaLaEntrada, irA, irAlPaso, llevados, lugarDe, metas, MOMENTOS, objetoDe, paginas, pedirPista, pistasPedidas,
   resolver, seCumple, terminado, tocablesDe, tocar, vistaDe, zonaEn, zonasDe,
 } from '../src/juegos/acertijos/reglas.js';
-import { cargar, guardar, limpiar, LLAVE } from '../src/juegos/acertijos/guardado.js';
+import { borrar, cargar, guardar, limpiar, LLAVE } from '../src/juegos/acertijos/guardado.js';
 import { LLAVE as LLAVE_CAMPANA } from '../src/juegos/aventura/guardado.js';
 import { almacenFalso, almacenRoto, grupo, sinProblemas, terminar } from './ayudas_de_revision.mjs';
 
@@ -2074,7 +2074,22 @@ grupoConCampos('7. Guardado', () => {
     cargar(cap, conCampana);
     assert.equal(conCampana.datos.get(LLAVE_CAMPANA), partidaDeCampana, 'la partida de la campaña no se toca');
   }
-  guardar(cap, nueva, almacenFalso()); // para no dejar nada en la memoria
+
+  // Borrar (lo hace el modo desarrollador) lo quita todo: lo guardado, sea de la versión que sea, y lo que solo estaba en la memoria.
+  for (const habia of [null, futura]) {
+    const conTodo = almacenFalso();
+    conTodo.setItem(LLAVE_CAMPANA, partidaDeCampana);
+    if (habia) conTodo.setItem(LLAVE, habia);
+    assert.equal(guardar(cap, avanzada, conTodo), !habia);
+    borrar(conTodo);
+    assert.deepEqual(cargar(cap, conTodo), nueva, 'después de borrar se empieza de nuevo');
+    assert.deepEqual([...conTodo.datos.keys()], [LLAVE_CAMPANA], 'y la partida de la campaña sigue ahí');
+  }
+  for (const malo of [almacenRoto(), null]) {
+    guardar(cap, avanzada, malo);
+    assert.doesNotThrow(() => borrar(malo));
+    assert.deepEqual(cargar(cap, malo), nueva, 'también si el navegador no deja guardar');
+  }
 });
 
 // ---------- 8. El propio revisor ----------

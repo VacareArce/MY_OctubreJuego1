@@ -6,7 +6,8 @@
 // el juego. Hace ocho grupos de comprobaciones y sale con código 1 (y un mensaje claro) si alguno falla:
 //   1. Imágenes: cada imagen declarada existe en public/ y ninguna clave está repetida.
 //   2. Datos de «¿Dónde están los gatos?»: rondas, escondites, brazos y cuerpos.
-//   3. Datos del jardín, la pesca y el menú: plantas, postales, peces, minijuegos y versiones.
+//   3. Datos del jardín, la pesca y el menú: plantas, postales, peces, versiones, y lo que se declara de cada minijuego, de la
+//      campaña y de la aventura de acertijos. También a qué menú se vuelve desde cada uno y cuándo lleva su estrella.
 //   4. Reglas del jardín: sembrar, regar, crecer de día o de noche, cosechar y guardar.
 //   5. Reglas de la pesca: lanzar, qué pez sale, la lucha y la libreta.
 //   6. Sonidos: cada sonido de la lista tiene sus archivos en public/sonido/, con el nombre que toca.
@@ -26,6 +27,8 @@ import { CALCOMANIAS } from '../src/comun/listaCalcomanias.js';
 import { GENERADAS } from '../src/comun/generadas.js';
 import { esDeLosAcertijos, pedirImagenes, pedirImagenesUnaVez } from '../src/comun/imagenes.js';
 import { ARTE } from '../src/comun/arte.js';
+import { IDIOMAS } from '../src/comun/idioma.js';
+import { marcarCompletado } from '../src/comun/progreso.js';
 import { SONIDOS, SONIDO, CARPETA_SONIDO } from '../src/comun/sonidos.js';
 import { GRUPOS_DE_SONIDO, sonidoEncendido, encenderSonido, archivosQueSirven } from '../src/comun/sonido.js';
 import { GATOS, ESCENARIOS, PIEZAS } from '../src/juegos/gatos/piezas.js';
@@ -38,7 +41,11 @@ import { POSTALES } from '../src/juegos/jardin/postales.js';
 import * as jardin from '../src/juegos/jardin/reglas.js';
 import { PECES, ZONAS } from '../src/juegos/pesca/peces.js';
 import * as pesca from '../src/juegos/pesca/reglas.js';
-import { MINIJUEGOS, CAMPANA, minijuego } from '../src/menu/minijuegos.js';
+import { abrirPuerta, cerrarPuerta } from '../src/juegos/aventura/puerta.js';
+import { CAPITULO_1 } from '../src/juegos/acertijos/capitulos/capitulo-1.js';
+import { crearPartida } from '../src/juegos/acertijos/reglas.js';
+import * as acertijos from '../src/juegos/acertijos/guardado.js';
+import { AVENTURA_DE_ACERTIJOS, CAMPANA, EN_LA_LISTA, estaCompleto, menuDe, minijuego, MINIJUEGOS } from '../src/menu/minijuegos.js';
 import { VERSION_ACTUAL, VERSIONES_PUBLICADAS, HISTORIA, BITACORA } from '../src/menu/historial.js';
 import { RAIZ, rutaCorta, archivosDe, grupo, sinProblemas, almacenFalso, almacenRoto, conAlmacen, azarCon, terminar } from './ayudas_de_revision.mjs';
 
@@ -273,6 +280,104 @@ grupo('2. Datos de los gatos: rondas, escondites, brazos y cuerpos', () => {
 
 // ---------- 3. Datos del jardín, la pesca y el menú ----------
 
+const MAXIMO_DE_PASOS = 6; // pasos que caben en el cartel de reglas
+const LETRAS_POR_PASO = 95; // letras que caben en un paso sin achicar la letra
+const JUEGOS_QUE_CABEN = 5; // tarjetas que caben en la lista de minijuegos (TARJETA, en src/menu/ListaMinijuegos.js)
+const LETRAS_EN_LA_LISTA = 80; // letras de una descripción en su tarjeta de la lista: caben dos renglones
+const LETRAS_EN_LA_PORTADA = 110; // letras de la descripción de la primera tarjeta: en su portada caben dos renglones; con tres pisaría el título
+
+// Las claves de las escenas que registra src/main.js. Las escenas usan Phaser y no se pueden abrir desde Node, así que se leen
+// como texto: la lista `scene: [Arranque, Menu, …]`, de qué archivo sale cada una y la clave que lleva en su super('…').
+function escenasRegistradas() {
+  const principal = readFileSync(join(RAIZ, 'src', 'main.js'), 'utf8');
+  const lista = principal.match(/\bscene: \[\s*(\w+(?:,\s*\w+)*),?\s*\]/)?.[1].split(/,\s*/) ?? [];
+  assert.ok(lista.includes('Menu'), 'no se encontró la lista de escenas en src/main.js: ¿se escribe de otra manera? (escenasRegistradas, en revisar_minijuegos.mjs)');
+  return new Set(
+    lista.map((nombre) => {
+      const archivo = principal.match(new RegExp(`import ${nombre} from '\\./([^']+)'`))?.[1];
+      const clave = archivo && readFileSync(join(RAIZ, 'src', archivo), 'utf8').match(/\bsuper\('(\w+)'/)?.[1];
+      assert.ok(clave, `src/main.js registra la escena ${nombre}, pero no se encontró su clave, la de su super('…')`);
+      return clave;
+    })
+  );
+}
+
+// Lo que está mal en lo que declara src/menu/minijuegos.js.
+//   principal = el juego de la primera tarjeta del menú; lista = los de la lista de minijuegos, en orden.
+//   nombre    = el del capítulo que se juega en el principal, { es, en }: su descripción tiene que llevarlo.
+//   escenas   = las claves de las escenas que existen.
+function problemasDeLosJuegos({ principal, lista, nombre, escenas }) {
+  const problemas = [];
+  const exigir = (condicion, mensaje) => {
+    if (!condicion) problemas.push(`minijuegos.js${mensaje}`);
+  };
+  const juegos = [principal, ...lista];
+  for (const clave of repetidas(clavesDe(juegos))) exigir(false, `: la clave «${clave}» está repetida`);
+  for (const numero of repetidas(juegos.flatMap((juego) => juego.numeros ?? []))) {
+    exigir(false, `: el número ${numero} de «numeros» está en dos juegos: completar uno marcaría la estrella del otro`);
+  }
+  for (const llave of repetidas(juegos.flatMap((juego) => [juego.reglas.llave, ...juego.desarrollo.guardado]))) {
+    exigir(false, `: la llave «${llave}» está dos veces, entre las de las reglas y las de «guardado»: una cosa taparía a la otra`);
+  }
+  exigir(lista.length <= JUEGOS_QUE_CABEN, `: hay ${lista.length} juegos en la lista de minijuegos y en la pantalla caben ${JUEGOS_QUE_CABEN}`);
+
+  for (const juego of juegos) {
+    const donde = `, «${juego.clave}»`;
+    // Lo que se abre al empezar. Con una clave que no existe, «Empezar» dejaría la pantalla vacía.
+    for (const escena of [juego.clave, ...(juego.niveles ?? []).map((nivel) => nivel.escena).filter(Boolean)]) {
+      exigir(escenas.has(escena), `${donde}: src/main.js no registra ninguna escena «${escena}»`);
+    }
+    // De dónde sale su estrella: de los números guardados o de una función, pero no de las dos cosas.
+    exigir((juego.numeros === undefined) !== (juego.completado === undefined), `${donde}: para su estrella hace falta «numeros» o «completado», uno de los dos y solo uno`);
+    if (juego.numeros !== undefined) exigir(juego.numeros.length > 0 && juego.numeros.every((numero) => esEntero(numero) && numero >= 1), `${donde}: «numeros» debe traer números enteros`);
+    if (juego.completado !== undefined) exigir(typeof juego.completado === 'function', `${donde}: «completado» debe ser una función`);
+
+    exigir(texturas.has(juego.miniatura), `${donde}: la miniatura «${juego.miniatura}» no existe`);
+    for (const nivel of juego.niveles ?? []) exigir(texturas.has(nivel.miniatura), `${donde}: la miniatura «${nivel.miniatura}» de un nivel no existe`);
+
+    // Los textos: en todos los idiomas y sin saltos de línea a mano, porque quien los dibuja ya parte los renglones.
+    const textos = [
+      ['el título', juego.titulo],
+      ['la descripción', juego.descripcion],
+      ['el título de las reglas', juego.reglas.titulo],
+      ['el botón de las reglas', juego.reglas.boton],
+      ...juego.reglas.pasos.map(([, texto]) => ['un paso de las reglas', texto]),
+      ...(juego.niveles ?? []).map((nivel) => ['el nombre de un nivel', nivel.nombre]),
+      // Un interruptor puede llevar una cadena suelta, porque es para quien desarrolla. Si trae idiomas, van todos.
+      ...juego.desarrollo.interruptores.filter(([, texto]) => typeof texto !== 'string').map(([, texto]) => ['el texto de un interruptor', texto]),
+    ];
+    for (const [cual, texto] of textos) {
+      for (const { clave: idioma } of IDIOMAS) {
+        const frase = texto?.[idioma];
+        if (typeof frase !== 'string' || frase.trim() === '') exigir(false, `${donde}: falta «${idioma}» en ${cual}`);
+        else exigir(!frase.includes('\n'), `${donde}: ${cual} (${idioma}) lleva un salto de línea a mano; los renglones se parten solos`);
+      }
+    }
+
+    // El icono de un paso es una imagen o un número; cualquier otra cosa saldría escrita dentro de un círculo.
+    for (const [icono] of juego.reglas.pasos) exigir(/^\d+$/.test(icono) || texturas.has(icono), `${donde}: el icono «${icono}» de las reglas no es una imagen ni un número`);
+    // El cartel de reglas se acomoda solo, pero la pantalla tiene un límite: con más pasos o textos más largos no cabe con letra legible.
+    exigir(juego.reglas.pasos.length <= MAXIMO_DE_PASOS, `${donde}: las reglas tienen ${juego.reglas.pasos.length} pasos y caben ${MAXIMO_DE_PASOS}`);
+    for (const [, texto] of juego.reglas.pasos) {
+      for (const [idioma, frase] of Object.entries(texto)) {
+        exigir(frase.length <= LETRAS_POR_PASO, `${donde}: un paso de las reglas (${idioma}) tiene ${frase.length} letras y el máximo es ${LETRAS_POR_PASO}: «${frase.slice(0, 40)}…»`);
+      }
+    }
+    for (const llave of [juego.reglas.llave, ...juego.desarrollo.guardado]) exigir(String(llave).startsWith('dias-de-gatos.'), `${donde}: la llave «${llave}» debe empezar por «dias-de-gatos.»`);
+    exigir(['undefined', 'function'].includes(typeof juego.desarrollo.alBorrar), `${donde}: «alBorrar» debe ser una función (o no estar)`);
+
+    const [caben, sitio] = juego === principal ? [LETRAS_EN_LA_PORTADA, 'en su portada'] : [LETRAS_EN_LA_LISTA, 'en su tarjeta de la lista'];
+    for (const [idioma, frase] of Object.entries(juego.descripcion)) {
+      exigir(frase.length <= caben, `${donde}: la descripción (${idioma}) tiene ${frase.length} letras y ${sitio} caben ${caben}`);
+    }
+  }
+
+  for (const [idioma, frase] of Object.entries(nombre)) {
+    exigir(principal.descripcion[idioma]?.includes(frase), `, «${principal.clave}»: la descripción (${idioma}) no lleva el nombre del capítulo, «${frase}»`);
+  }
+  return problemas;
+}
+
 grupo('3. Datos del jardín, la pesca, el menú y las versiones', () => {
   const problemas = [];
   const exigir = (condicion, mensaje) => {
@@ -322,35 +427,11 @@ grupo('3. Datos del jardín, la pesca, el menú y las versiones', () => {
     else exigir(esNumero(pez.color) && FORMAS.includes(pez.forma), `${donde}: sin calcomanía necesita «color» y una «forma» (${FORMAS.join(', ')})`);
   }
 
-  // Los minijuegos y la campaña, tal como los declara el menú.
-  const MAXIMO_DE_PASOS = 6; // pasos que caben en el cartel de reglas
-  const LETRAS_POR_PASO = 95; // letras que caben en un paso sin achicar la letra
-  const VERSIONES_QUE_CABEN = 3; // tarjetas de versiones antiguas que caben en su pantalla
-  const juegos = [...MINIJUEGOS, CAMPANA];
-  for (const clave of repetidas(clavesDe(juegos))) problemas.push(`minijuegos.js: la clave «${clave}» está repetida`);
-  for (const numero of repetidas(juegos.flatMap((juego) => juego.numeros))) {
-    problemas.push(`minijuegos.js: el número ${numero} de «numeros» está en dos juegos: completar uno marcaría la estrella del otro`);
-  }
-  for (const llave of repetidas(juegos.map((juego) => juego.reglas.llave))) problemas.push(`minijuegos.js: la llave «${llave}» de las reglas está repetida`);
-  for (const juego of juegos) {
-    const donde = `minijuegos.js, «${juego.clave}»`;
-    exigir(juego.numeros.length > 0 && juego.numeros.every((numero) => esEntero(numero) && numero >= 1), `${donde}: «numeros» debe traer números enteros`);
-    exigir(texturas.has(juego.miniatura), `${donde}: la miniatura «${juego.miniatura}» no existe`);
-    for (const nivel of juego.niveles ?? []) exigir(texturas.has(nivel.miniatura), `${donde}: la miniatura «${nivel.miniatura}» de un nivel no existe`);
-    // El icono de un paso es una imagen o un número; cualquier otra cosa saldría escrita dentro de un círculo.
-    for (const [icono] of juego.reglas.pasos) exigir(/^\d+$/.test(icono) || texturas.has(icono), `${donde}: el icono «${icono}» de las reglas no es una imagen ni un número`);
-    // El cartel de reglas se acomoda solo, pero la pantalla tiene un límite: con más pasos o textos más largos no cabe con letra legible.
-    exigir(juego.reglas.pasos.length <= MAXIMO_DE_PASOS, `${donde}: las reglas tienen ${juego.reglas.pasos.length} pasos y caben ${MAXIMO_DE_PASOS}`);
-    for (const [, texto] of juego.reglas.pasos) {
-      for (const [idioma, frase] of Object.entries(texto)) {
-        exigir(frase.length <= LETRAS_POR_PASO, `${donde}: un paso de las reglas (${idioma}) tiene ${frase.length} letras y el máximo es ${LETRAS_POR_PASO}: «${frase.slice(0, 40)}…»`);
-        exigir(!frase.includes('\n'), `${donde}: un paso de las reglas (${idioma}) lleva un salto de línea a mano; el cartel ya parte los renglones`);
-      }
-    }
-    for (const llave of [juego.reglas.llave, ...juego.desarrollo.guardado]) exigir(String(llave).startsWith('dias-de-gatos.'), `${donde}: la llave «${llave}» debe empezar por «dias-de-gatos.»`);
-  }
+  // La aventura de acertijos, la campaña y los minijuegos, tal como los declara el menú.
+  problemas.push(...problemasDeLosJuegos({ principal: AVENTURA_DE_ACERTIJOS, lista: EN_LA_LISTA, nombre: CAPITULO_1.nombre, escenas: escenasRegistradas() }));
 
   // Versiones y bitácora.
+  const VERSIONES_QUE_CABEN = 3; // tarjetas de versiones antiguas que caben en su pantalla
   exigir(BITACORA.every((version, i) => version.numero === i + 1), 'historial.js: la BITACORA debe ir numerada 1, 2, 3… sin saltos');
   exigir(BITACORA.at(-1)?.numero === VERSION_ACTUAL, `historial.js: VERSION_ACTUAL es ${VERSION_ACTUAL} pero la última entrada de la BITACORA es la ${BITACORA.at(-1)?.numero}`);
   for (const carpeta of repetidas(VERSIONES_PUBLICADAS.map((version) => version.carpeta))) problemas.push(`historial.js: la carpeta «${carpeta}» está repetida en VERSIONES_PUBLICADAS`);
@@ -365,6 +446,133 @@ grupo('3. Datos del jardín, la pesca, el menú y las versiones', () => {
   }
 
   sinProblemas(problemas, 'Hay datos que no cuadran:');
+});
+
+grupo('3b. El revisor avisa de un juego mal declarado en el menú', () => {
+  // Un menú pequeño y bien declarado: la aventura, y tantos juegos en la lista como se pidan. A cada caso se le estropea una cosa.
+  const texto = (es) => ({ es, en: `${es} (en)` });
+  const juegoDePrueba = (clave, estrella) => ({
+    clave,
+    ...estrella,
+    miniatura: 'dia-01',
+    titulo: texto('Un juego'),
+    descripcion: texto('Uno: El principio.'),
+    reglas: { titulo: texto('Cómo se juega'), pasos: [['1', texto('Se toca.')], ['patito', texto('Y ya.')]], boton: texto('¡Ya!'), llave: `dias-de-gatos.${clave}.instructivo` },
+    desarrollo: { interruptores: [['debug', texto('Ver zonas')], ['rapido', 'Más rápido']], guardado: [`dias-de-gatos.${clave}`] },
+  });
+  const menu = (cuantos = 2) => {
+    const lista = Array.from({ length: cuantos }, (_, i) => juegoDePrueba(`juego-${i + 1}`, { numeros: [i + 1] }));
+    return {
+      principal: juegoDePrueba('principal', { completado: () => false }),
+      lista,
+      nombre: { es: 'El principio', en: 'El principio' },
+      escenas: new Set(['principal', ...clavesDe(lista)]),
+    };
+  };
+
+  assert.deepEqual(problemasDeLosJuegos(menu(JUEGOS_QUE_CABEN)), [], 'el menú de prueba está bien declarado');
+  assert.equal(problemasDeLosJuegos(menu(JUEGOS_QUE_CABEN + 1)).length, 1, 'un juego de más en la lista da un aviso');
+
+  const casos = [
+    [({ principal }) => delete principal.completado, 'hace falta «numeros» o «completado»'],
+    [({ principal }) => (principal.numeros = [9]), 'hace falta «numeros» o «completado»'],
+    [({ principal }) => (principal.completado = true), '«completado» debe ser una función'],
+    [({ lista }) => (lista[0].numeros = []), '«numeros» debe traer números enteros'],
+    [({ lista }) => (lista[1].numeros = [1]), 'el número 1 de «numeros» está en dos juegos'],
+    [({ principal }) => (principal.clave = 'juego-1'), 'la clave «juego-1» está repetida'],
+    [({ principal }) => (principal.clave = 'sin-escena'), 'src/main.js no registra ninguna escena «sin-escena»'],
+    [({ lista }) => (lista[0].niveles = [{ nombre: texto('Uno'), miniatura: 'dia-01', escena: 'sin-escena' }]), '«juego-1»: src/main.js no registra ninguna escena «sin-escena»'],
+    [({ principal }) => (principal.miniatura = 'cap1-barco'), 'la miniatura «cap1-barco» no existe'], // las de los acertijos no se bajan al arrancar
+    [({ lista }) => (lista[0].niveles = [{ nombre: texto('Uno'), miniatura: 'dia-99' }]), 'la miniatura «dia-99» de un nivel no existe'],
+    [({ lista }) => (lista[0].niveles = [{ nombre: { es: 'Uno' }, miniatura: 'dia-01' }]), 'falta «en» en el nombre de un nivel'],
+    [({ principal }) => delete principal.titulo.en, 'falta «en» en el título'],
+    [({ principal }) => (principal.reglas.boton.es = ' '), 'falta «es» en el botón de las reglas'],
+    [({ lista }) => (lista[0].descripcion.es = 'Dos\nrenglones'), 'la descripción (es) lleva un salto de línea a mano'],
+    [({ principal }) => (principal.reglas.pasos[0][1].en = 'Uno\ndos'), 'un paso de las reglas (en) lleva un salto de línea a mano'],
+    [({ principal }) => (principal.reglas.pasos[0][0] = 'cuaderno'), 'el icono «cuaderno» de las reglas no es una imagen ni un número'],
+    [({ principal }) => (principal.reglas.pasos = Array(MAXIMO_DE_PASOS + 1).fill(['1', texto('Otro.')])), `las reglas tienen ${MAXIMO_DE_PASOS + 1} pasos`],
+    [({ principal }) => (principal.reglas.pasos[0][1].es = 'a'.repeat(LETRAS_POR_PASO + 1)), `un paso de las reglas (es) tiene ${LETRAS_POR_PASO + 1} letras`],
+    [({ lista }) => (lista[0].descripcion.en = 'a'.repeat(LETRAS_EN_LA_LISTA + 1)), `la descripción (en) tiene ${LETRAS_EN_LA_LISTA + 1} letras y en su tarjeta de la lista`],
+    [({ principal }) => (principal.descripcion.es = 'El principio'.padEnd(LETRAS_EN_LA_PORTADA + 1, 'o')), `la descripción (es) tiene ${LETRAS_EN_LA_PORTADA + 1} letras y en su portada`],
+    [({ principal }) => delete principal.desarrollo.interruptores[0][1].en, 'falta «en» en el texto de un interruptor'],
+    [({ principal }) => (principal.desarrollo.alBorrar = 'dias-de-gatos.principal'), '«alBorrar» debe ser una función'],
+    [({ principal }) => (principal.reglas.llave = 'dias-de-gatos.juego-1.instructivo'), 'la llave «dias-de-gatos.juego-1.instructivo» está dos veces'],
+    [({ principal }) => (principal.reglas.llave = 'dias-de-gatos.principal'), 'la llave «dias-de-gatos.principal» está dos veces'], // borraría su propia partida
+    [({ principal }) => (principal.desarrollo.guardado = ['acertijos']), 'la llave «acertijos» debe empezar por «dias-de-gatos.»'],
+    [({ principal }) => (principal.descripcion.es = 'Dos: El final.'), 'la descripción (es) no lleva el nombre del capítulo, «El principio»'],
+  ];
+  for (const [estropear, esperado] of casos) {
+    const uno = menu();
+    estropear(uno);
+    const problemas = problemasDeLosJuegos(uno);
+    assert.ok(problemas.length === 1 && problemas[0].includes(esperado), `debía decir solo «${esperado}» y dijo «${problemas.join(' / ')}»`);
+  }
+});
+
+grupo('3c. A qué menú se vuelve desde cada juego, y cuándo lleva su estrella', () => {
+  // La campaña va la primera de la lista y no es uno de los minijuegos.
+  assert.deepEqual(EN_LA_LISTA, [CAMPANA, ...MINIJUEGOS]);
+  assert.ok(!MINIJUEGOS.includes(CAMPANA) && !EN_LA_LISTA.includes(AVENTURA_DE_ACERTIJOS));
+
+  // Cada escena se encuentra por su clave y vuelve al menú donde está su tarjeta. (La clave de un nivel lleva a su minijuego.)
+  for (const juego of [AVENTURA_DE_ACERTIJOS, ...EN_LA_LISTA]) {
+    const escenas = [juego.clave, ...(juego.niveles ?? []).map((nivel) => nivel.escena).filter(Boolean)];
+    for (const escena of escenas) {
+      assert.equal(minijuego(escena), juego, `«${escena}» se encuentra por su clave`);
+      assert.equal(menuDe(escena), juego === AVENTURA_DE_ACERTIJOS ? 'Menu' : 'Minijuegos', `a dónde vuelve «${escena}»`);
+    }
+  }
+  assert.equal(minijuego('no-existe'), undefined);
+  assert.equal(menuDe('no-existe'), 'Menu', 'lo que no está en la lista vuelve al menú principal');
+
+  // Un minijuego que se juega por un encargo de la campaña vuelve a ella; los demás, a la lista, como siempre.
+  try {
+    abrirPuerta('NivelPocion', 'brebaje');
+    assert.equal(menuDe('NivelPocion'), 'Aventura', 'por un encargo, se vuelve a la campaña');
+    assert.equal(menuDe('NivelCosecha'), 'Minijuegos');
+    assert.equal(menuDe('Aventura'), 'Minijuegos', 'salir de la campaña lleva a la lista también con un encargo a medias');
+  } finally {
+    cerrarPuerta();
+  }
+  assert.equal(menuDe('NivelPocion'), 'Minijuegos');
+
+  // La estrella. Estos números están en las partidas guardadas: no se cambian ni se reparten de otra manera.
+  const conEstrella = () => [AVENTURA_DE_ACERTIJOS, ...EN_LA_LISTA].filter(estaCompleto).map((juego) => juego.clave);
+  conAlmacen(almacenFalso(), () => {
+    assert.deepEqual(conEstrella(), [], 'al empezar, ninguna');
+    marcarCompletado(6);
+    assert.deepEqual(conEstrella(), ['Aventura']);
+    marcarCompletado(2);
+    assert.deepEqual(conEstrella(), ['Aventura'], 'la cosecha pide sus dos niveles');
+    for (const numero of [3, 1, 4, 5]) marcarCompletado(numero);
+    assert.deepEqual(conEstrella(), ['Aventura', 'NivelAtrapaGatos', 'NivelCosecha', 'Jardin', 'NivelPesca'], 'y la aventura de acertijos no gasta ningún número');
+  });
+
+  // La de la aventura de acertijos sale de su partida: cuando están listas todas las metas del capítulo 1.
+  const almacen = almacenFalso();
+  conAlmacen(almacen, () => {
+    const metas = CAPITULO_1.metas.map((meta) => meta.listaCon);
+    const partida = { ...crearPartida(CAPITULO_1), hechas: metas.slice(1) };
+    acertijos.guardar(CAPITULO_1, partida);
+    assert.deepEqual(conEstrella(), [], 'con una meta por hacer, todavía no');
+    acertijos.guardar(CAPITULO_1, { ...partida, hechas: metas });
+    assert.deepEqual(conEstrella(), ['Acertijos']);
+    assert.deepEqual([...almacen.datos.keys()], AVENTURA_DE_ACERTIJOS.desarrollo.guardado, 'no se guarda nada más, y es justo lo que borra el modo desarrollador');
+    almacen.setItem(acertijos.LLAVE, '{esto no es json');
+    assert.deepEqual(conEstrella(), [], 'con la partida dañada no hay estrella, y el menú se abre igual');
+
+    // Una partida de una versión más nueva no se sabe leer, aunque diga que está todo hecho: ni da estrella ni se toca.
+    const futura = JSON.stringify({ version: acertijos.VERSION + 1, actual: CAPITULO_1.clave, capitulos: { [CAPITULO_1.clave]: { ...partida, hechas: metas } } });
+    almacen.setItem(acertijos.LLAVE, futura);
+    assert.deepEqual(conEstrella(), [], 'una partida más nueva no da estrella');
+    // Lo que se juegue así va solo en la memoria, y la da mientras la página siga abierta. El modo desarrollador lo borra todo.
+    acertijos.guardar(CAPITULO_1, { ...partida, hechas: metas });
+    assert.deepEqual(conEstrella(), ['Acertijos']);
+    assert.equal(almacen.datos.get(acertijos.LLAVE), futura, 'la partida más nueva sigue como estaba');
+    AVENTURA_DE_ACERTIJOS.desarrollo.alBorrar();
+    assert.deepEqual([conEstrella(), almacen.datos.size], [[], 0], 'después de borrar no queda nada, tampoco en la memoria');
+  });
+  conAlmacen(almacenRoto(), () => assert.deepEqual(conEstrella(), [], 'si el navegador no deja leer, el menú se abre igual'));
 });
 
 // ---------- 4. Reglas del jardín ----------

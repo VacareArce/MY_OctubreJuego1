@@ -1,6 +1,6 @@
 # Idea 9 — Una aventura de acertijos con una historia larga
 
-Estado: definida el 2026-12-25; en construcción desde ese día. Del plan del motor (`docs/motor-de-acertijos.md`) están hechas las etapas 1 a 8: el capítulo 1 se juega entero, con su comienzo y su final, con arte temporal y con pistas, abriendo el juego con `?nivel=Acertijos`. Ya están construidas las ideas 9.c, 9.e, 9.g, 9.i y 9.j; pasarán a `realizadas.md` cuando la aventura salga en el menú (etapa 9). Es lo que viene después de la versión 7 (ver `docs/vision.md`).
+Estado: definida el 2026-12-25. El motor y el capítulo 1 se construyeron el 2026-12-25 y el 2026-12-26, en las nueve etapas de `docs/motor-de-acertijos.md`: la aventura es la primera tarjeta del menú y el capítulo 1 se juega entero, con dibujos temporales. Falta probarlo en un teléfono de verdad y con una persona, y todavía no está en ninguna versión publicada. Lo que ya está construido (9.c, 9.e, 9.f, 9.g, 9.i y 9.j) pasó a `realizadas.md`; aquí quedan las ideas pendientes.
 
 La numeración es `9.<letra>`.
 
@@ -8,19 +8,13 @@ La numeración es `9.<letra>`.
 
 - **9.a El corazón del juego son los acertijos.** Quien juega observa, deduce y combina; no hace recados. Los minijuegos aparecen solo en momentos clave.
 - **9.b Una historia larga, por capítulos.** Parte de la semilla «El mapa de la capitana»: Lois encuentra un mapa lleno de acertijos y el barco zarpa; cada capítulo es una parada. La historia se escribe en `docs/historia.md`.
-- **9.c Los gatos dan pistas, solo si se les piden.** En tres pasos: primero orientan («¿has mirado el jardín de noche?»), después señalan dónde mirar y al final casi lo dicen. Las pistas ya vistas se pueden volver a leer.
-- **9.d El primer capítulo es pequeño:** tres lugares y unos cinco acertijos, con dos que se puedan resolver en cualquier orden y algo que se descubre al final. Sale con dibujos nuevos terminados.
-- **9.f Lo que existe se queda como está.** La campaña de encargos pasa a ser una opción más junto a los minijuegos («La primera aventura») y la aventura nueva ocupa el lugar principal del menú.
+- **9.d El primer capítulo es pequeño:** tres lugares y unos cinco acertijos, con dos que se puedan resolver en cualquier orden y algo que se descubre al final. Sale con dibujos nuevos terminados. (El capítulo ya se juega, con dibujos temporales; faltan los de ella.)
 
 ## Cómo se construye
 
 El plan aprobado, con el formato de los datos y las nueve etapas, está en `docs/motor-de-acertijos.md`.
 
-- **9.e Los acertijos son datos.** Cada acción dice qué pide (objetos, cosas ya hechas, si es de día o de noche), qué hace quien juega y qué cambia (aparece, desaparece o se abre algo). Así no hay que programar cada acertijo por separado.
-- **9.g Un revisor que comprueba que nadie se queda atascado.** No basta con que exista una manera de terminar: desde cualquier punto al que se pueda llegar tiene que seguir habiendo un camino al final. Se comprueba capítulo por capítulo.
 - **9.h El orden de trabajo:** la sinopsis (media página) → el primer capítulo, con elementos temporales → que lo juegue alguien que no sepa las respuestas → los dibujos definitivos → el capítulo siguiente.
-- **9.i El cuaderno.** Cuando ella mira algo que es una pista, lo dibuja, y el cuaderno se abre en cualquier lugar: nadie tiene que memorizar un dibujo para usarlo en otro sitio. Salió el 2026-12-25 del primer capítulo en papel.
-- **9.j Las metas a la vista:** unos pocos dibujos que se encienden cuando cada parte del capítulo está lista, para que la meta no dependa de recordar un diálogo.
 
 ## Tipos de acertijo, del más fácil de construir al más difícil
 

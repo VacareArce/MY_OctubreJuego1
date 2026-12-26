@@ -6,6 +6,13 @@ Cada entrada lleva la fecha, qué se eligió, qué se descartó (si quedó anota
 
 Las entradas del 2026-12-17 al 2026-12-19 se reunieron el 2026-12-25 de lo que ya estaba escrito en el proyecto (comentarios del código, `CLAUDE.md`, las ideas realizadas y el historial de git). Si alguna no fue así, se corrige.
 
+## 2026-12-26 · La aventura nueva ocupa la primera tarjeta del menú, y la campaña pasa a la lista de minijuegos
+
+- **Se eligió:** seguir con dos tarjetas grandes. La primera es la aventura de acertijos («El mapa de la capitana») y la segunda, «Minijuegos». La campaña se llama ahora «La primera aventura», va la primera de esa lista, y al salir de ella se vuelve ahí. La estrella de la aventura nueva sale de su propia partida: no gasta un número.
+- **Se descartó:** tres tarjetas en el menú principal, y meter la campaña dentro de `MINIJUEGOS`.
+- **Por qué:** con tres, cada una sería más pequeña y no se sabría por dónde empezar. Y la campaña no es un minijuego: lo que recorre `MINIJUEGOS` la contaría como uno más. Así solo cambian la lista y el sitio al que se vuelve (`EN_LA_LISTA` y `menuDe`, en `src/menu/minijuegos.js`).
+- **A cambio:** la lista se sigue llamando «Minijuegos» con una aventura dentro (lo aclaran su descripción y la de la tarjeta que la abre), ya no le cabe otro juego, y la estrella de la aventura nueva desaparece si se vuelve a empezar el capítulo.
+
 ## 2026-12-26 · El final del capítulo 1 se cuenta con narración y dos vistas de cerca, sin animar a los gatos
 
 - **Se eligió:** contarlo tocando para pasar cada frase, sobre la cubierta y sobre dos vistas nuevas (el timón y el reverso del mapa). Lo único que se mueve es el timón, que gira, y el barco, que se mece.

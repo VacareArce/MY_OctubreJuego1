@@ -10,7 +10,7 @@ Aprobado el 2026-12-25. Lo preparó un agente de planificación y se ajustó con
 - Cada capítulo es un archivo de datos. Las reglas sirven para cualquier capítulo.
 - Un revisor recorre todas las partidas posibles y avisa si alguna se queda sin final.
 - Se hace en nueve etapas, y cada una se puede jugar de principio a fin.
-- Hasta la última etapa no sale en el menú: se abre con `?nivel=Acertijos` en la dirección.
+- Es la primera tarjeta del menú principal, con su portada. Para ir directo sigue sirviendo `?nivel=Acertijos` en la dirección.
 
 ## Nombres que no se cambian
 
@@ -50,6 +50,7 @@ Tampoco se renombran las claves de lugares, zonas, objetos, acciones y acertijos
 | `src/comun/textos/acertijos.js` | Los textos de interfaz | 1 |
 | `src/juegos/acertijos/Comienzo.js` | Lo que se mueve mientras se cuenta el comienzo: el destello que señala algo y las metas que se encienden | 8 |
 | `src/juegos/acertijos/FinCapitulo.js` | Lo que se mueve en cada paso del final (los gestos) y el cartel de fin. No importa Phaser: el revisor lee de aquí qué gestos hay | 8 |
+| `src/menu/minijuegos.js` | Lo que se lee de la aventura en el menú y en su portada, sus reglas y cuándo lleva la estrella (`AVENTURA_DE_ACERTIJOS`). Lo comprueba `herramientas/revisar_minijuegos.mjs` | 9 |
 | `herramientas/revisar_acertijos.mjs` | El revisor; es un paso más de `npm run comprobar` | 1 a 8 |
 
 De la campaña se aprovechan tal cual `aventura/dialogo.js` y `aventura/personajes.js`. Mover la función de las formas a `src/comun/formas.js` es lo único que cambia en la campaña.
@@ -191,7 +192,7 @@ Todas terminan con `npm run docs`, `npm run comprobar` y una partida entera a ma
 | 6 · Arte temporal | Lo mismo, con imágenes hechas con IA. Lo juega alguien que no sepa las respuestas | Imágenes con IA | Hecha el 2026-12-26. La jugó a ciegas un agente de IA: falta una persona, y un teléfono |
 | 7 · Las pistas | Pedirlas y releerlas | Ninguno | Hecha el 2026-12-26. Falta probarla en un teléfono |
 | 8 · Comienzo y final | La historia completa del capítulo | El reverso del mapa | Hecha el 2026-12-26. Falta probarla en un teléfono |
-| 9 · El menú | Entrar desde la portada; la campaña pasa a ser «La primera aventura» | Una miniatura | |
+| 9 · El menú | Entrar desde la portada; la campaña pasa a ser «La primera aventura» | Una miniatura | Hecha el 2026-12-26. Falta probarla en un teléfono. No se ha publicado |
 
 La etapa 6 va antes de pulir las pistas y el final porque ver jugar a alguien puede cambiar los acertijos.
 
@@ -319,6 +320,17 @@ Lo que el plan no decía o decía de otra manera:
 - **La lunita del mapa se ve en su reverso,** al revés y muy clara: dice que es el mismo papel sin escribir nada.
 - **La pata de Lestat** lleva dos dedos manchados. La mancha no puede quedar suelta en medio de la pata: se leía como un ojo, y la pata, como la cabeza de otro animal.
 
+### Etapa 9
+
+- **La aventura se declara como los minijuegos,** en `src/menu/minijuegos.js` (`AVENTURA_DE_ACERTIJOS`), y usa su misma portada. En el capítulo no cambió nada: solo se le puso una puerta.
+- **La estrella no gasta un número de `progreso.js`.** La declaración lleva `completado`, una función que mira la partida guardada con `terminado`, en vez de los `numeros` de los demás juegos. Así tiene estrella también quien terminó el capítulo antes de que la aventura estuviera en el menú. A cambio, al «Volver a empezar» desaparece, y la de la campaña, no.
+- **La lista de minijuegos es `EN_LA_LISTA`:** la campaña y después `MINIJUEGOS`. De ella salen las tarjetas y también `menuDe`, que dice a qué menú se vuelve: no pueden contradecirse.
+- **Con cinco tarjetas, la lista quedó llena.** Cada una mide 104 de alto (antes, 114) y van de 114 en 114. La letra no bajó: la descripción cabe en dos renglones, de hasta 80 letras. El revisor avisa si se añade un juego más o si una descripción se alarga.
+- **Al volver a la lista se pide la música del menú,** como en el menú principal. Antes la campaña salía siempre al menú, que era quien callaba su música: sin esto seguiría sonando en la lista y en los minijuegos.
+- **Las reglas no salen solas al empezar,** a diferencia de los demás juegos: se leen con el botón «Reglas» de la portada. Lo que hay que hacer ya lo cuenta Lois en el comienzo. Por eso el texto de su botón («¡A zarpar!») no se ve nunca, y la llave `dias-de-gatos.acertijos.instructivo` se guarda al cerrarlas, pero nadie la lee. Están en los datos porque la declaración es la misma para todos los juegos, y servirán si algún día salen al entrar.
+- **«Borrar lo guardado», en el modo desarrollador, olvida también lo que solo está en la memoria** (`borrar`, en `guardado.js`). Sin eso, con una partida de una versión más nueva en el almacén, la estrella y lo jugado seguían ahí. Es lo único que quita una partida más nueva, porque es pedirlo a propósito.
+- **La descripción lleva escrito el nombre del capítulo,** que también está en sus datos. El revisor avisa si dejan de coincidir.
+
 ## Por decidir
 
 - **La forma de la pantalla.** Hoy el juego mide 540 × 675 en todas partes. Con dibujos más altos cambiarían también los carteles y los diálogos. La etapa 6 siguió en 540 × 675, porque sus imágenes son temporales y no comprometen los dibujos definitivos. Sigue por decidir, con ella, antes de pedirle los lugares; conviene probar pronto la pantalla alta en un teléfono.
@@ -371,6 +383,12 @@ De la etapa 8:
 - «Volver a empezar» borra la partida terminada sin preguntar.
 - Los dos gestos son para este capítulo: otro que quiera los suyos los añade a `GESTOS`, en `FinCapitulo.js`, y el revisor los conoce solo.
 
+De la etapa 9:
+
+- Con un segundo capítulo hay que decidir qué dice la tarjeta, cuándo sale la estrella y desde dónde se elige capítulo. Hoy la descripción y `completado` hablan solo del primero.
+- La pausa de la aventura no tiene «Reglas»: para leerlas hay que salir a la portada.
+- En el modo desarrollador de su portada, «Volver a mostrar las reglas al entrar» no hace nada, porque al entrar no salen.
+
 ## Lo que no está verificado
 
 - Si se entiende sin ayuda que la forma pintada en la tapa dice qué banderín mirar. Es la idea del acertijo, y solo se sabe viéndolo jugar.
@@ -380,6 +398,7 @@ De la etapa 8:
 - Si el rumbo es demasiado fácil: son tres grupos, y equivocarse no cuesta nada. En la primera prueba salió a la primera y sin dudar.
 - Si se entiende sin ayuda que el «?» da pistas, si alguien se atreve a pedirlas, y si las tres ayudan lo justo: que la primera no lo cuente todo y que con la tercera se salga del atasco.
 - Si con el comienzo se entiende qué se busca y qué son las tres metas, y si el final se lee sin prisa: que nadie se lo salte tocando.
+- Si quien ya jugaba la campaña la encuentra en «Minijuegos», con su nombre nuevo.
 - Todo lo anterior, con una persona: la primera prueba la hizo un agente de IA, que no dice si el capítulo divierte ni si se entiende con el dedo.
 - Cuánto tardan en bajar las imágenes de la aventura (2,8 MB) con datos móviles.
 - La rapidez del revisor con el capítulo completo. Con capítulos inventados de tres lugares, el día y la noche y diez acciones (6144 estados), el recorrido tardó unas dos décimas de segundo; con doce acciones se pasa del tope. Con objetos hay más que probar en cada estado: el capítulo 1 con cuatro objetos inventados de más (2673 estados) tardó cerca de un segundo. El capítulo 1 tenía 140 estados en la etapa 4 y tiene 284 en la 5; el revisor entero tarda menos de un segundo.

@@ -101,11 +101,11 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
   - `Arranque.js` — Primera escena: carga las ilustraciones y los efectos de sonido, y prepara las calcomanías.
   - `FinNivel.js` — Pantalla que aparece al ganar o perder.
   - `historial.js` — Versiones antiguas del juego, para ver cómo fue creciendo.
-  - `ListaMinijuegos.js` — Lista de los cuatro minijuegos: una tarjeta por cada uno, con un botón para volver al menú.
-  - `Menu.js` — Menú principal: título, crédito de la artista y dos tarjetas grandes, Campaña y Minijuegos.
-  - `minijuegos.js` — Los minijuegos y la campaña: lo que muestra el menú y la portada de cada uno (título, reglas, niveles si los tiene y opciones del modo desarrollador).
+  - `ListaMinijuegos.js` — Lista que abre la tarjeta «Minijuegos»: una tarjeta por la primera aventura (la campaña) y una por cada minijuego, con un botón para volver al menú.
+  - `Menu.js` — Menú principal: título, crédito de la artista y dos tarjetas grandes, la aventura de acertijos y los minijuegos.
+  - `minijuegos.js` — La aventura de acertijos, la campaña y los minijuegos: lo que muestra el menú y la portada de cada uno (título, reglas, niveles si los tiene y opciones del modo desarrollador).
   - `opciones.js` — Cartel de opciones del menú principal: elegir el idioma del juego, y encender o apagar la música y los efectos.
-  - `Portada.js` — Portada de un minijuego o de la campaña: se ve al elegirlo en el menú.
+  - `Portada.js` — Portada de un minijuego, de la campaña o de la aventura de acertijos: se ve al elegirlo en el menú.
   - `Versiones.js` — Pantalla discreta con las versiones antiguas de un juego.
 
 ## `herramientas/` — lo que se corre a mano

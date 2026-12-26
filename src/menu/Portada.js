@@ -1,4 +1,4 @@
-// Portada de un minijuego o de la campaña: se ve al elegirlo en el menú. Desde aquí se puede
+// Portada de un minijuego, de la campaña o de la aventura de acertijos: se ve al elegirlo en el menú. Desde aquí se puede
 // empezar, leer las reglas o elegir nivel (si tiene). El engranaje abre el
 // modo desarrollador, con ayudas para probar y ajustar.
 import Phaser from 'phaser';
@@ -8,14 +8,14 @@ import { Carteles, mostrarInstructivo } from '../comun/carteles.js';
 import { nivelesCompletados, nivelAlcanzado, borrarNivelAlcanzado } from '../comun/progreso.js';
 import { activa, cambiar, borrarGuardado } from '../comun/desarrollo.js';
 import { t } from '../comun/idioma.js';
-import { minijuego, menuDe } from './minijuegos.js';
+import { estaCompleto, minijuego, menuDe } from './minijuegos.js';
 
 export default class Portada extends Phaser.Scene {
   constructor() {
     super('Portada');
   }
 
-  // datos.juego = clave del minijuego (o de la campaña).
+  // datos.juego = clave del minijuego (o de la campaña, o de la aventura de acertijos).
   init(datos) {
     this.juego = minijuego(datos.juego);
   }
@@ -27,7 +27,7 @@ export default class Portada extends Phaser.Scene {
     this.time.paused = false;
     this.carteles = new Carteles(this);
 
-    // Un minijuego vuelve a la lista de minijuegos; la campaña, al menú principal.
+    // Un minijuego y la campaña vuelven a la lista de minijuegos; la aventura de acertijos, al menú principal.
     crearBotonMenu(this, 62, 28, menuDe(juego.clave), t('menu.volver'));
     this.crearEngranaje();
 
@@ -36,8 +36,7 @@ export default class Portada extends Phaser.Scene {
     const imagen = this.add.image(cx, 186, juego.miniatura).setDisplaySize(200, 250);
     this.tweens.add({ targets: imagen, angle: { from: -1, to: 1 }, duration: 2200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-    const completados = nivelesCompletados();
-    if (juego.numeros.every((numero) => completados.includes(numero))) {
+    if (estaCompleto(juego)) {
       this.add.text(cx + 112, 66, '★', estiloTexto(40, '#e0a93b')).setOrigin(0.5).setStroke('#fff8e7', 6);
     }
 
@@ -68,7 +67,7 @@ export default class Portada extends Phaser.Scene {
       return;
     }
     // Los niveles sin escena propia son rondas de la escena principal.
-    // (La campaña no tiene niveles: no necesita este dato.)
+    // (Las dos aventuras no tienen niveles: no necesitan este dato.)
     if (juego.niveles) this.registry.set('atrapa.ronda', nivel);
     this.scene.start(juego.clave);
   }
@@ -137,7 +136,8 @@ export default class Portada extends Phaser.Scene {
   }
 
   mostrarDesarrollo() {
-    const { desarrollo, reglas, numeros } = this.juego;
+    // Sin `numeros`, su estrella sale de su partida guardada, que ya se borra con lo demás.
+    const { desarrollo, reglas, numeros = [] } = this.juego;
     const cx = ANCHO / 2;
     this.carteles.abrir();
 
@@ -183,6 +183,7 @@ export default class Portada extends Phaser.Scene {
     });
     fila('Borrar lo guardado de este minijuego', 'borrar', (fondo, valor) => {
       borrarGuardado(desarrollo.guardado);
+      desarrollo.alBorrar?.(); // lo que ese juego recuerde además fuera del navegador
       borrarNivelAlcanzado(this.juego.clave); // los niveles abiertos de este minijuego
       // También la estrella de completado.
       try {

@@ -1,17 +1,16 @@
-// Menú principal: título, crédito de la artista y dos tarjetas grandes, Campaña y Minijuegos.
+// Menú principal: título, crédito de la artista y dos tarjetas grandes, la aventura de acertijos y los minijuegos.
 import Phaser from 'phaser';
 import { ANCHO, COLORES, LETRA, estiloTexto } from '../comun/config.js';
 import { ESCALA_CALCOMANIA } from '../comun/calcomanias.js';
-import { nivelesCompletados } from '../comun/progreso.js';
-import { crearRotuloTocable, ajustarPagina } from '../comun/interfaz.js';
+import { crearRotuloTocable, hacerTocable, ajustarPagina } from '../comun/interfaz.js';
 import { crearCredito } from '../comun/creditos.js';
 import { Carteles } from '../comun/carteles.js';
 import { t } from '../comun/idioma.js';
 import { ponerMusica } from '../comun/sonido.js';
 import { mostrarOpciones } from './opciones.js';
-import { CAMPANA } from './minijuegos.js';
+import { AVENTURA_DE_ACERTIJOS, CAMPANA, estaCompleto } from './minijuegos.js';
 
-// Las dos tarjetas grandes, en píxeles del juego (la pantalla mide 540 x 675).
+// Las dos tarjetas grandes, en píxeles del juego (la pantalla mide 540 x 675). Lo de dentro se cuenta desde su centro.
 const TARJETA = {
   ancho: 480,
   alto: 224,
@@ -19,7 +18,11 @@ const TARJETA = {
   separacion: 240, // cuánto más abajo está la segunda
   miniatura: { x: -148, ancho: 140, alto: 175 }, // la ilustración, a la izquierda
   xTexto: -56, // donde empiezan el título y la descripción
-  anchoTexto: 270, // la descripción se parte en líneas para no pasar de aquí
+  yTitulo: -90, // donde empieza el título
+  trasTitulo: 6, // espacio entre el título, ocupe los renglones que ocupe, y la descripción
+  anchoTitulo: 240, // un título largo se parte en renglones para no pasar de aquí: a su derecha está la estrella
+  anchoTexto: 270, // lo mismo para la descripción
+  estrella: { x: 210, y: -82, tamano: 34 }, // la de completado, en la esquina de arriba a la derecha
 };
 const SEPARACION_ROTULOS = 12; // espacio entre «Álbum de postales» y «Opciones»
 
@@ -33,8 +36,7 @@ export default class Menu extends Phaser.Scene {
     this.registry.remove('atrapa.ronda');
     this.carteles = new Carteles(this);
     ajustarPagina(); // al cambiar el idioma en Opciones, el menú se redibuja y la página se actualiza
-    // La música del menú todavía no existe (src/comun/sonidos.js): por ahora, al volver aquí se calla la de la campaña.
-    ponerMusica('musica-menu');
+    ponerMusica('musica-menu'); // todavía no existe (src/comun/sonidos.js): por ahora, el menú está en silencio
 
     this.add.text(ANCHO / 2, 42, 'Días de gatos', estiloTexto(46)).setOrigin(0.5);
     crearCredito(this, ANCHO / 2, 82, LETRA.chica);
@@ -47,21 +49,19 @@ export default class Menu extends Phaser.Scene {
 
     this.crearRotulosDeAbajo();
 
-    const completados = nivelesCompletados();
-    const campanaCompleta = CAMPANA.numeros.every((numero) => completados.includes(numero));
     this.crearTarjeta({
       y: TARJETA.yPrimera,
-      miniatura: CAMPANA.miniatura,
-      titulo: t('menu.campana'),
-      descripcion: t('menu.campana.descripcion'),
-      completo: campanaCompleta,
-      alPulsar: () => this.scene.start('Portada', { juego: CAMPANA.clave }),
+      miniatura: AVENTURA_DE_ACERTIJOS.miniatura,
+      titulo: t(AVENTURA_DE_ACERTIJOS.titulo),
+      descripcion: t(AVENTURA_DE_ACERTIJOS.descripcion),
+      completo: estaCompleto(AVENTURA_DE_ACERTIJOS),
+      alPulsar: () => this.scene.start('Portada', { juego: AVENTURA_DE_ACERTIJOS.clave }),
     });
     this.crearTarjeta({
       y: TARJETA.yPrimera + TARJETA.separacion,
       miniatura: 'dia-01',
       titulo: t('menu.minijuegos'),
-      descripcion: t('menu.minijuegos.descripcion'),
+      descripcion: t('menu.minijuegos.descripcion', { aventura: t(CAMPANA.titulo) }),
       completo: false,
       alPulsar: () => this.scene.start('Minijuegos'),
     });
@@ -89,20 +89,23 @@ export default class Menu extends Phaser.Scene {
     const fondo = this.add.rectangle(0, 0, TARJETA.ancho, TARJETA.alto, COLORES.crema).setStrokeStyle(3, COLORES.cafe);
     const imagen = this.add.image(TARJETA.miniatura.x, 0, miniatura).setDisplaySize(TARJETA.miniatura.ancho, TARJETA.miniatura.alto);
     const marco = this.add.rectangle(TARJETA.miniatura.x, 0, TARJETA.miniatura.ancho, TARJETA.miniatura.alto).setStrokeStyle(3, COLORES.cafe);
-    const textoTitulo = this.add.text(TARJETA.xTexto, -64, titulo, estiloTexto(38)).setOrigin(0, 0.5);
+    const textoTitulo = this.add
+      .text(TARJETA.xTexto, TARJETA.yTitulo, titulo, { ...estiloTexto(LETRA.titulo), wordWrap: { width: TARJETA.anchoTitulo } })
+      .setLineSpacing(-6);
+    const yDescripcion = TARJETA.yTitulo + textoTitulo.height + TARJETA.trasTitulo;
     const textoDescripcion = this.add
-      .text(TARJETA.xTexto, -36, descripcion, { ...estiloTexto(LETRA.chica, '#8a6a4a'), wordWrap: { width: TARJETA.anchoTexto } })
+      .text(TARJETA.xTexto, yDescripcion, descripcion, { ...estiloTexto(LETRA.chica, '#8a6a4a'), wordWrap: { width: TARJETA.anchoTexto } })
       .setLineSpacing(-3);
 
     const piezas = [fondo, imagen, marco, textoTitulo, textoDescripcion];
     if (completo) {
-      piezas.push(this.add.text(TARJETA.ancho / 2 - 30, -TARJETA.alto / 2 + 30, '★', estiloTexto(34, '#e0a93b')).setOrigin(0.5));
+      const { x, y: yEstrella, tamano } = TARJETA.estrella;
+      piezas.push(this.add.text(x, yEstrella, '★', estiloTexto(tamano, '#e0a93b')).setOrigin(0.5));
     }
     const tarjeta = this.add.container(ANCHO / 2, y, piezas);
 
-    fondo.setInteractive({ useHandCursor: true });
+    hacerTocable(fondo, alPulsar);
     fondo.on('pointerover', () => tarjeta.setScale(1.03));
     fondo.on('pointerout', () => tarjeta.setScale(1));
-    fondo.on('pointerdown', alPulsar);
   }
 }

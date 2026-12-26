@@ -1,9 +1,12 @@
 // Textos del menú principal, la lista de minijuegos, la portada y el fin de nivel.
 export const MENU = {
-  'menu.campana': { es: 'Campaña', en: 'Campaign' },
-  'menu.campana.descripcion': { es: 'Recorre los dibujos y ayuda\na Lois y a Lestat.', en: 'Wander through the drawings\nand help Lois and Lestat.' },
+  // La tarjeta de la aventura de acertijos y las de la lista no están aquí: sus textos van junto a sus datos (src/menu/minijuegos.js).
   'menu.minijuegos': { es: 'Minijuegos', en: 'Minigames' },
-  'menu.minijuegos.descripcion': { es: 'Gatos, cosecha, jardín y pesca:\njuega el que quieras.', en: 'Cats, harvest, garden and fishing:\nplay whichever you like.' },
+  // {aventura} = el título de la campaña, «La primera aventura».
+  'menu.minijuegos.descripcion': {
+    es: 'Gatos, cosecha, jardín y pesca. Y también «{aventura}», con sus encargos.',
+    en: 'Cats, harvest, garden and fishing. And also "{aventura}", with its errands.',
+  },
   'menu.album': { es: 'Álbum de postales', en: 'Postcard album' },
   'menu.opciones': { es: 'Opciones', en: 'Options' },
   'menu.volver': { es: '← Volver', en: '← Back' },

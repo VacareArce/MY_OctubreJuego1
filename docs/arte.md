@@ -50,8 +50,11 @@ Nada de esto se ha pedido. Es la lista de lo que el juego resuelve sin un dibujo
 | Caras de burla y de sorpresa de los dos gatos | ¿Dónde están los gatos? | ojos y boca pintados con código sobre su recorte | `recorte-hueco-burla.png`, `recorte-hueco-sorpresa.png`, `recorte-banca-burla.png`, `recorte-banca-sorpresa.png` |
 | Gotita de agua | El jardín | una gota dibujada con código | `gota.png` |
 | Corazones de vida | Los minijuegos | corazones pintados con código | por definir |
+| Miniatura de la aventura nueva | La primera tarjeta del menú y su portada | su ilustración del barco (día 11), entera y sin tocar | por definir |
 
 Los gatos caminando miran a la izquierda. Las caras deben medir lo mismo que el recorte del gato al que reemplazan.
+
+La miniatura de la aventura nueva no es un temporal: ya es un dibujo suyo. Pero es el mismo de la pesca, y no es de esa historia. Lo natural es hacerla cuando dibuje los lugares, con la forma de sus ilustraciones (4:5).
 
 ## Lo que va a pedir la aventura nueva
 
