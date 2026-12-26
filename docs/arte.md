@@ -55,7 +55,7 @@ Los gatos caminando miran a la izquierda. Las caras deben medir lo mismo que el 
 
 ## Lo que va a pedir la aventura nueva
 
-Todavía no se ha pedido nada: primero hace falta la historia (`docs/historia.md`). Sirve para saber de qué tamaño es el encargo.
+Todavía no se ha pedido nada: primero hace falta la historia (`docs/historia.md`). Sirve para saber de qué tamaño es el encargo. El primer capítulo ya tiene su propia lista, más larga que este cálculo, en `docs/capitulos/capitulo-1.md`.
 
 El primer capítulo son tres lugares y unos cinco acertijos. Con eso, pedirá más o menos:
 

@@ -17,6 +17,8 @@ La numeración es `9.<letra>`.
 - **9.e Los acertijos son datos.** Cada acción dice qué pide (objetos, cosas ya hechas, si es de día o de noche), qué hace quien juega y qué cambia (aparece, desaparece o se abre algo). Así no hay que programar cada acertijo por separado.
 - **9.g Un revisor que comprueba que nadie se queda atascado.** No basta con que exista una manera de terminar: desde cualquier punto al que se pueda llegar tiene que seguir habiendo un camino al final. Se comprueba capítulo por capítulo.
 - **9.h El orden de trabajo:** la sinopsis (media página) → el primer capítulo, con elementos temporales → que lo juegue alguien que no sepa las respuestas → los dibujos definitivos → el capítulo siguiente.
+- **9.i El cuaderno.** Cuando ella mira algo que es una pista, lo dibuja, y el cuaderno se abre en cualquier lugar: nadie tiene que memorizar un dibujo para usarlo en otro sitio. Salió el 2026-12-25 del primer capítulo en papel.
+- **9.j Las metas a la vista:** unos pocos dibujos que se encienden cuando cada parte del capítulo está lista, para que la meta no dependa de recordar un diálogo.
 
 ## Tipos de acertijo, del más fácil de construir al más difícil
 
@@ -40,7 +42,7 @@ Más adelante, si hacen falta: ordenar las piezas de una imagen, o descubrir qui
 
 ## Por decidir
 
-- La sinopsis: el misterio, la respuesta y el final (con ella).
+- La sinopsis: tiene un borrador provisional en `docs/historia.md` y el primer capítulo está en papel en `docs/capitulos/capitulo-1.md`. Falta ajustarlos con ella, sobre todo qué hay en la X.
 - Cuántos capítulos.
 - Si los minijuegos y la campaña actual se integran, y cómo.
 - Cuánto dura el primer capítulo: los asesores dijeron entre 5 y 20 minutos.

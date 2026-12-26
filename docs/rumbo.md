@@ -44,6 +44,8 @@ El 2026-12-25 quedó definido qué viene: una aventura de acertijos con una hist
 
 De paso se resuelve con ella la idea 5.p: cuál gato es Lois y cuál Lestat en cada dibujo.
 
+**Hay un borrador provisional desde el 2026-12-25:** la sinopsis y los capítulos, en `docs/historia.md`, y el primer capítulo en papel (9.d), en `docs/capitulos/capitulo-1.md`. Falta ajustarlos con ella.
+
 ## Después (en orden, máximo cinco)
 
 Este orden es una propuesta: se cambia cuando haga falta.
