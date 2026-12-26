@@ -6,15 +6,17 @@
 //   1. Datos: no falta ni sobra ningún campo, los valores sirven y toda clave nombrada existe.
 //   2. Textos: los dos idiomas, sin saltos de línea y sin pasar del largo máximo.
 //   3. Zonas: caben en el dibujo, miden lo mínimo para el dedo y nada tapa su centro: ni otra zona, ni un letrero, ni la
-//      pausa, ni el botón del cuaderno, ni la bandeja.
-//   4. Las cuerdas de la amarra: pocos cruces, y la del barco va de su argolla al poste bueno. Y los banderines: los
-//      pintados son los de los datos.
+//      pausa, ni el botón del cuaderno, ni la bandeja. Y las estrellas: las del mapa son las de uno solo de los grupos del
+//      cielo, el bueno; los grupos se distinguen y se ven enteros, y sus estrellas no están demasiado juntas.
+//   4. Las cuerdas de la amarra: pocos cruces, y la del barco va de su argolla al poste bueno. Y los banderines y las
+//      estrellas: los pintados son los de los datos, y las estrellas caben donde se pintan.
 //   5. Reglas: no cambian lo que reciben, equivocarse no cambia nada y acertar cumple la meta. Los objetos se llevan
 //      mientras sirven, y solo se usa lo que se lleva. El cuaderno enseña lo que se miró, y un candado solo se abre con su
-//      respuesta.
+//      respuesta. El mapa se mira de cerca, y sin haber visto su tinta no se puede fijar el rumbo.
 //   6. El recorrido: prueba todo lo que se puede hacer, en cualquier orden, también usar cada objeto en cada sitio; desde
 //      cualquier punto se llega al final, nunca se lleva más de lo que cabe y no hay nada escrito o dibujado que no
-//      salga nunca. De cada candado prueba todas las combinaciones, y solo una abre.
+//      salga nunca. De cada candado prueba todas las combinaciones, y solo una abre. Lo que hay que saber (la clave, las
+//      estrellas del mapa) se puede ver y dibujar antes de que haga falta.
 //   7. Guardado: ida y vuelta, claves que ya no existen, datos dañados, almacén roto y partidas de una versión más nueva.
 //   8. El propio revisor: con un capítulo de prueba y un error o una trampa a propósito cada vez, avisa.
 //
@@ -33,10 +35,10 @@ import { BOCETOS_1 } from '../src/juegos/acertijos/capitulos/capitulo-1-bocetos.
 import { crucesDe } from '../src/juegos/acertijos/cuerdas.js';
 import { encajar } from '../src/juegos/acertijos/encaje.js';
 import {
-  BANDEJA, FILA_DE_BOTONES, HOJA, PROBAR, puntoDeCasilla, puntoDeRueda, RUEDA, textoDeSalida, toqueDeBandeja, toqueDeCuaderno, toqueDePausa, toqueDeSalida, VISTA,
+  BANDEJA, BARRA, FILA_DE_BOTONES, HOJA, PROBAR, puntoDeCasilla, puntoDeRueda, RUEDA, textoDeSalida, toqueDeBandeja, toqueDeCuaderno, toqueDePausa, toqueDeSalida, VISTA,
 } from '../src/juegos/acertijos/letreros.js';
 import {
-  accionesDe, accionesDeObjeto, CABEN, crearPartida, irA, llevados, lugarDe, metas, MOMENTOS, objetoDe, paginas, resolver, seCumple, terminado, tocablesDe, tocar, vistaDe, zonaEn, zonasDe,
+  abrirObjeto, accionesDe, accionesDeObjeto, CABEN, crearPartida, irA, llevados, lugarDe, metas, MOMENTOS, objetoDe, paginas, resolver, seCumple, terminado, tocablesDe, tocar, vistaDe, zonaEn, zonasDe,
 } from '../src/juegos/acertijos/reglas.js';
 import { cargar, guardar, limpiar, LLAVE } from '../src/juegos/acertijos/guardado.js';
 import { LLAVE as LLAVE_CAMPANA } from '../src/juegos/aventura/guardado.js';
@@ -56,6 +58,12 @@ const MAX_CAMINOS = 5; // cuántos atascos se cuentan con su camino, para que el
 // callarse uno que tapa. Si se cambia la fuente del juego, hay que volver a medirlas.
 const ANCHO_LETRA = { grande: 0.7, normal: 0.5, espacio: 0.25 };
 const ALTO_TEXTO = 25; // lo que mide de alto un renglón con LETRA.chica, medido en el juego
+// Cuánto se separan dos figuras de estrellas, sin contar su sitio ni su tamaño (0 = iguales; ver `diferencia`). Por debajo de
+// MISMA_FIGURA son la misma. Por debajo de SE_CONFUNDEN, aunque haya que girarlas, de lejos parecen la misma: probado con once
+// figuras, una un poco deformada no pasa de 0,25, y dos distintas no bajan de 0,48.
+const MISMA_FIGURA = 0.05;
+const SE_CONFUNDEN = 0.35;
+const ENTRE_ESTRELLAS = 28; // lo mínimo entre dos estrellas de un grupo, en la pantalla: unos 19 puntos en un teléfono. Más juntas no se cuentan bien
 
 // Qué campos lleva cada cosa. Un campo mal escrito no da error al jugar: simplemente no hace nada.
 // Por eso se revisa que estén los obligatorios y que no haya ninguno que no se conozca.
@@ -63,7 +71,8 @@ const CAMPOS = {
   capitulo: { obligatorios: ['clave', 'dibujo', 'empieza', 'lugares', 'metas'], opcionales: ['objetos', 'vistas', 'cuaderno'] },
   dibujo: { obligatorios: ['ancho', 'alto'] },
   objeto: { obligatorios: ['clave', 'nombre', 'icono', 'siNoSirve'], opcionales: ['seQueda'] },
-  vista: { obligatorios: ['clave', 'fondo'], opcionales: ['banderines'] },
+  objetoConVista: { obligatorios: ['clave', 'nombre', 'icono', 'vista'], opcionales: ['acciones', 'seQueda'] }, // se abre, no se selecciona
+  vista: { obligatorios: ['clave', 'fondo'], opcionales: ['banderines', 'estrellas'] },
   banderin: { obligatorios: ['forma', 'dibujo'] },
   pagina: { obligatorios: ['clave', 'nombre', 'dibujo'] },
   lugar: { obligatorios: ['clave', 'nombre', 'fondo', 'salidas', 'zonas'], opcionales: ['gatos'] },
@@ -74,23 +83,26 @@ const CAMPOS = {
   zonaConVista: { obligatorios: ['clave', 'forma', 'vista'], opcionales: ['acciones', 'mirar', 'requiere'] },
   gato: { obligatorios: ['clave', 'imagen', 'forma', 'mirar'] }, // sin `requiere`: la escena lo pone siempre
   interruptor: { obligatorios: ['cambia', 'dice'] },
-  grupo: { obligatorios: ['clave', 'elegir', 'opciones', 'alAcertar'], opcionales: ['mirar', 'requiere', 'persigue'] },
-  buena: { obligatorios: ['clave', 'forma', 'buena'] },
-  otra: { obligatorios: ['clave', 'forma', 'responde'] },
+  grupo: { obligatorios: ['clave', 'elegir', 'opciones', 'alAcertar'], opcionales: ['mirar', 'requiere', 'persigue', 'todaviaNo'] },
+  buena: { obligatorios: ['clave', 'forma', 'buena'], opcionales: ['estrellas'] },
+  otra: { obligatorios: ['clave', 'forma', 'responde'], opcionales: ['estrellas'] },
   accion: { obligatorios: ['clave', 'dice'], opcionales: ['da', 'dibuja', 'candado', 'requiere', 'opcional'] },
+  accionDeObjeto: { obligatorios: ['clave', 'dice'], opcionales: ['da', 'dibuja', 'requiere', 'opcional'] },
   candado: { obligatorios: ['fondo', 'tapa', 'dibujos', 'solucion', 'siFalla'] },
-  alAcertar: { obligatorios: ['clave', 'dice'], opcionales: ['da', 'dibuja', 'opcional'] }, // su condición es la del grupo
+  alAcertar: { obligatorios: ['clave', 'dice'], opcionales: ['da', 'dibuja', 'requiere', 'opcional'] },
   requiere: { obligatorios: [], opcionales: ['lugar', 'momento', 'tiene', 'usando', 'hecho', 'sinHacer'] },
-  requiereDePieza: { obligatorios: [], opcionales: ['lugar', 'momento', 'tiene', 'hecho', 'sinHacer'] }, // el dibujo no cambia al seleccionar un objeto
+  // Sin `usando`: el dibujo no cambia al seleccionar un objeto, uno que se abre deja la bandeja sin nada seleccionado, y si un
+  // grupo es para usar algo, lo dice el `requiere` del grupo, no el de su `alAcertar`.
+  requiereSinUsar: { obligatorios: [], opcionales: ['lugar', 'momento', 'tiene', 'hecho', 'sinHacer'] },
   meta: { obligatorios: ['clave', 'icono', 'listaCon'] },
   linea: { obligatorios: ['es', 'en'], opcionales: ['quien', 'requiere'] },
   boceto: { obligatorios: ['piezas'], opcionales: ['cuerdas', 'cruces', 'suelo', 'delante'] },
-  pieza: { obligatorios: [], opcionales: ['clave', 'requiere', 'caja', 'elipse', 'puntos', 'linea', 'color', 'borde', 'grosor'] },
+  pieza: { obligatorios: [], opcionales: ['clave', 'requiere', 'brilla', 'caja', 'elipse', 'puntos', 'linea', 'color', 'borde', 'grosor'] },
 };
 // Los campos que tienen que ser una lista.
 const LISTAS = [
   'objetos', 'vistas', 'banderines', 'cuaderno', 'lugares', 'metas', 'salidas', 'zonas', 'gatos', 'opciones', 'acciones', 'mirar', 'responde', 'dice',
-  'siNoSirve', 'siFalla', 'tapa', 'dibujos', 'solucion', 'hecho', 'sinHacer',
+  'todaviaNo', 'estrellas', 'siNoSirve', 'siFalla', 'tapa', 'dibujos', 'solucion', 'hecho', 'sinHacer',
   'piezas', 'cuerdas', 'cruces', 'delante',
 ];
 
@@ -131,13 +143,17 @@ function dialogosDeZona(lugar, zona) {
     [`${donde}, mirar`, zona.mirar],
     [`${donde}, interruptor`, zona.interruptor?.dice],
     [`${donde}, alAcertar`, zona.alAcertar?.dice],
+    [`${donde}, todaviaNo`, zona.todaviaNo],
     ...(zona.acciones ?? []).flatMap((accion) => [[`${donde}, ${accion.clave}`, accion.dice], [`${donde}, ${accion.clave}, siFalla`, accion.candado?.siFalla]]),
     ...(zona.opciones ?? []).map((opcion) => [`${donde}, ${opcion.clave}`, opcion.responde]),
   ].filter(([, lineas]) => lineas);
 }
 
-// Lo que se dice al usar un objeto donde no sirve, igual.
-const dialogosDeObjetos = (cap) => (cap.objetos ?? []).map(({ clave, siNoSirve }) => [`objeto ${clave}, siNoSirve`, siNoSirve]);
+// Lo que se dice de los objetos, igual: al usar uno donde no sirve, y al abrir uno de los que se miran de cerca.
+const dialogosDeObjetos = (cap) =>
+  (cap.objetos ?? [])
+    .flatMap(({ clave, siNoSirve, acciones = [] }) => [[`objeto ${clave}, siNoSirve`, siNoSirve], ...acciones.map((accion) => [`objeto ${clave}, ${accion.clave}`, accion.dice])])
+    .filter(([, lineas]) => lineas);
 
 // Todo lo que se dice en un capítulo, igual.
 const dialogosDe = (cap) => [...dialogosDeObjetos(cap), ...cap.lugares.flatMap((lugar) => tocablesDe(lugar).flatMap((zona) => dialogosDeZona(lugar, zona)))];
@@ -146,6 +162,12 @@ const dialogosDe = (cap) => [...dialogosDeObjetos(cap), ...cap.lugares.flatMap((
 function piezasDe(bocetos) {
   return Object.entries(bocetos).flatMap(([clave, { piezas, delante = [] }]) => [...piezas, ...delante].map((pieza, i) => [`boceto ${clave}, pieza ${i + 1}`, pieza, clave]));
 }
+
+// Lo que puede llevar una `vista` y acciones: lo que se toca en todos los lugares, y los objetos.
+const abribles = (cap) => [...cap.lugares.flatMap(tocablesDe), ...(cap.objetos ?? [])];
+
+// Las acciones de una zona, de un grupo o de un objeto, como están en los datos.
+const suyas = (cosa) => [...(cosa.acciones ?? []), cosa.alAcertar].filter(Boolean);
 
 // Los candados de un capítulo: [{ clave: la de su acción, candado, donde está }, …].
 const candadosDe = (cap) =>
@@ -181,7 +203,14 @@ function problemasDeCampos(cap, bocetos) {
   const tipoDeZona = (zona) => TIPOS[Object.keys(TIPOS).find((campo) => zona?.[campo] !== undefined)] ?? 'zona';
 
   if (cap.dibujo !== undefined) revisar('dibujo', cap.dibujo, 'capítulo, dibujo');
-  for (const objeto of lista(cap.objetos)) revisar('objeto', objeto, `objeto ${objeto?.clave}`);
+  for (const objeto of lista(cap.objetos)) {
+    revisar(objeto?.vista === undefined ? 'objeto' : 'objetoConVista', objeto, `objeto ${objeto?.clave}`);
+    if (objeto?.vista === undefined) continue;
+    for (const accion of lista(objeto.acciones)) {
+      revisar('accionDeObjeto', accion, `objeto ${objeto.clave}, ${accion?.clave}`);
+      if (accion?.requiere !== undefined) revisar('requiereSinUsar', accion.requiere, `objeto ${objeto.clave}, ${accion.clave}, requiere`);
+    }
+  }
   for (const vista of lista(cap.vistas)) {
     revisar('vista', vista, `vista ${vista?.clave}`);
     lista(vista?.banderines).forEach((banderin, i) => revisar('banderin', banderin, `vista ${vista.clave}, banderín ${i + 1}`));
@@ -196,6 +225,7 @@ function problemasDeCampos(cap, bocetos) {
       revisar(tipoDeZona(zona), zona, donde);
       if (zona?.requiere !== undefined) revisar('requiere', zona.requiere, `${donde}, requiere`);
       if (zona?.alAcertar !== undefined) revisar('alAcertar', zona.alAcertar, `${donde}, alAcertar`);
+      if (zona?.alAcertar?.requiere !== undefined) revisar('requiereSinUsar', zona.alAcertar.requiere, `${donde}, alAcertar, requiere`);
       if (zona?.interruptor !== undefined) revisar('interruptor', zona.interruptor, `${donde}, interruptor`);
       for (const accion of lista(zona?.acciones)) {
         revisar('accion', accion, `${donde}, ${accion?.clave}`);
@@ -218,7 +248,7 @@ function problemasDeCampos(cap, bocetos) {
     [...lista(boceto?.piezas), ...lista(boceto?.delante)].forEach((pieza, i) => {
       const donde = `boceto ${clave}, pieza ${i + 1}`;
       revisar('pieza', pieza, donde);
-      if (pieza?.requiere !== undefined) revisar('requiereDePieza', pieza.requiere, `${donde}, requiere`);
+      if (pieza?.requiere !== undefined) revisar('requiereSinUsar', pieza.requiere, `${donde}, requiere`);
       const formas = Object.keys(FORMAS).filter((forma) => pieza?.[forma] !== undefined);
       if (formas.length !== 1) problemas.push(`${donde}: debe tener una forma (${Object.keys(FORMAS).join(', ')}), y tiene ${formas.length}`);
       for (const forma of formas) if (!FORMAS[forma](pieza[forma])) problemas.push(`${donde}: «${forma}» está mal escrita`);
@@ -242,6 +272,7 @@ function problemasDeDatos(cap, bocetos) {
     for (const campo of ['tiene', 'usando']) {
       if (requiere[campo] !== undefined && !objetoDe(cap, requiere[campo])) problemas.push(`${donde}: «requiere.${campo}» nombra el objeto «${requiere[campo]}», que no existe`);
     }
+    if (objetoDe(cap, requiere.usando)?.vista) problemas.push(`${donde}: «requiere.usando» nombra «${requiere.usando}», que se abre al tocarlo y no se puede seleccionar`);
   };
   const revisarDibujo = (clave, donde) => {
     if (!imagenes.has(clave) && !bocetos[clave]) problemas.push(`${donde}: «${clave}» no es una imagen (arte.js, generadas.js) ni un boceto`);
@@ -253,30 +284,43 @@ function problemasDeDatos(cap, bocetos) {
   if (!lugarDe(cap, cap.empieza)) problemas.push(`empieza en «${cap.empieza}», que no es un lugar`);
   problemas.push(...repetidas(cap.lugares.map((lugar) => lugar.clave), 'lugares'), ...repetidas(acciones, 'acciones'));
 
+  // Las acciones de una zona, de un grupo o de un objeto: lo que piden, dibujan y dan existe, y su orden está escrito.
+  const cuaderno = cap.cuaderno ?? [];
+  const revisarAcciones = (cosa, donde) => {
+    for (const { clave, da, dibuja, requiere } of suyas(cosa)) {
+      revisarRequiere(requiere, `${donde}, ${clave}`);
+      if (dibuja !== undefined && !cuaderno.some((pagina) => pagina.clave === dibuja)) problemas.push(`${donde}, ${clave}: «dibuja» nombra la página «${dibuja}», que no existe`);
+      if (da !== undefined && !objetoDe(cap, da)) problemas.push(`${donde}, ${clave}: «da» nombra el objeto «${da}», que no existe`);
+    }
+    if (cosa.acciones?.length === 0) problemas.push(`${donde}: «acciones» está vacía`);
+    problemas.push(...accionesSinOrden(cap, cosa).map(([una, otra]) => `${donde}: «${una}» y «${otra}» se pueden hacer a la vez, y no está escrito cuál va primero`));
+  };
+
   // Todo objeto se puede conseguir y sirve para algo. (Que además se consiga de verdad jugando lo mira el recorrido.)
   const objetos = cap.objetos ?? [];
   problemas.push(...repetidas(objetos.map((objeto) => objeto.clave), 'objetos'));
-  for (const { clave, icono, seQueda } of objetos) {
+  for (const objeto of objetos) {
+    const { clave, icono, seQueda, vista } = objeto;
     const { dan, piden } = accionesDeObjeto(cap, clave);
+    if (vista !== undefined && !vistaDe(cap, vista)) problemas.push(`objeto ${clave}: «vista» nombra la vista «${vista}», que no existe`);
+    revisarAcciones(objeto, `objeto ${clave}`);
     revisarDibujo(icono, `objeto ${clave}, icono`);
     if (dan.length === 0) problemas.push(`objeto ${clave}: no se puede conseguir, porque ninguna acción lo «da»`);
     if (seQueda !== undefined && seQueda !== true) problemas.push(`objeto ${clave}: «seQueda» solo puede ser true; si no se queda, se quita`);
     if (piden.length === 0 && !seQueda) problemas.push(`objeto ${clave}: no sirve para nada, porque ninguna acción lo pide con «tiene» ni con «usando»`);
   }
 
-  // Toda vista la abre alguna zona, y toda página la dibuja alguna acción.
-  const [vistas, cuaderno] = [cap.vistas ?? [], cap.cuaderno ?? []];
-  const zonas = cap.lugares.flatMap(tocablesDe);
-  const deLasZonas = zonas.flatMap((zona) => [...(zona.acciones ?? []), zona.alAcertar].filter(Boolean));
+  // Toda vista la abre alguna zona o algún objeto, y toda página la dibuja alguna acción.
+  const vistas = cap.vistas ?? [];
   problemas.push(...repetidas(vistas.map((vista) => vista.clave), 'vistas'), ...repetidas(cuaderno.map((pagina) => pagina.clave), 'cuaderno'));
   for (const { clave, fondo, banderines = [] } of vistas) {
     revisarDibujo(fondo, `vista ${clave}, fondo`);
     banderines.forEach(({ dibujo }, i) => revisarDibujo(dibujo, `vista ${clave}, banderín ${i + 1}`));
-    if (!zonas.some((zona) => zona.vista === clave)) problemas.push(`vista ${clave}: ninguna zona la abre`);
+    if (!abribles(cap).some((cosa) => cosa.vista === clave)) problemas.push(`vista ${clave}: no la abre ninguna zona ni ningún objeto`);
   }
   for (const { clave, dibujo } of cuaderno) {
     revisarDibujo(dibujo, `página ${clave}, dibujo`);
-    if (!deLasZonas.some((accion) => accion.dibuja === clave)) problemas.push(`página ${clave}: ninguna acción la «dibuja»`);
+    if (!abribles(cap).flatMap(suyas).some((accion) => accion.dibuja === clave)) problemas.push(`página ${clave}: ninguna acción la «dibuja»`);
   }
   for (const { candado, donde } of candadosDe(cap)) {
     revisarDibujo(candado.fondo, `${donde}, fondo`);
@@ -303,23 +347,22 @@ function problemasDeDatos(cap, bocetos) {
       const donde = `${lugar.clave}, ${zona.clave}`;
       revisarRequiere(zona.requiere, donde);
       if (zona.vista !== undefined && !vistaDe(cap, zona.vista)) problemas.push(`${donde}: «vista» nombra la vista «${zona.vista}», que no existe`);
-      for (const { clave, da, dibuja, requiere } of [...(zona.acciones ?? []), zona.alAcertar].filter(Boolean)) {
-        revisarRequiere(requiere, `${donde}, ${clave}`);
-        if (dibuja !== undefined && !cuaderno.some((pagina) => pagina.clave === dibuja)) problemas.push(`${donde}, ${clave}: «dibuja» nombra la página «${dibuja}», que no existe`);
-        if (da !== undefined && !objetoDe(cap, da)) problemas.push(`${donde}, ${clave}: «da» nombra el objeto «${da}», que no existe`);
-      }
-      if (zona.acciones?.length === 0) problemas.push(`${donde}: «acciones» está vacía`);
-      problemas.push(...accionesSinOrden(cap, zona).map(([una, otra]) => `${donde}: «${una}» y «${otra}» se pueden hacer a la vez, y no está escrito cuál va primero`));
+      revisarAcciones(zona, donde);
       if (zona.interruptor && !CAMBIOS.includes(zona.interruptor.cambia)) problemas.push(`${donde}: «cambia» debe ser ${CAMBIOS.join(' o ')}, y es «${zona.interruptor.cambia}»`);
       if (!zona.elegir) continue;
       const buenas = zona.opciones.filter((opcion) => opcion.buena).length;
       if (buenas !== 1) problemas.push(`${donde}: tiene ${buenas} opciones buenas, y debe tener una sola`);
+      if (zona.alAcertar.requiere && !zona.todaviaNo) problemas.push(`${donde}: «alAcertar» lleva «requiere», y falta «todaviaNo»: lo que se dice mientras no se puede elegir`);
+      if (zona.todaviaNo && !zona.alAcertar.requiere) problemas.push(`${donde}: «todaviaNo» no se diría nunca, porque «alAcertar» no lleva «requiere»`);
       if (zona.persigue !== undefined && !lugar.gatos?.some((gato) => gato.clave === zona.persigue)) problemas.push(`${donde}: «persigue» nombra a «${zona.persigue}», que no es un gato de este lugar`);
     }
   }
 
   for (const [donde, lineas] of dialogosDe(cap)) lineas.forEach((linea) => revisarRequiere(linea?.requiere, donde));
-  for (const [donde, pieza] of piezasDe(bocetos)) revisarRequiere(pieza.requiere, donde);
+  for (const [donde, pieza] of piezasDe(bocetos)) {
+    revisarRequiere(pieza.requiere, donde);
+    if (pieza.brilla !== undefined && pieza.brilla !== true) problemas.push(`${donde}: «brilla» solo puede ser true; si no brilla, se quita`);
+  }
 
   if (cap.metas.length === 0) problemas.push('no hay ninguna meta: el capítulo estaría terminado al empezar');
   problemas.push(...repetidas(cap.metas.map((meta) => meta.clave), 'metas'));
@@ -486,6 +529,104 @@ function problemasDeZonas(cap) {
   return problemas;
 }
 
+// Una figura de estrellas sin su sitio ni su tamaño: con el centro en (0, 0) y las estrellas, de media, a distancia 1 de él.
+function normalizar(puntos) {
+  const media = (valores) => valores.reduce((suma, valor) => suma + valor, 0) / valores.length;
+  const [cx, cy] = [media(puntos.map(([x]) => x)), media(puntos.map(([, y]) => y))];
+  const lejos = Math.sqrt(media(puntos.map(([x, y]) => (x - cx) ** 2 + (y - cy) ** 2)));
+  return puntos.map(([x, y]) => [(x - cx) / lejos, (y - cy) / lejos]);
+}
+
+// Cuánto se separan dos figuras ya normalizadas: lo más lejos que queda una estrella de cualquiera de las dos de la más
+// cercana de la otra. No importa en qué orden estén escritas.
+function diferencia(una, otra) {
+  const masLejos = (de, a) => Math.max(...de.map(([x, y]) => Math.min(...a.map((punto) => Math.hypot(punto[0] - x, punto[1] - y)))));
+  return Math.max(masLejos(una, otra), masLejos(otra, una));
+}
+
+// ¿Son la misma figura, al derecho? Pueden medir distinto y estar en otro sitio.
+const mismaFigura = (una, otra) => una.length === otra.length && diferencia(normalizar(una), normalizar(otra)) < MISMA_FIGURA;
+
+// ¿Se podrían confundir? Con distinto número de estrellas, no. Con el mismo, si se parecen de alguna manera: también giradas o
+// del revés, como en un espejo.
+function seConfunden(una, otra) {
+  if (una.length !== otra.length) return false;
+  const [fija, suelta] = [una, otra].map(normalizar);
+  const girada = (grados, lado) => {
+    const [seno, coseno] = [Math.sin((grados * Math.PI) / 180), Math.cos((grados * Math.PI) / 180)];
+    return suelta.map(([x, y]) => [lado * x * coseno - y * seno, lado * x * seno + y * coseno]);
+  };
+  const giros = Array.from({ length: 36 }, (_, i) => i * 10);
+  return [1, -1].some((lado) => giros.some((grados) => diferencia(fija, girada(grados, lado)) < SE_CONFUNDEN));
+}
+
+// Las dos estrellas más juntas de un grupo, si no llegan a ENTRE_ESTRELLAS. `escala` es cuánto crece el dibujo en la pantalla.
+function muyJuntas(estrellas, donde, escala = 1) {
+  const parejas = estrellas.flatMap((una, i) => estrellas.slice(i + 1).map((otra, j) => ({ una: i + 1, otra: i + j + 2, hay: Math.hypot(una[0] - otra[0], una[1] - otra[1]) * escala })));
+  const { una, otra, hay } = parejas.sort((a, b) => a.hay - b.hay)[0];
+  return hay < ENTRE_ESTRELLAS ? [`${donde}: las estrellas ${una} y ${otra} están a ${Math.round(hay)} una de otra, y el mínimo para distinguirlas es ${ENTRE_ESTRELLAS}`] : [];
+}
+
+const vistasConEstrellas = (cap) => (cap.vistas ?? []).filter((vista) => vista.estrellas);
+
+// Los grupos «elegir una» cuyas opciones son grupos de estrellas: [{ lugar, grupo, donde está }, …].
+const cielosDe = (cap) =>
+  cap.lugares.flatMap((lugar) => lugar.zonas.filter((zona) => zona.opciones?.some((opcion) => opcion.estrellas)).map((grupo) => ({ lugar, grupo, donde: `${lugar.clave}, ${grupo.clave}` })));
+
+// Las estrellas: las que enseña un mapa son las de uno solo de los grupos del cielo, y ese es el bueno. Los del cielo se
+// distinguen y no se pisan, y cada estrella se ve, en el cielo y en el mapa, separada de las demás: contarlas es la pista. (Un capítulo con dos cielos distintos pediría decir
+// qué vista es de cuál: hoy se comparan todos con todas.)
+function problemasDeEstrellas(cap) {
+  const [cielos, mapas] = [cielosDe(cap), vistasConEstrellas(cap)];
+  const opciones = cielos.flatMap(({ grupo, donde }) => grupo.opciones.map((opcion) => ({ ...opcion, donde: `${donde}, ${opcion.clave}` })));
+  const malEscritas = [...mapas.map(({ clave, estrellas }) => ({ donde: `vista ${clave}`, estrellas })), ...opciones].filter(({ estrellas }) => !puntosDesde(3)(estrellas));
+  if (malEscritas.length > 0) return malEscritas.map(({ donde }) => `${donde}: «estrellas» debe ser una lista de tres puntos o más: [[x, y], …]`);
+
+  const problemas = [];
+  if (cielos.length > 0 && mapas.length === 0) problemas.push(`${cielos[0].donde}: ninguna vista enseña las estrellas que hay que buscar`);
+  for (const { clave, estrellas } of mapas) {
+    const { ancho, alto } = VISTA.dibujo;
+    estrellas.forEach(([x, y], n) => {
+      if (!dentroDeCaja({ x: 0, y: 0, ancho, alto }, { x, y })) problemas.push(`vista ${clave}, estrella ${n + 1}: queda fuera del dibujo de la vista (${ancho} x ${alto})`);
+    });
+    problemas.push(...muyJuntas(estrellas, `vista ${clave}`));
+    const iguales = opciones.filter((opcion) => mismaFigura(estrellas, opcion.estrellas));
+    if (iguales.length === 0) problemas.push(`vista ${clave}: sus ${estrellas.length} estrellas no son las de ningún grupo del cielo`);
+    if (iguales.length > 1) problemas.push(`vista ${clave}: sus estrellas son las de ${iguales.length} grupos del cielo (${iguales.map((una) => una.clave).join(', ')}), y deben ser las de uno solo`);
+    if (iguales.length === 1 && !iguales[0].buena) problemas.push(`vista ${clave}: sus estrellas son las de «${iguales[0].clave}», que no es la opción buena`);
+  }
+
+  const { aPantalla, escala } = encajar(cap.dibujo);
+  for (const { lugar, grupo, donde } of cielos) {
+    // Lo que se ve encima del cielo. El cuaderno abierto también cuenta: por encima de su hoja se compara con el cielo.
+    const papeles = [
+      ...loDeEncima(cap, lugar),
+      { que: 'la barra de arriba', caja: { x: 0, y: 0, ancho: ANCHO, alto: BARRA.y * 2 } },
+      { que: 'la hoja del cuaderno abierto', caja: HOJA.papel },
+    ];
+    const pantalla = ({ forma }) => {
+      const { x, y, ancho, alto } = cajaDe(forma);
+      const [desde, hasta] = [aPantalla(x, y), aPantalla(x + ancho, y + alto)];
+      return { ...desde, ancho: hasta.x - desde.x, alto: hasta.y - desde.y };
+    };
+    grupo.opciones.forEach((opcion, i) => {
+      opcion.estrellas.forEach(([x, y], n) => {
+        const estrella = `${donde}, ${opcion.clave}, estrella ${n + 1}`;
+        if (!contiene(opcion.forma, x, y)) problemas.push(`${estrella}: queda fuera de su zona`);
+        const papel = papeles.find((uno) => dentroDeCaja(uno.caja, aPantalla(x, y)));
+        const gato = lugar.gatos?.find((uno) => contiene(uno.forma, x, y));
+        if (papel || gato) problemas.push(`${estrella}: queda tapada por ${papel ? papel.que : `«${gato.clave}»`}, y no se podrían contar`);
+      });
+      problemas.push(...muyJuntas(opcion.estrellas, `${donde}, ${opcion.clave}`, escala));
+      for (const otra of grupo.opciones.slice(0, i)) {
+        if (sePisan(pantalla(otra), pantalla(opcion))) problemas.push(`${donde}: «${otra.clave}» y «${opcion.clave}» se pisan`);
+        if (seConfunden(otra.estrellas, opcion.estrellas)) problemas.push(`${donde}: «${otra.clave}» y «${opcion.clave}» tienen ${opcion.estrellas.length} estrellas y casi la misma forma: no se distinguen`);
+      }
+    });
+  }
+  return problemas;
+}
+
 // ---------- El recorrido de todas las partidas posibles ----------
 
 // Dos partidas son el mismo estado si coinciden en todo menos en dos cosas: el orden en que se hicieron las
@@ -495,9 +636,10 @@ function problemasDeZonas(cap) {
 const llaveDe = (estado) => JSON.stringify({ ...estado, pistas: undefined, hechas: [...estado.hechas].sort() });
 
 // Todo lo que se puede hacer en un estado: ir por cada salida, tocar cada zona, cada opción y cada interruptor, probar en
-// cada candado su respuesta y otra que no es, y usar cada objeto que se lleva en cada cosa del lugar y también donde no
-// hay nada. (Qué enseñan las ruedas no es parte del estado. Que ninguna otra respuesta abra lo mira problemasDeCandados.)
-// Lo que pasa lo dicen las reglas del juego. De un toque sale también su `clave`, el objeto (`usando`) y el `resultado`.
+// cada candado su respuesta y otra que no es, y con cada objeto que se lleva, abrirlo si es de los que se miran de cerca o,
+// si no, usarlo en cada cosa del lugar y también donde no hay nada. (Qué enseñan las ruedas no es parte del estado. Que ninguna otra respuesta abra lo mira problemasDeCandados.)
+// Lo que pasa lo dicen las reglas del juego. De un toque sale también su `clave`, el objeto (`usando`, o `abierto` si se mira de
+// cerca) y el `resultado`.
 // Da por hecho que el dedo llega a todo: que nada esté tapado lo mira el grupo 3.
 function pasosDesde(cap, estado) {
   const claves = (usando) => zonasDe(cap, estado, usando).map((zona) => zona.clave);
@@ -515,11 +657,12 @@ function pasosDesde(cap, estado) {
     ...lugarDe(cap, estado.lugar).salidas.map(({ hacia }) => ({ paso: `va a «${hacia}»`, estado: irA(cap, estado, hacia) })),
     ...toques,
     ...candados,
-    ...llevados(cap, estado).flatMap((usando) =>
-      [...new Set([...claves(usando), ...sinObjeto, null])].map((clave) => ({
-        paso: `usa «${usando}» ${clave ? `en «${clave}»` : 'donde no hay nada'}`, clave, usando, ...tocar(cap, estado, clave, usando),
-      }))
-    ),
+    ...llevados(cap, estado).flatMap((objeto) => {
+      if (objetoDe(cap, objeto).vista) return [{ paso: `mira «${objeto}» de cerca`, abierto: objeto, ...abrirObjeto(cap, estado, objeto) }];
+      return [...new Set([...claves(objeto), ...sinObjeto, null])].map((clave) => ({
+        paso: `usa «${objeto}» ${clave ? `en «${clave}»` : 'donde no hay nada'}`, clave, usando: objeto, ...tocar(cap, estado, clave, objeto),
+      }));
+    }),
   ];
 }
 
@@ -563,12 +706,7 @@ function caminoHasta(nodo) {
 }
 
 // Las acciones que los datos marcan con `opcional: true`: se puede terminar sin ellas a propósito.
-const opcionalesDe = (cap) =>
-  cap.lugares
-    .flatMap(tocablesDe)
-    .flatMap((zona) => (zona.elegir ? [zona.alAcertar] : (zona.acciones ?? [])))
-    .filter((accion) => accion.opcional === true)
-    .map((accion) => accion.clave);
+const opcionalesDe = (cap) => abribles(cap).flatMap(suyas).filter((accion) => accion.opcional === true).map((accion) => accion.clave);
 
 // Todas las maneras de poner las ruedas de un candado. Se cuentan por posiciones, no por dibujos: si una rueda trajera dos
 // veces el mismo dibujo, serían dos maneras.
@@ -576,6 +714,34 @@ const combinacionesDe = ({ tapa, dibujos }) => tapa.reduce((lista) => lista.flat
 
 // Las vistas donde cuelgan los banderines que nombra la tapa de un candado: de ahí sale su clave.
 const vistasDeLaClave = (cap, { tapa }) => (cap.vistas ?? []).filter((vista) => vista.banderines?.some((uno) => tapa.includes(uno.forma)));
+
+// Las acciones con las que ella dibuja en el cuaderno lo que se ve en una vista.
+const lasQueLaDibujan = (cap, vista) => abribles(cap).filter((cosa) => cosa.vista === vista.clave).flatMap(suyas).filter((accion) => accion.dibuja).map((accion) => accion.clave);
+
+// Lo que hay que saber para hacer una acción está en una vista. Mientras la acción sigue sin hacer, ¿se puede abrir esa vista
+// en alguna partida y, si hay una página para ella, llevarla en el cuaderno? Devuelve lo que falla: 'abrir', 'dibujar' o null.
+function aDestiempo(cap, nodos, clave, vista) {
+  const sinHacerla = nodos.filter((nodo) => !nodo.estado.hechas.includes(clave));
+  if (!sinHacerla.some((nodo) => nodo.pasos.some(({ resultado }) => resultado?.vista === vista.clave))) return 'abrir';
+  const laDibujan = lasQueLaDibujan(cap, vista);
+  return laDibujan.length > 0 && !sinHacerla.some((nodo) => laDibujan.some((accion) => nodo.estado.hechas.includes(accion))) ? 'dibujar' : null;
+}
+
+// Los grupos de estrellas: las que hay que buscar se ven, y se pueden copiar en el cuaderno, antes de elegir; y no se puede
+// acertar sin haberlas visto. (Con un candado sí se puede: son muchas combinaciones. Aquí se acertaría a la primera.)
+function problemasDelCielo(cap, nodos) {
+  const mapas = vistasConEstrellas(cap);
+  return cielosDe(cap).flatMap(({ grupo: { alAcertar: { clave } }, donde }) =>
+    mapas.flatMap((vista) => {
+      const falla = aDestiempo(cap, nodos, clave, vista);
+      if (falla === 'abrir') return [`${donde}: las estrellas que hay que buscar están en la vista «${vista.clave}», que no se puede abrir antes de elegir`];
+      if (falla === 'dibujar') return [`${donde}: las estrellas de la vista «${vista.clave}» no se pueden dibujar en el cuaderno antes de elegir: habría que memorizarlas`];
+      const vistas = lasQueLaDibujan(cap, vista);
+      const aCiegas = nodos.find((nodo) => !nodo.estado.hechas.some((accion) => vistas.includes(accion)) && nodo.pasos.some(({ resultado }) => resultado?.accion === clave));
+      return vistas.length > 0 && aCiegas ? [`${donde}: «${clave}» se puede hacer sin haber visto las estrellas de la vista «${vista.clave}» («${vistas.join('» o «')}»). Camino: ${caminoHasta(aCiegas)}`] : [];
+    })
+  );
+}
 
 // Los candados. Solo una combinación los abre, y las demás no cambian nada: se prueban todas, con las reglas del juego, en
 // el primer estado en que se puede tocar cada uno. (Si no se puede nunca, ya lo dice problemasDelRecorrido.) Y la clave se
@@ -591,16 +757,10 @@ function problemasDeCandados(cap, nodos) {
     if (abren.length !== 1) problemas.push(`${donde}: el candado se abre con ${abren.length} combinaciones de ${intentos.length}, y debe abrirse con una sola`);
     if (cambian.length > 0) problemas.push(`${donde}: hay ${cambian.length} respuestas malas que cambian la partida`);
 
-    const cerrado = nodos.filter((nodo) => !nodo.estado.hechas.includes(clave));
     for (const vista of vistasDeLaClave(cap, candado)) {
-      if (!cerrado.some((nodo) => nodo.pasos.some(({ resultado }) => resultado?.vista === vista.clave))) {
-        problemas.push(`${donde}: su clave está en la vista «${vista.clave}», que no se puede abrir antes que el candado: habría que acertar probando`);
-        continue;
-      }
-      const lasDibujan = cap.lugares.flatMap(tocablesDe).filter((zona) => zona.vista === vista.clave).flatMap((zona) => zona.acciones ?? []).filter((accion) => accion.dibuja);
-      if (lasDibujan.length > 0 && !cerrado.some((nodo) => lasDibujan.some((accion) => nodo.estado.hechas.includes(accion.clave)))) {
-        problemas.push(`${donde}: su clave se ve antes de abrirlo, pero no se puede dibujar en el cuaderno hasta después: habría que memorizarla`);
-      }
+      const falla = aDestiempo(cap, nodos, clave, vista);
+      if (falla === 'abrir') problemas.push(`${donde}: su clave está en la vista «${vista.clave}», que no se puede abrir antes que el candado: habría que acertar probando`);
+      if (falla === 'dibujar') problemas.push(`${donde}: su clave se ve antes de abrirlo, pero no se puede dibujar en el cuaderno hasta después: habría que memorizarla`);
     }
     return problemas;
   });
@@ -663,12 +823,12 @@ function problemasDelRecorrido(cap, nodos) {
   const lleno = nodos.find((nodo) => encima.get(nodo).length > CABEN);
   if (lleno) problemas.push(`se pueden llevar ${encima.get(lleno).length} objetos a la vez (${encima.get(lleno).join(', ')}), y en la bandeja caben ${CABEN}. Camino: ${caminoHasta(lleno)}`);
 
-  // Al tocar algo que habla, siempre queda alguna línea que decir. De cada zona se avisa una sola vez, y de un objeto
-  // que no sirve ahí, una por lugar.
+  // Al tocar algo que habla, siempre queda alguna línea que decir. De cada zona, y de cada objeto que se abre, se avisa una
+  // sola vez; de un objeto que no sirve ahí, una por lugar.
   const mudas = new Set();
   for (const nodo of nodos) {
-    for (const { clave, usando, resultado } of nodo.pasos) {
-      const zona = resultado?.tipo === 'no-sirve' ? `objeto ${usando}, siNoSirve en «${nodo.estado.lugar}»` : `${nodo.estado.lugar}, ${clave}`;
+    for (const { clave, usando, abierto, resultado } of nodo.pasos) {
+      const zona = resultado?.tipo === 'no-sirve' ? `objeto ${usando}, siNoSirve en «${nodo.estado.lugar}»` : abierto ? `objeto ${abierto}` : `${nodo.estado.lugar}, ${clave}`;
       if (resultado?.dice?.length !== 0 || mudas.has(zona)) continue;
       mudas.add(zona);
       problemas.push(`${zona}: al tocarla ${deQueHora(nodo.estado)} no dice nada, porque no se cumple el «requiere» de ninguna línea. Camino: ${caminoHasta(nodo)}`);
@@ -699,7 +859,7 @@ function loQueNuncaSale(cap, bocetos, nodos) {
       dialogosDeZona(lugar, zona).forEach(revisarLineas);
     }
   }
-  // Lo que se dice al usar un objeto donde no sirve. Si no se lleva nunca, ya lo dice problemasDelRecorrido.
+  // Lo que se dice al usar un objeto donde no sirve, o al abrirlo. Si no se lleva nunca, ya lo dice problemasDelRecorrido.
   const seLlevan = new Set(nodos.flatMap(({ estado }) => llevados(cap, estado)));
   dialogosDeObjetos({ objetos: cap.objetos?.filter(({ clave }) => seLlevan.has(clave)) }).forEach(revisarLineas);
   // Una pieza sí se ve con el capítulo terminado. La del fondo de un lugar, en él; las demás (la de un icono, una vista o
@@ -736,6 +896,7 @@ for (const { cap, bocetos } of CAPITULOS) {
   });
   grupoConCampos(`2. Textos de «${cap.clave}»`, () => sinProblemas(problemasDeTextos(cap), `Hay textos por corregir en ${cap.clave}:`));
   grupoConCampos(`3. Zonas de «${cap.clave}»`, () => sinProblemas(problemasDeZonas(cap), `Hay zonas por corregir en ${cap.clave}:`));
+  grupoConCampos(`3b. Las estrellas de «${cap.clave}»`, () => sinProblemas(problemasDeEstrellas(cap), `Hay estrellas por corregir en ${cap.clave}:`));
 }
 
 // ---------- 4. Las cuerdas de la amarra ----------
@@ -821,6 +982,60 @@ grupoConCampos('4c. Los banderines pintados son los de los datos', () => {
       assert.ok(caja.y + caja.alto < RUEDA.tapa, `el banderín ${i + 1} se sale de la tapa`);
     });
   }
+});
+
+// Dónde está pintada cada estrella de un boceto: el centro de sus piezas con `clave: 'estrella'`, que son contornos.
+const estrellasPintadas = ({ piezas }) => piezas.filter((pieza) => pieza.clave === 'estrella').map(({ puntos }) => [0, 1].map((eje) => puntos.reduce((suma, punto) => suma + punto[eje], 0) / puntos.length));
+
+// Las estrellas de los datos que un boceto no pinta en su sitio, o que pinta de más. Si el boceto ya no está, porque llegó su
+// imagen, no se mira.
+function estrellasMalPintadas(bocetos, boceto, deberia) {
+  if (!bocetos[boceto]) return [];
+  const pintadas = estrellasPintadas(bocetos[boceto]);
+  const juntas = (una, otra) => Math.hypot(una[0] - otra[0], una[1] - otra[1]) < 1;
+  if (pintadas.length !== deberia.length) return [`boceto ${boceto}: tiene pintadas ${pintadas.length} estrellas, y en los datos hay ${deberia.length}`];
+  return deberia.filter((una) => !pintadas.some((otra) => juntas(una, otra))).map((una) => `boceto ${boceto}: no hay ninguna estrella pintada en [${una.map(Math.round)}], donde dicen los datos`);
+}
+
+// Las estrellas pintadas en un boceto que no caben enteras, o que se pisan. El boceto mide { ancho, alto }; si en él hay
+// pintado un papel (una pieza con `clave: 'papel'`), tienen que caber en el papel.
+function estrellasMalPuestas(bocetos, boceto, { ancho, alto }) {
+  if (!bocetos[boceto]) return [];
+  const { piezas } = bocetos[boceto];
+  const papel = piezas.find((pieza) => pieza.clave === 'papel');
+  const hueco = papel ? cajaDe(papel) : { x: 0, y: 0, ancho, alto };
+  const estrellas = estrellasPintadas({ piezas }).map(([x, y], i) => {
+    const { puntos } = piezas.filter((pieza) => pieza.clave === 'estrella')[i];
+    return { x, y, radio: Math.max(...puntos.map((punto) => Math.hypot(punto[0] - x, punto[1] - y))) };
+  });
+  const sitio = ({ x, y }) => `[${Math.round(x)},${Math.round(y)}]`;
+  const cabe = ({ x, y, radio }) => dentroDeCaja(hueco, { x: x - radio, y: y - radio }) && dentroDeCaja(hueco, { x: x + radio, y: y + radio });
+  return [
+    ...estrellas.filter((una) => !cabe(una)).map((una) => `boceto ${boceto}: la estrella pintada en ${sitio(una)} no cabe entera en ${papel ? 'el papel' : `su dibujo (${ancho} x ${alto})`}`),
+    ...estrellas.flatMap((una, i) =>
+      estrellas.slice(i + 1).filter((otra) => Math.hypot(una.x - otra.x, una.y - otra.y) < una.radio + otra.radio).map((otra) => `boceto ${boceto}: las estrellas pintadas en ${sitio(una)} y ${sitio(otra)} se pisan`)
+    ),
+  ];
+}
+
+grupoConCampos('4d. Las estrellas pintadas son las de los datos, y caben', () => {
+  // En el cielo de la cubierta y en el mapa, cada una en su sitio; en el cuaderno, la misma figura que en el mapa. En los tres,
+  // enteras y sin pisarse.
+  const { fondo, estrellas } = vistaDe(CAPITULO_1, 'mapa');
+  const [{ lugar, grupo: { opciones } }] = cielosDe(CAPITULO_1);
+  const { dibujo } = CAPITULO_1.cuaderno.find((pagina) => pagina.clave === 'estrellas');
+  sinProblemas([
+    ...estrellasMalPintadas(BOCETOS_1, lugar.fondo, opciones.flatMap((opcion) => opcion.estrellas)),
+    ...estrellasMalPintadas(BOCETOS_1, fondo, estrellas),
+    ...estrellasMalPuestas(BOCETOS_1, lugar.fondo, CAPITULO_1.dibujo),
+    ...estrellasMalPuestas(BOCETOS_1, fondo, VISTA.dibujo),
+    ...estrellasMalPuestas(BOCETOS_1, dibujo, HOJA.dibujo),
+  ], 'Hay estrellas mal pintadas:');
+  if (BOCETOS_1[dibujo]) assert.ok(mismaFigura(estrellasPintadas(BOCETOS_1[dibujo]), estrellas), 'las estrellas del cuaderno no son las del mapa');
+  // De día no se ve ninguna, y de noche las del cielo van por encima del velo.
+  const piezas = (boceto) => BOCETOS_1[boceto]?.piezas.filter((pieza) => pieza.clave === 'estrella') ?? [];
+  assert.ok([...piezas(lugar.fondo), ...piezas(fondo)].every(({ requiere }) => requiere?.momento === 'noche'), 'hay estrellas que se ven de día');
+  assert.ok(piezas(lugar.fondo).every(({ brilla }) => brilla), 'hay estrellas del cielo que se quedan detrás del velo');
 });
 
 // ---------- 5. Reglas ----------
@@ -984,10 +1199,10 @@ grupoConCampos('5b. Los objetos: recoger, llevar y usar', () => {
   assert.deepEqual(llevados(cap, congelar(nudo.estado)), []);
   assert.equal(tocar(cap, nudo.estado, 'luz-nudo', 'espejo').resultado.tipo, 'nada', 'ya no se lleva: no se puede usar');
   // Las tres metas, en cualquier orden. (El recorrido, en el grupo 6, prueba todos los órdenes.)
-  const conBaul = { ...nudo.estado, hechas: [...nudo.estado.hechas, 'abrir-baul'] };
+  const conRumbo = { ...nudo.estado, hechas: [...nudo.estado.hechas, 'abrir-baul', 'ver-tinta', 'fijar-rumbo'] };
   assert.equal(terminado(cap, tocar(cap, { ...nudo.estado, lugar: 'muelle' }, 'poste-3').estado), false, 'falta el rumbo');
-  assert.equal(terminado(cap, tocar(cap, { ...conBaul, lugar: 'muelle' }, 'poste-3').estado), true);
-  assert.equal(terminado(cap, tocar(cap, en('cubierta', 'dia', 'abrir-baul', 'soltar-amarra', 'recoger-espejo'), 'luz-nudo', 'espejo').estado), true);
+  assert.equal(terminado(cap, tocar(cap, { ...conRumbo, lugar: 'muelle' }, 'poste-3').estado), true);
+  assert.equal(terminado(cap, tocar(cap, en('cubierta', 'dia', 'abrir-baul', 'ver-tinta', 'fijar-rumbo', 'soltar-amarra', 'recoger-espejo'), 'luz-nudo', 'espejo').estado), true);
 
   // Donde no sirve, se dice algo y no cambia nada: en cualquier sitio, en cualquier zona y donde no hay ninguna.
   const noSirve = (estado, clave) => {
@@ -1088,12 +1303,12 @@ grupoConCampos('5c. El baúl: los banderines, el cuaderno, el candado y el mapa'
     assert.equal(estado, cubierta, `con [${mala}] no debe cambiar el estado`);
     assert.deepEqual([resultado.tipo, resultado.dice.length], ['error', 1]);
   }
-  // La buena lo abre, aunque no se hayan mirado los banderines: da el mapa y, por ahora, el rumbo.
+  // La buena lo abre, aunque no se hayan mirado los banderines: da el mapa, y todavía ninguna meta.
   const abrir = resolver(cap, cubierta, 'abrir-baul', buena);
   congelar(abrir.estado);
   assert.deepEqual([abrir.resultado.tipo, abrir.resultado.accion, abrir.resultado.dice.length], ['acierto', 'abrir-baul', 2]);
   assert.deepEqual(abrir.estado, { ...cubierta, hechas: ['abrir-baul'] });
-  assert.deepEqual(metas(cap, abrir.estado).map((meta) => meta.lista), [false, false, true]);
+  assert.deepEqual(metas(cap, abrir.estado).map((meta) => meta.lista), [false, false, false], 'abrir el baúl ya no fija el rumbo');
   assert.deepEqual(llevados(cap, abrir.estado), ['mapa']);
   // Ya abierto, solo se mira. Y no se puede probar un candado de otro lugar, uno ya abierto ni algo que no es un candado.
   assert.equal(tocar(cap, abrir.estado, 'baul').resultado.tipo, 'mirar');
@@ -1101,17 +1316,10 @@ grupoConCampos('5c. El baúl: los banderines, el cuaderno, el candado y el mapa'
     assert.deepEqual(resolver(cap, estado, clave, buena), { estado, resultado: { tipo: 'nada' } });
   }
 
-  // El mapa se queda: nada lo pide y ahí sigue. Se use donde se use, se dice lo mismo y no cambia nada.
-  assert.deepEqual(accionesDeObjeto(cap, 'mapa'), { dan: ['abrir-baul'], piden: [] });
+  // El mapa se queda, también cuando ya se vio su tinta y no queda nada que lo pida.
+  assert.deepEqual(accionesDeObjeto(cap, 'mapa'), { dan: ['abrir-baul'], piden: ['ver-tinta'] });
   assert.deepEqual(llevados(cap, en('cubierta', 'abrir-baul', 'recoger-espejo')), ['mapa', 'espejo']);
-  assert.deepEqual(llevados(cap, en('cubierta', 'recoger-espejo', 'soltar-vela', 'abrir-baul')), ['mapa']);
-  for (const lugar of cap.lugares) {
-    const estado = en(lugar.clave, 'abrir-baul');
-    assert.deepEqual(zonasDe(cap, estado, 'mapa'), [], 'con el mapa en la mano no hay dónde usarlo');
-    for (const clave of [...zonasDe(cap, estado).map((zona) => zona.clave), null]) {
-      assert.deepEqual(tocar(cap, estado, clave, 'mapa'), { estado, resultado: { tipo: 'no-sirve', dice: objetoDe(cap, 'mapa').siNoSirve } });
-    }
-  }
+  assert.deepEqual(llevados(cap, en('cubierta', 'recoger-espejo', 'soltar-vela', 'abrir-baul', 'ver-tinta')), ['mapa']);
   // Con el espejo en la mano, ni los banderines ni el baúl se miran de cerca.
   assert.equal(tocar(cap, en('muelle', 'recoger-espejo'), 'banderines', 'espejo').resultado.tipo, 'no-sirve');
   assert.equal(tocar(cap, en('cubierta', 'recoger-espejo'), 'baul', 'espejo').resultado.tipo, 'no-sirve');
@@ -1200,6 +1408,88 @@ grupo('5f. El encaje del dibujo en la pantalla', () => {
   assert.ok(Math.abs(vuelta.x - 123) < 1e-9 && Math.abs(vuelta.y - 456) < 1e-9, 'ir a la pantalla y volver da el mismo punto');
 });
 
+grupoConCampos('5g. El mapa y el rumbo: mirar un objeto de cerca y elegir las estrellas', () => {
+  const cap = congelar(CAPITULO_1);
+  const inicio = congelar(crearPartida(cap));
+  const en = (lugar, momento, ...hechas) => congelar({ ...inicio, lugar, momento, hechas });
+  const lasPaginas = (estado) => paginas(cap, estado).map((pagina) => pagina.clave);
+  const nada = (estado) => ({ estado, resultado: { tipo: 'nada' } });
+
+  // Sin el mapa no hay nada que abrir, y el espejo no es de los que se abren: se selecciona.
+  for (const momento of ['dia', 'noche']) assert.deepEqual(abrirObjeto(cap, en('cubierta', momento), 'mapa'), nada(en('cubierta', momento)));
+  const conEspejo = en('cubierta', 'noche', 'recoger-espejo');
+  for (const clave of ['espejo', 'no-existe', null, undefined]) assert.deepEqual(abrirObjeto(cap, conEspejo, clave), nada(conEspejo));
+
+  // De día se abre en cualquier lugar, no dice nada y no cambia nada. De noche, la primera vez se ve la tinta y queda la página;
+  // después, solo se abre.
+  for (const { clave: lugar } of cap.lugares) {
+    const deDia = en(lugar, 'dia', 'abrir-baul');
+    assert.deepEqual(abrirObjeto(cap, deDia, 'mapa'), { estado: deDia, resultado: { tipo: 'vista', vista: 'mapa' } });
+    const deNoche = en(lugar, 'noche', 'abrir-baul');
+    const { estado, resultado } = abrirObjeto(cap, deNoche, 'mapa');
+    congelar(estado);
+    assert.deepEqual([resultado.tipo, resultado.accion, resultado.vista, resultado.dice.length], ['accion', 'ver-tinta', 'mapa', 1]);
+    assert.deepEqual(estado, { ...deNoche, hechas: ['abrir-baul', 'ver-tinta'] });
+    assert.deepEqual([lasPaginas(deNoche), lasPaginas(estado), llevados(cap, estado)], [[], ['estrellas'], ['mapa']]);
+    assert.deepEqual(abrirObjeto(cap, estado, 'mapa'), { estado, resultado: { tipo: 'vista', vista: 'mapa' } });
+  }
+  assert.deepEqual(lasPaginas(en('muelle', 'dia', 'mirar-banderines', 'abrir-baul', 'ver-tinta')), ['banderines', 'estrellas'], 'las dos, en el orden en que se dibujaron');
+
+  // Nunca se usa en un sitio. Si alguien lo intenta con las reglas (la escena no lo hace), es un toque normal: de día y de noche,
+  // en cada cosa de cada lugar y donde no hay nada.
+  for (const { clave: lugar } of cap.lugares) {
+    for (const momento of MOMENTOS) {
+      const estado = en(lugar, momento, 'abrir-baul');
+      for (const clave of [...zonasDe(cap, estado).map((zona) => zona.clave), null, 'no-existe']) assert.deepEqual(tocar(cap, estado, clave, 'mapa'), tocar(cap, estado, clave), `el mapa en ${lugar}, ${clave}`);
+    }
+  }
+
+  // Las estrellas solo están de noche. Antes de ver la tinta, cualquiera responde lo mismo, también la buena, y no pasa nada.
+  const grupos = ['estrellas-1', 'estrellas-2', 'estrellas-3'];
+  const { todaviaNo, mirar, alAcertar } = lugarDe(cap, 'cubierta').zonas.find((zona) => zona.clave === 'estrellas');
+  for (const clave of grupos) {
+    assert.equal(tocar(cap, en('cubierta', 'dia', 'abrir-baul', 'ver-tinta'), clave).resultado.tipo, 'nada', 'de día no se ven');
+    for (const estado of [en('cubierta', 'noche'), en('cubierta', 'noche', 'abrir-baul')]) {
+      assert.deepEqual(tocar(cap, estado, clave), { estado, resultado: { tipo: 'mirar', dice: todaviaNo } });
+    }
+  }
+  assert.equal(zonaEn(cap, en('cubierta', 'noche'), 364, 102).clave, 'estrellas-2', 'en su sitio, las estrellas ganan a la vela');
+  assert.equal(zonaEn(cap, en('cubierta', 'dia'), 364, 102).clave, 'vela');
+
+  // Con la tinta vista, la que no es responde y no cambia nada; la buena fija el rumbo.
+  const conTinta = en('cubierta', 'noche', 'abrir-baul', 'ver-tinta');
+  for (const clave of ['estrellas-1', 'estrellas-2']) {
+    const { estado, resultado } = tocar(cap, conTinta, clave);
+    assert.equal(estado, conTinta, `equivocarse con ${clave} no debe cambiar el estado`);
+    assert.deepEqual([resultado.tipo, resultado.dice.length, resultado.dice[0].quien], ['error', 1, 'lois']);
+  }
+  const fijar = tocar(cap, conTinta, 'estrellas-3');
+  congelar(fijar.estado);
+  assert.deepEqual(fijar, { estado: { ...conTinta, hechas: ['abrir-baul', 'ver-tinta', 'fijar-rumbo'] }, resultado: { tipo: 'acierto', accion: 'fijar-rumbo', dice: alAcertar.dice } });
+  assert.deepEqual(metas(cap, fijar.estado).map((meta) => meta.lista), [false, false, true]);
+  // Ya fijado, tocar cualquiera solo lo cuenta. Y con el espejo en la mano, de noche no hay luz con que apuntar a ninguna.
+  for (const clave of grupos) assert.deepEqual(tocar(cap, fijar.estado, clave), { estado: fijar.estado, resultado: { tipo: 'mirar', dice: mirar } });
+  assert.equal(tocar(cap, en('cubierta', 'noche', 'recoger-espejo', 'abrir-baul', 'ver-tinta'), 'estrellas-3', 'espejo').resultado.tipo, 'no-sirve');
+
+  // Lo que los datos de hoy todavía no usan: un objeto que se abre, da otra cosa y, cuando ya no guarda nada, sale solo de la
+  // bandeja; con dos acciones en orden.
+  const dice = [{ es: 'x', en: 'x' }];
+  const conCaja = congelar({
+    empieza: 'a', metas: [], cuaderno: [{ clave: 'hoja' }],
+    objetos: [
+      { clave: 'caja', vista: 'caja', acciones: [{ clave: 'leer', dibuja: 'hoja', dice, requiere: { momento: 'noche' } }, { clave: 'vaciar', da: 'llave', dice, requiere: { hecho: ['leer'] } }] },
+      { clave: 'llave', siNoSirve: dice, seQueda: true },
+    ],
+    lugares: [{ clave: 'a', salidas: [], zonas: [{ clave: 'estante', forma: { elipse: [100, 100, 50, 50] }, acciones: [{ clave: 'tomar', da: 'caja', dice }] }] }],
+  });
+  const conLaCaja = congelar(tocar(conCaja, crearPartida(conCaja), 'estante').estado);
+  assert.deepEqual(abrirObjeto(conCaja, conLaCaja, 'caja').resultado, { tipo: 'vista', vista: 'caja' }, 'de día todavía no se hace nada');
+  const leida = congelar(abrirObjeto(conCaja, { ...conLaCaja, momento: 'noche' }, 'caja').estado);
+  assert.deepEqual([leida.hechas, llevados(conCaja, leida)], [['tomar', 'leer'], ['caja']]);
+  const vacia = abrirObjeto(conCaja, leida, 'caja').estado;
+  assert.deepEqual([vacia.hechas, llevados(conCaja, vacia)], [['tomar', 'leer', 'vaciar'], ['llave']]);
+});
+
 // ---------- 6. El recorrido ----------
 
 // Que se pueda terminar no basta: aquí se comprueba que no hay ninguna manera de jugar que deje sin final.
@@ -1211,7 +1501,7 @@ for (const { cap, bocetos } of CAPITULOS) {
     console.log(`     «${cap.clave}»: ${nodos.length} estados recorridos (el tope es ${TOPE_ESTADOS}), ${finales.length} de ellos finales.`);
     if (finales.length > 0) console.log(`     El final más corto: ${caminoHasta(finales[0])}`);
     for (const { clave, candado } of candadosDe(cap)) console.log(`     El candado de «${clave}»: ${combinacionesDe(candado).length} combinaciones probadas.`);
-    sinProblemas([...problemasDelRecorrido(cap, nodos), ...problemasDeCandados(cap, nodos), ...loQueNuncaSale(cap, bocetos, nodos)], `Hay cosas por corregir en las partidas de ${cap.clave}:`);
+    sinProblemas([...problemasDelRecorrido(cap, nodos), ...problemasDeCandados(cap, nodos), ...problemasDelCielo(cap, nodos), ...loQueNuncaSale(cap, bocetos, nodos)], `Hay cosas por corregir en las partidas de ${cap.clave}:`);
   });
 }
 
@@ -1247,6 +1537,18 @@ grupoConCampos('7. Guardado', () => {
   deAntes.setItem(LLAVE, '{"version":1,"actual":"capitulo-1","capitulos":{"capitulo-1":{"lugar":"cubierta","momento":"dia","hechas":["soltar-amarra","recoger-espejo","soltar-vela"],"pistas":{}}}}');
   assert.deepEqual(cargar(cap, deAntes), { ...nueva, lugar: 'cubierta', hechas: ['soltar-amarra', 'recoger-espejo', 'soltar-vela'] });
   assert.deepEqual([terminado(cap, cargar(cap, deAntes)), paginas(cap, cargar(cap, deAntes))], [false, []]);
+  // Y una de la etapa 4 con todo hecho, terminada con abrir el baúl: ahora le falta el rumbo, y se puede acabar.
+  deAntes.setItem(LLAVE, '{"version":1,"actual":"capitulo-1","capitulos":{"capitulo-1":{"lugar":"cubierta","momento":"dia","hechas":["soltar-amarra","mirar-banderines","recoger-espejo","soltar-vela","abrir-baul"],"pistas":{}}}}');
+  const deLaCuatro = cargar(cap, deAntes);
+  assert.deepEqual(deLaCuatro, { ...nueva, lugar: 'cubierta', hechas: ['soltar-amarra', 'mirar-banderines', 'recoger-espejo', 'soltar-vela', 'abrir-baul'] });
+  assert.deepEqual([metas(cap, deLaCuatro).map((meta) => meta.lista), llevados(cap, deLaCuatro)], [[true, true, false], ['mapa']]);
+  const acostada = tocar(cap, irA(cap, deLaCuatro, 'camarote'), 'hamaca').estado;
+  guardar(cap, abrirObjeto(cap, irA(cap, acostada, 'cubierta'), 'mapa').estado, deAntes);
+  // Al recargar a media partida, lo que ella vio en el mapa sigue ahí.
+  const recargada = cargar(cap, deAntes);
+  assert.deepEqual([recargada.lugar, recargada.momento, paginas(cap, recargada).map((pagina) => pagina.clave)], ['cubierta', 'noche', ['banderines', 'estrellas']]);
+  assert.equal(terminado(cap, recargada), false);
+  assert.equal(terminado(cap, tocar(cap, recargada, 'estrellas-3').estado), true);
   // El mapa y la página tampoco se guardan aparte: salen de lo hecho. De las ruedas no se guarda nada.
   const conMapa = resolver(cap, { ...nueva, lugar: 'cubierta', hechas: ['mirar-banderines'] }, 'abrir-baul', candadosDe(cap)[0].candado.solucion).estado;
   guardar(cap, conMapa, almacen);
@@ -1391,15 +1693,45 @@ function capituloConCandado() {
   return prueba;
 }
 
+// Las figuras de las estrellas de prueba, contadas desde su centro: la cruz y el arco tienen las mismas, y el tres, menos.
+const FIGURAS_DE_PRUEBA = {
+  arco: [[-38, -20], [-27, 12], [0, 24], [27, 12], [38, -20]],
+  cruz: [[0, 0], [0, -40], [0, 40], [-40, 0], [40, 0]],
+  tres: [[0, -35], [30, 25], [-30, 25]],
+};
+const figuraEn = (figura, x, y, e = 1) => FIGURAS_DE_PRUEBA[figura].map(([dx, dy]) => [x + dx * e, y + dy * e]);
+
+// El mismo, con un mapa y un cielo: en «b» se recoge el mapa, que se mira de cerca. De noche enseña unas estrellas, que quedan en
+// el cuaderno, y en «a» se elige ese grupo entre tres.
+function capituloConEstrellas() {
+  const prueba = capituloDePrueba();
+  const { cap } = prueba;
+  const [a, b] = cap.lugares;
+  const dice = [{ es: 'x', en: 'x' }];
+  const nombre = { es: 'x', en: 'x' };
+  cap.objetos = [{ clave: 'mapa', nombre, icono: 'icono', seQueda: true, vista: 'papel', acciones: [{ clave: 'mirarlo', dibuja: 'hoja', dice, requiere: { momento: 'noche' } }] }];
+  cap.vistas = [{ clave: 'papel', fondo: 'fondo', estrellas: figuraEn('arco', 250, 250, 2) }];
+  cap.cuaderno = [{ clave: 'hoja', nombre, dibujo: 'icono' }];
+  const opcion = (clave, x, figura, resto) => ({ clave, forma: { elipse: [x, 170, 50, 50] }, estrellas: figuraEn(figura, x, 170), ...resto });
+  a.zonas[2] = {
+    clave: 'cielo', elegir: true, requiere: { momento: 'noche' }, todaviaNo: dice,
+    opciones: [opcion('una', 220, 'arco', { buena: true }), opcion('otra', 340, 'cruz', { responde: dice }), opcion('mas', 460, 'tres', { responde: dice })],
+    alAcertar: { clave: 'hacer', dice, requiere: { hecho: ['mirarlo'] } },
+  };
+  b.zonas.push({ clave: 'gancho', forma: { elipse: [300, 200, 50, 50] }, requiere: { sinHacer: ['descolgar'] }, acciones: [{ clave: 'descolgar', da: 'mapa', dice }] });
+  return prueba;
+}
+
 grupo('8. El revisor avisa de los errores puestos a propósito', () => {
   const revisar = ({ cap, bocetos }) => {
     const campos = problemasDeCampos(cap, bocetos);
-    return campos.length > 0 ? campos : [...problemasDeDatos(cap, bocetos), ...problemasDeTextos(cap), ...problemasDeZonas(cap)];
+    return campos.length > 0 ? campos : [...problemasDeDatos(cap, bocetos), ...problemasDeTextos(cap), ...problemasDeZonas(cap), ...problemasDeEstrellas(cap)];
   };
   // Correcto tal como está; de paso, prueba que una zona de día y otra de noche pueden compartir sitio.
   assert.deepEqual(revisar(capituloDePrueba()), []);
   assert.deepEqual(revisar(capituloConLlave()), []);
   assert.deepEqual(revisar(capituloConCandado()), []);
+  assert.deepEqual(revisar(capituloConEstrellas()), []);
 
   // Dos zonas en el mismo sitio, según sus condiciones: true si se tienen que tapar.
   const enElMismoSitio = (sol, luna) => {
@@ -1460,6 +1792,7 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     [({ bocetos }) => { bocetos.fondo.piezas[1].requiere.momento = 'tarde'; }, 'boceto fondo, pieza 2: «requiere.momento» debe ser dia o noche'],
     [({ bocetos }) => { bocetos.fondo.piezas[1].requiere = { hecho: ['volar'] }; }, 'boceto fondo, pieza 2: «requiere» nombra la acción «volar», que no existe'],
     [({ bocetos }) => { bocetos.fondo.piezas[1].requiere = { hora: 'noche' }; }, 'boceto fondo, pieza 2, requiere: el campo «hora» no se conoce'],
+    [({ bocetos }) => { bocetos.fondo.piezas[1].brilla = false; }, 'boceto fondo, pieza 2: «brilla» solo puede ser true'],
   ];
   // Lo mismo, con el capítulo que tiene un objeto y un gato. `gancho` es la zona donde se recoge la llave.
   const [objeto, grupoA, gancho] = [({ cap }) => cap.objetos[0], ({ cap }) => cap.lugares[0].zonas[2], ({ cap }) => cap.lugares[1].zonas[1]];
@@ -1480,7 +1813,6 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     [(p) => { delete objeto(p).siNoSirve[0].en; }, 'objeto llave, siNoSirve: falta el texto en «en»'],
     [(p) => { gancho(p).acciones = []; }, 'b, gancho: «acciones» está vacía'],
     [(p) => { gancho(p).acciones[0].dibuja = 'x'; }, 'b, gancho, descolgar: «dibuja» nombra la página «x», que no existe'],
-    [(p) => { grupoA(p).alAcertar.requiere = {}; }, 'a, grupo, alAcertar: el campo «requiere» no se conoce'],
     [(p) => { p.cap.lugares[0].gatos[0].imagen = 'gato-azul'; }, 'a, gato: «gato-azul» no es una imagen'],
     [(p) => { p.cap.lugares[0].gatos[0].clave = 'sol'; }, 'a: la clave «sol» está repetida'],
     [(p) => { p.cap.lugares[0].gatos[0].requiere = { momento: 'dia' }; }, 'a, gato: el campo «requiere» no se conoce'],
@@ -1523,7 +1855,7 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     [(p) => { elCandado(p).siFalla = []; }, 'b, caja, abrir, siFalla: debe ser una lista con al menos una línea'],
     // Las vistas, el cuaderno y lo que se queda.
     [(p) => { mirarlos(p).vista = 'cuerdas'; }, 'a, banderines: «vista» nombra la vista «cuerdas», que no existe'],
-    [(p) => { delete mirarlos(p).vista; }, 'vista cuerda: ninguna zona la abre'],
+    [(p) => { delete mirarlos(p).vista; }, 'vista cuerda: no la abre ninguna zona ni ningún objeto'],
     [(p) => { p.cap.vistas[0].fondo = 'nada'; }, 'vista cuerda, fondo: «nada» no es una imagen'],
     [(p) => { cuelgan(p)[0].dibujo = 'pulpo'; }, 'vista cuerda, banderín 1: «pulpo» no es una imagen'],
     [(p) => { delete cuelgan(p)[0].forma; }, 'vista cuerda, banderín 1: falta «forma»'],
@@ -1537,6 +1869,56 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     [(p) => { delete objeto(p).seQueda; }, 'objeto carta: no sirve para nada, porque ninguna acción lo pide'],
     [(p) => { delete abrir(p).da; }, 'objeto carta: no se puede conseguir'],
   ];
+  // Lo mismo, con el capítulo que tiene un mapa y un cielo con tres grupos de estrellas.
+  const [mapa, papel, cielo] = [objeto, ({ cap }) => cap.vistas[0], grupoA];
+  const noSonDelCielo = (n) => `vista papel: sus ${n} estrellas no son las de ningún grupo del cielo`;
+  const erroresConEstrellas = [
+    // Las del mapa no son las del cielo: son otras, falta una, están del revés, o son las de un grupo que no es el bueno.
+    [(p) => { papel(p).estrellas = [[0, 0], [60, 0], [60, 60], [0, 60]]; }, noSonDelCielo(4)],
+    [(p) => { papel(p).estrellas.pop(); }, noSonDelCielo(4)],
+    [(p) => { papel(p).estrellas = papel(p).estrellas.map(([x, y]) => [x, -y]); }, noSonDelCielo(5)],
+    [(p) => { papel(p).estrellas[0][1] += 30; }, noSonDelCielo(5)],
+    [(p) => { cielo(p).opciones[0].estrellas = figuraEn('tres', 220, 170); }, noSonDelCielo(5)],
+    [(p) => { papel(p).estrellas = figuraEn('cruz', 250, 250); }, 'vista papel: sus estrellas son las de «otra», que no es la opción buena'],
+    [(p) => { delete papel(p).estrellas; }, 'a, cielo: ninguna vista enseña las estrellas que hay que buscar'],
+    // Dos grupos del cielo iguales, o el mismo girado: las del mapa serían las de los dos, o no se sabría cuál es cuál.
+    [(p) => { cielo(p).opciones[1].estrellas = figuraEn('arco', 340, 170); }, 'vista papel: sus estrellas son las de 2 grupos del cielo (una, otra), y deben ser las de uno solo'],
+    [(p) => { cielo(p).opciones[1].estrellas = figuraEn('arco', 340, 170); }, 'a, cielo: «una» y «otra» tienen 5 estrellas y casi la misma forma: no se distinguen'],
+    [(p) => { cielo(p).opciones[1].estrellas = FIGURAS_DE_PRUEBA.arco.map(([x, y]) => [340 + y, 170 + x]); }, 'a, cielo: «una» y «otra» tienen 5 estrellas y casi la misma forma: no se distinguen'],
+    // Dónde están: cada una en su zona, sin nada encima, y los grupos separados.
+    [(p) => { cielo(p).opciones[1].estrellas[0] = [340, 100]; }, 'a, cielo, otra, estrella 1: queda fuera de su zona'],
+    [(p) => { cielo(p).opciones[1].forma = { elipse: [340, 90, 50, 50] }; cielo(p).opciones[1].estrellas = figuraEn('cruz', 340, 90); }, 'a, cielo, otra, estrella 2: queda tapada por la barra de arriba, y no se podrían contar'],
+    [(p) => { cielo(p).opciones[1].forma = { elipse: [340, 230, 50, 50] }; cielo(p).opciones[1].estrellas = figuraEn('cruz', 340, 230); }, 'a, cielo, otra, estrella 3: queda tapada por la hoja del cuaderno abierto, y no se podrían contar'],
+    [(p) => { cielo(p).opciones[1].forma = { elipse: [100, 90, 50, 50] }; cielo(p).opciones[1].estrellas = figuraEn('cruz', 100, 105); }, 'a, cielo, otra, estrella 2: queda tapada por el botón del cuaderno, y no se podrían contar'],
+    [(p) => { p.cap.lugares[0].gatos = [{ clave: 'gato', imagen: 'gato-tejado', forma: { elipse: [380, 200, 50, 50] }, mirar: [{ es: 'x', en: 'x' }] }]; }, 'a, cielo, otra, estrella 5: queda tapada por «gato», y no se podrían contar'],
+    [(p) => { cielo(p).opciones[1].forma = { elipse: [310, 170, 50, 50] }; }, 'a, cielo: «una» y «otra» se pisan'],
+    [(p) => { delete cielo(p).opciones[1].estrellas; }, 'a, cielo, otra: «estrellas» debe ser una lista de tres puntos o más'],
+    [(p) => { papel(p).estrellas = [[1, 2], [3, 4]]; }, 'vista papel: «estrellas» debe ser una lista de tres puntos o más'],
+    [(p) => { papel(p).estrellas = 'arco'; }, 'vista papel: «estrellas» debe ser una lista'],
+    // Que se puedan contar: las del mapa, dentro de su dibujo; y las de cualquier grupo, separadas unas de otras.
+    [(p) => { papel(p).estrellas = figuraEn('arco', 480, 250, 2); }, 'vista papel, estrella 4: queda fuera del dibujo de la vista (500 x 510)'],
+    [(p) => { papel(p).estrellas = figuraEn('arco', 250, 20, 2); }, 'vista papel, estrella 1: queda fuera del dibujo de la vista (500 x 510)'],
+    [(p) => { papel(p).estrellas = figuraEn('arco', 250, 250, 8); }, 'vista papel, estrella 1: queda fuera del dibujo de la vista (500 x 510)'],
+    [(p) => { papel(p).estrellas = figuraEn('arco', 250, 250, 0.2); }, 'vista papel: las estrellas 2 y 3 están a 6 una de otra, y el mínimo para distinguirlas es 28'],
+    [(p) => { cielo(p).opciones[2].estrellas = figuraEn('tres', 460, 170, 0.4); }, 'a, cielo, mas: las estrellas 2 y 3 están a 24 una de otra, y el mínimo para distinguirlas es 28'],
+    [(p) => { papel(p).estrellas.push([...papel(p).estrellas[0]]); }, 'vista papel: las estrellas 1 y 6 están a 0 una de otra'],
+    // Lo que se dice mientras no se puede elegir.
+    [(p) => { delete cielo(p).todaviaNo; }, 'a, cielo: «alAcertar» lleva «requiere», y falta «todaviaNo»'],
+    [(p) => { delete cielo(p).alAcertar.requiere; }, 'a, cielo: «todaviaNo» no se diría nunca, porque «alAcertar» no lleva «requiere»'],
+    [(p) => { cielo(p).todaviaNo = [{ es: 'x' }]; }, 'a, cielo, todaviaNo: falta el texto en «en»'],
+    [(p) => { cielo(p).alAcertar.requiere = { hecho: ['volar'] }; }, 'a, cielo, hacer: «requiere» nombra la acción «volar», que no existe'],
+    [(p) => { cielo(p).alAcertar.requiere = { usando: 'mapa' }; }, 'a, cielo, alAcertar, requiere: el campo «usando» no se conoce'],
+    // Un objeto que se abre no se usa en ningún sitio.
+    [(p) => { mapa(p).siNoSirve = [{ es: 'x', en: 'x' }]; }, 'objeto mapa: el campo «siNoSirve» no se conoce'],
+    [(p) => { cielo(p).requiere.usando = 'mapa'; }, 'a, cielo: «requiere.usando» nombra «mapa», que se abre al tocarlo y no se puede seleccionar'],
+    [(p) => { mapa(p).vista = 'papeles'; }, 'objeto mapa: «vista» nombra la vista «papeles», que no existe'],
+    [(p) => { mapa(p).acciones = []; }, 'objeto mapa: «acciones» está vacía'],
+    [(p) => { mapa(p).acciones[0].candado = {}; }, 'objeto mapa, mirarlo: el campo «candado» no se conoce'],
+    [(p) => { mapa(p).acciones[0].dibuja = 'hojas'; }, 'objeto mapa, mirarlo: «dibuja» nombra la página «hojas», que no existe'],
+    [(p) => { mapa(p).acciones[0].requiere = { momento: 'tarde' }; }, 'objeto mapa, mirarlo: «requiere.momento» debe ser dia o noche'],
+    [(p) => { delete mapa(p).acciones[0].dice[0].en; }, 'objeto mapa, mirarlo: falta el texto en «en»'],
+    [(p) => { mapa(p).acciones.push(otraAccion()); mapa(p).acciones[1].clave = 'olerlo'; }, 'objeto mapa: «mirarlo» y «olerlo» se pueden hacer a la vez, y no está escrito cuál va primero'],
+  ];
   const probar = (lista, capitulo) => {
     for (const [estropear, esperado] of lista) {
       const prueba = capitulo();
@@ -1548,6 +1930,7 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
   probar(errores, capituloDePrueba);
   probar(erroresConLlave, capituloConLlave);
   probar(erroresConCandado, capituloConCandado);
+  probar(erroresConEstrellas, capituloConEstrellas);
   // Si lo que es de día es el cofre entero, y no solo su acción, no tapa a lo que es de noche.
   const deDiaYDeNoche = capituloConLlave();
   grupoA(deDiaYDeNoche).requiere.momento = 'noche';
@@ -1578,6 +1961,24 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     assert.deepEqual(banderinesMalPintados({ cuerda: { piezas } }, 'cuerda', deberia), esperados, que);
   }
   assert.deepEqual(banderinesMalPintados({}, 'cuerda', [punta, recta]), [], 'si ya llegó la imagen, no hay boceto que mirar');
+
+  // Las estrellas de un boceto: las que pinta, entre otras piezas, y las que debería pintar.
+  const pintada = ([x, y]) => ({ clave: 'estrella', puntos: [[x - 5, y - 5], [x + 5, y - 5], [x + 5, y + 5], [x - 5, y + 5]], color: 0 });
+  const conPintadas = (puntos) => ({ cielo: { piezas: [{ caja: [0, 0, 9, 9], color: 0 }, ...puntos.map(pintada)] } });
+  const [dos, corrida] = [[[50, 50], [90, 60]], [[90, 60], [50, 70]]];
+  assert.deepEqual(estrellasMalPintadas(conPintadas([...dos].reverse()), 'cielo', dos), [], 'en cualquier orden');
+  assert.deepEqual(estrellasMalPintadas(conPintadas(dos.slice(1)), 'cielo', dos), ['boceto cielo: tiene pintadas 1 estrellas, y en los datos hay 2']);
+  assert.deepEqual(estrellasMalPintadas(conPintadas(corrida), 'cielo', dos), ['boceto cielo: no hay ninguna estrella pintada en [50,50], donde dicen los datos']);
+  assert.deepEqual(estrellasMalPintadas({}, 'cielo', dos), [], 'si ya llegó la imagen, no hay boceto que mirar');
+  // Y si caben enteras, en la hoja o en el papel que haya pintado, y no se pisan. (Las pintadas de prueba miden 7 de radio.)
+  const hoja = { x: 400, y: 300, ancho: 100, alto: 80 }; // su sitio en la pantalla no cuenta: el boceto se mide desde su esquina
+  const conPapel = (puntos) => ({ cielo: { piezas: [{ clave: 'papel', puntos: [[20, 0], [80, 0], [80, 80], [20, 80]], color: 0 }, ...conPintadas(puntos).cielo.piezas] } });
+  assert.deepEqual(estrellasMalPuestas(conPintadas(dos), 'cielo', hoja), []);
+  assert.deepEqual(estrellasMalPuestas(conPintadas([[50, 50], [95, 60]]), 'cielo', hoja), ['boceto cielo: la estrella pintada en [95,60] no cabe entera en su dibujo (100 x 80)']);
+  assert.deepEqual(estrellasMalPuestas(conPintadas([[50, 5], [50, 76]]), 'cielo', hoja), ['boceto cielo: la estrella pintada en [50,5] no cabe entera en su dibujo (100 x 80)', 'boceto cielo: la estrella pintada en [50,76] no cabe entera en su dibujo (100 x 80)']);
+  assert.deepEqual(estrellasMalPuestas(conPapel(dos), 'cielo', hoja), ['boceto cielo: la estrella pintada en [90,60] no cabe entera en el papel']);
+  assert.deepEqual(estrellasMalPuestas(conPintadas([[50, 50], [60, 50]]), 'cielo', hoja), ['boceto cielo: las estrellas pintadas en [50,50] y [60,50] se pisan']);
+  assert.deepEqual(estrellasMalPuestas({}, 'cielo', hoja), [], 'si ya llegó la imagen, no hay boceto que mirar');
 
   // Lo que queda debajo de un letrero, de la pausa o de la bandeja: qué se cambia y todos los avisos que tiene que dar.
   const tapados = [
@@ -1767,6 +2168,55 @@ grupo('8b. El recorrido encuentra las trampas puestas a propósito', () => {
   ];
   for (const [trampa, cambiar, esperados] of trampasConCandado) assert.deepEqual(todoLoDelCandado(cambiar), esperados, trampa);
 
+  // Con el mapa: sin él, con él y con sus estrellas ya vistas, en dos lugares y a dos horas (12), y un solo final, de noche y
+  // en «a». El mapa se mira de cerca, y nunca se prueba a usarlo en un sitio.
+  const todoLoDelCielo = (cambiar = () => {}) => {
+    const { cap } = capituloConEstrellas();
+    cambiar(cap.lugares, cap);
+    const nodos = recorrer(cap);
+    return [...problemasDelRecorrido(cap, nodos), ...problemasDelCielo(cap, nodos)];
+  };
+  assert.deepEqual(todoLoDelCielo(), []);
+  const conCielo = recorrer(capituloConEstrellas().cap);
+  assert.equal(conCielo.length, 13);
+  assert.equal(caminoHasta(conCielo.find((nodo) => nodo.final)), 'va a «b» → toca «cama» → toca «gancho» → va a «a» → mira «mapa» de cerca → toca «una»');
+  const conMapa = conCielo.filter(({ estado, final }) => !final && estado.hechas.includes('descolgar'));
+  assert.ok(conMapa.every(({ pasos }) => pasos.filter(({ abierto }) => abierto === 'mapa').length === 1 && !pasos.some(({ usando }) => usando)));
+  const elCielo = ([a]) => a.zonas[2];
+  const sinCondicion = (lugares) => { delete elCielo(lugares).alAcertar.requiere; delete elCielo(lugares).todaviaNo; };
+  const aCiegas = (camino) => `a, cielo: «hacer» se puede hacer sin haber visto las estrellas de la vista «papel» («mirarlo»). Camino: ${camino}`;
+  const trampasConEstrellas = [
+    ['elegir las estrellas no pide nada', sinCondicion, [
+      'la acción «descolgar» no hace falta: se puede terminar sin ella. Camino: va a «b» → toca «cama» → va a «a» → toca «una»',
+      'la acción «mirarlo» no hace falta: se puede terminar sin ella. Camino: va a «b» → toca «cama» → va a «a» → toca «una»',
+      aCiegas('va a «b» → toca «cama» → va a «a»'),
+    ]],
+    ['elegir las estrellas pide llevar el mapa, pero no haberlo visto de noche', (lugares) => { elCielo(lugares).alAcertar.requiere = { tiene: 'mapa' }; }, [
+      'la acción «mirarlo» no hace falta: se puede terminar sin ella. Camino: va a «b» → toca «cama» → toca «gancho» → va a «a» → toca «una»',
+      aCiegas('va a «b» → toca «cama» → toca «gancho» → va a «a»'),
+    ]],
+    // Marcarla como opcional calla el primer aviso, pero no el segundo.
+    ['lo mismo, con el mapa marcado como opcional', (lugares, cap) => { elCielo(lugares).alAcertar.requiere = { tiene: 'mapa' }; cap.objetos[0].acciones[0].opcional = true; }, [aCiegas('va a «b» → toca «cama» → toca «gancho» → va a «a»')]],
+    ['las estrellas se dibujan cuando ya se eligió', (lugares, cap) => { elCielo(lugares).alAcertar.requiere = { tiene: 'mapa' }; cap.objetos[0].acciones[0].requiere = { hecho: ['hacer'] }; }, [
+      'la acción «mirarlo» no se puede hacer en ninguna partida',
+      'a, cielo: las estrellas de la vista «papel» no se pueden dibujar en el cuaderno antes de elegir: habría que memorizarlas',
+    ]],
+    ['el mapa se consigue cuando ya se eligió', (lugares) => { sinCondicion(lugares); lugares[1].zonas[1].acciones[0].requiere = { hecho: ['hacer'] }; }, [
+      'la acción «descolgar» no se puede hacer en ninguna partida',
+      'la acción «mirarlo» no se puede hacer en ninguna partida',
+      'el objeto «mapa» no se lleva en ninguna partida: no se puede conseguir, o se consigue cuando ya no sirve',
+      'a, cielo: las estrellas que hay que buscar están en la vista «papel», que no se puede abrir antes de elegir',
+    ]],
+    ['al ver las estrellas del mapa no se dice nada', (lugares, cap) => { cap.objetos[0].acciones[0].dice = [{ ...dice[0], requiere: { momento: 'dia' } }]; }, [
+      'objeto mapa: al tocarla de noche no dice nada, porque no se cumple el «requiere» de ninguna línea. Camino: va a «b» → toca «cama» → toca «gancho»',
+    ]],
+    ['sin haber visto el mapa, el cielo no dice nada', (lugares) => { elCielo(lugares).todaviaNo = [{ ...dice[0], requiere: { hecho: ['descolgar'] } }]; }, ['una', 'otra', 'mas'].map((cual) =>
+      `a, ${cual}: al tocarla de noche no dice nada, porque no se cumple el «requiere» de ninguna línea. Camino: va a «b» → toca «cama» → va a «a»`
+    )],
+    ['un mapa que no se queda sale solo al verlo, y se termina igual', (lugares, cap) => { delete cap.objetos[0].seQueda; }, []],
+  ];
+  for (const [trampa, cambiar, esperados] of trampasConEstrellas) assert.deepEqual(todoLoDelCielo(cambiar), esperados, trampa);
+
   // El tope: con seis estados cabe justo; con uno menos no se da por bueno nada, ni siquiera lo ya recorrido.
   assert.equal(recorrer(capituloDePrueba().cap, 6).length, 6);
   assert.throws(() => recorrer(capituloDePrueba().cap, 5), /verificación incompleta: hay más de 5 estados/);
@@ -1810,6 +2260,13 @@ grupo('8c. El recorrido avisa de lo que nunca sale', () => {
     ['una pieza de una vista que no sale', (lugares, bocetos, cap) => { cap.vistas[0].fondo = 'de-cerca'; bocetos['de-cerca'] = { piezas: [{ caja: [0, 0, 9, 9], color: 0, requiere: { hecho: ['abrir'], sinHacer: ['abrir'] } }] }; }, ['boceto de-cerca, pieza 1: no se pinta en ninguna partida, porque nunca se cumple su «requiere»']],
   ];
   for (const [que, cambiar, esperados] of casosConCandado) assert.deepEqual(nuncaSale(cambiar, capituloConCandado), esperados, que);
+
+  const casosConEstrellas = [
+    ['con el mapa y el cielo, todo sale: también lo que se dice mientras no se puede elegir', () => {}, []],
+    ['lo que se dice mientras no se puede elegir, con una línea que espera a que se pueda', ([a]) => { a.zonas[2].todaviaNo = [...a.zonas[2].todaviaNo, cuando({ hecho: ['mirarlo'] })]; }, ['a, cielo, todaviaNo: la línea 2 no se dice en ninguna partida']],
+    ['al mirar el mapa, una línea de día en algo que se hace de noche', (lugares, bocetos, cap) => { const [accion] = cap.objetos[0].acciones; accion.dice = [...accion.dice, cuando({ momento: 'dia' })]; }, ['objeto mapa, mirarlo: la línea 2 no se dice en ninguna partida']],
+  ];
+  for (const [que, cambiar, esperados] of casosConEstrellas) assert.deepEqual(nuncaSale(cambiar, capituloConEstrellas), esperados, que);
 });
 
 terminar();

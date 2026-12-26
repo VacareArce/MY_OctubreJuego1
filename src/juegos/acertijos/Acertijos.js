@@ -15,11 +15,11 @@ import { t } from '../../comun/idioma.js';
 import { mostrarDialogo } from '../aventura/dialogo.js';
 import { CAPITULO_1 as CAPITULO } from './capitulos/capitulo-1.js';
 import { BOCETOS_1 as BOCETOS } from './capitulos/capitulo-1-bocetos.js';
-import { crearPartida, irA, llevados, lugarDe, metas, objetoDe, paginas, resolver, seCumple, terminado, tocar, vistaDe, zonaEn, zonasDe } from './reglas.js';
+import { abrirObjeto, crearPartida, irA, llevados, lugarDe, metas, objetoDe, paginas, resolver, seCumple, terminado, tocar, vistaDe, zonaEn, zonasDe } from './reglas.js';
 import { cargar, guardar } from './guardado.js';
 import { encajar } from './encaje.js';
 import { BARRA, haciaDeSalida, HOJA, puntoDeSalida, SALIDA, textoDeSalida, VISTA } from './letreros.js';
-import { ponerDibujo } from './Boceto.js';
+import { ponerBrillos, ponerDibujo } from './Boceto.js';
 import Bandeja from './Bandeja.js';
 import Candado from './Candado.js';
 import Cuaderno, { BotonCuaderno } from './Cuaderno.js';
@@ -40,7 +40,7 @@ const META = {
 // Hacia dónde apunta la flecha de cada lado, en grados (0 = hacia la derecha).
 const GIRO_FLECHA = { derecha: 0, abajo: 90, izquierda: 180, arriba: -90 };
 const DIALOGO_ARRIBA_DESDE_Y = 540; // si lo que se tocó está más abajo que esto, el diálogo de abajo lo taparía: va arriba
-const PROFUNDIDAD = { gatos: 0.5, velo: 1, marcas: 2, barra: 20, adornos: 25, guias: 30 }; // el dibujo del lugar está en 0 y los carteles van desde 60
+const PROFUNDIDAD = { gatos: 0.5, velo: 1, brillos: 1.5, marcas: 2, barra: 20, adornos: 25, guias: 30 }; // el dibujo del lugar está en 0 y los carteles van desde 60
 // De noche, los lugares se ven a través de un velo azul, el mismo de la campaña (aventura/Aventura.js).
 const NOCHE = { color: 0x1b2a5a, alfa: 0.38 };
 // El fundido al cambiar de lugar o de hora. Tiempos en milisegundos.
@@ -52,6 +52,10 @@ const FUNDIDO = {
 };
 // De aquí sale volando lo que se consigue en una vista de cerca, al cerrarla: la página que se acaba de dibujar.
 const CENTRO_DE_VISTA = { x: VISTA.dibujo.x + VISTA.dibujo.ancho / 2, y: VISTA.dibujo.y + VISTA.dibujo.alto / 2 };
+// Milisegundos que tarda la pantalla en responder después de abrir o cerrar algo de cerca. Los botones de abajo de una vista caen
+// encima de la bandeja, y los del cuaderno, encima de los del candado: sin esta espera, un doble toque abriría el mapa y lo
+// cerraría, o al revés.
+const ESPERA_DE_VISTA = 350;
 const TOQUE = { radio: 16, escala: 1.8, duracion: 260 }; // el aro que aparece donde se toca
 // El brillo que marca cada sitio donde se puede usar el objeto seleccionado. Todos iguales: ninguno dice cuál es el bueno.
 const MARCA = { puntas: 4, dentro: 5, fuera: 15, alfaMinimo: 0.35, duracion: 700 }; // late entre opaco y alfaMinimo
@@ -82,7 +86,8 @@ export default class Acertijos extends Phaser.Scene {
     //   'cambiando'  = entrando o saliendo de un lugar, o cambiando de hora: no responde nada
     //   'explorando' = se tocan las zonas, las salidas, la bandeja, el cuaderno y la pausa
     //   'usando'     = igual, pero con un objeto seleccionado: al tocar el dibujo, se usa ahí
-    //   'animando'   = algo se mueve solo (un objeto que vuela, un gato que salta): no responde nada
+    //   'animando'   = algo se mueve solo (un objeto que vuela, un gato que salta), o algo de cerca se acaba de abrir o de
+    //                  cerrar: no responde nada
     //   'dialogo'    = alguien habla: un toque pasa a la línea siguiente
     //   'vista'      = algo se ve de cerca: solo responde su botón de volver
     //   'candado'    = el candado, de cerca: responden sus ruedas y sus botones
@@ -102,7 +107,7 @@ export default class Acertijos extends Phaser.Scene {
     });
     this.estado = cargar(CAPITULO);
     this.lugar = lugarDe(CAPITULO, this.estado.lugar);
-    this.fondo = null; // el dibujo del lugar (ver pintarLugar)
+    this.fondo = []; // el dibujo del lugar y, aparte, lo que en él brilla (ver pintarLugar)
     this.insignias = []; // las metas que se ven arriba (ver pintarMetas)
     this.marcas = []; // los brillos de los sitios donde usar un objeto (ver pintarMarcas)
     this.guias = []; // solo con ?debug (ver pintarGuias)
@@ -161,9 +166,14 @@ export default class Acertijos extends Phaser.Scene {
 
   // ---------- Lo que se ve ----------
 
-  // Pone un dibujo del capítulo. De un boceto se pintan solo las piezas cuyo `requiere` se cumple ahora.
+  // ¿Se pinta ahora esta pieza de un boceto? Solo si se cumple su `requiere`.
+  seVe(pieza) {
+    return seCumple(CAPITULO, this.estado, pieza.requiere);
+  }
+
+  // Pone un dibujo del capítulo: la imagen o, si no existe, su boceto.
   dibujar(clave, tamano, opciones) {
-    return ponerDibujo(this, clave, BOCETOS, tamano, { ...opciones, seVe: (pieza) => seCumple(CAPITULO, this.estado, pieza.requiere) });
+    return ponerDibujo(this, clave, BOCETOS, tamano, { ...opciones, seVe: (pieza) => this.seVe(pieza) });
   }
 
   // El dibujo de una meta o de un objeto, con su centro en (0, 0).
@@ -171,10 +181,13 @@ export default class Acertijos extends Phaser.Scene {
     return this.dibujar(clave, { ancho: META.icono, alto: META.icono }, { centrado: true });
   }
 
-  // El dibujo del lugar. Se vuelve a pintar cuando se hace algo, por si con eso aparece o desaparece una pieza.
+  // El dibujo del lugar y, por encima del velo de la noche, lo que en él brilla. Se vuelven a pintar cuando se hace algo,
+  // por si con eso aparece o desaparece una pieza.
   pintarLugar() {
-    this.fondo?.destroy();
-    this.fondo = this.dibujar(this.lugar.fondo, CAPITULO.dibujo).setPosition(this.encaje.x, this.encaje.y).setScale(this.encaje.escala);
+    this.fondo.forEach((dibujo) => dibujo.destroy());
+    const brillos = ponerBrillos(this, this.lugar.fondo, BOCETOS, { seVe: (pieza) => this.seVe(pieza) }).setDepth(PROFUNDIDAD.brillos);
+    this.fondo = [this.dibujar(this.lugar.fondo, CAPITULO.dibujo), brillos];
+    this.fondo.forEach((dibujo) => dibujo.setPosition(this.encaje.x, this.encaje.y).setScale(this.encaje.escala));
   }
 
   // Los gatos que se mueven por el lugar, cada uno en el centro de su forma y con su ancho.
@@ -282,11 +295,14 @@ export default class Acertijos extends Phaser.Scene {
     this.tocarZona(zona, { x: px, y: py });
   }
 
-  // Toca la casilla de un objeto: queda seleccionado o, si ya lo estaba, se suelta.
+  // Toca la casilla de un objeto. Uno que se mira de cerca se abre; cualquier otro queda seleccionado o, si ya lo estaba, se
+  // suelta. En los dos casos, el que estuviera seleccionado antes deja de estarlo.
   tocarObjeto(objeto) {
     if (!this.responde()) return;
-    this.bandeja.elegir(objeto === this.bandeja.elegido ? null : objeto);
+    const seAbre = Boolean(objetoDe(CAPITULO, objeto).vista);
+    this.bandeja.elegir(seAbre || objeto === this.bandeja.elegido ? null : objeto);
     this.explorar();
+    if (seAbre) this.verDeCerca(abrirObjeto(CAPITULO, this.estado, objeto));
   }
 
   // Aplica las reglas a lo que se tocó y muestra lo que pasó. `zona` es null si ahí no hay ninguna, y `toque`, el
@@ -306,21 +322,12 @@ export default class Acertijos extends Phaser.Scene {
       this.abrirCandado(resultado, sitio);
       return;
     }
-    const antes = this.estado;
-    const seHizo = resultado.tipo === 'acierto' || resultado.tipo === 'accion';
-    if (seHizo) {
-      // Se guarda antes de animar: así no se pierde si se sale a medias.
-      this.estado = estado;
-      guardar(CAPITULO, estado);
-      // Lo usado ya no está seleccionado. Su casilla sigue marcada hasta mostrarLoHecho: apagarla ahora diría, antes
-      // de que llegue el gato, que ese era el sitio bueno.
-      this.bandeja.elegido = null;
-    }
     if (resultado.vista) {
-      // Lo que se dice sale encima de la vista. Lo que cambia en la pantalla espera a que se cierre, que es cuando se ve.
-      this.abrirVista(resultado.vista, resultado.dice, () => (seHizo ? this.mostrarLoHecho(antes, CENTRO_DE_VISTA, () => this.seguir()) : this.seguir()));
+      this.verDeCerca({ estado, resultado });
       return;
     }
+    const antes = this.estado;
+    const seHizo = this.anotar(estado);
     // Lo que se ve después del toque (o cuando llega el gato, si salta) y lo que se dice.
     const contar = (alTerminar) => {
       if (seHizo) this.mostrarLoHecho(antes, sitio, (llegaAlgo) => this.hablar(resultado.dice, arriba || llegaAlgo, alTerminar));
@@ -329,6 +336,18 @@ export default class Acertijos extends Phaser.Scene {
     const gato = this.gatos[zona?.grupo?.persigue];
     if (gato && ['acierto', 'error'].includes(resultado.tipo)) this.perseguir(gato, sitio, contar);
     else contar();
+  }
+
+  // Pasa a `estado`, si es otro porque se hizo una acción, y lo guarda antes de animar nada: así no se pierde si se sale a
+  // medias. Devuelve si se hizo algo.
+  anotar(estado) {
+    if (estado === this.estado) return false; // las reglas devuelven el mismo si no cambia nada
+    this.estado = estado;
+    guardar(CAPITULO, estado);
+    // Lo usado ya no está seleccionado. Su casilla sigue marcada hasta mostrarLoHecho: apagarla ahora diría, antes
+    // de que llegue el gato, que ese era el sitio bueno.
+    this.bandeja.elegido = null;
+    return true;
   }
 
   // Lo que cambia en la pantalla al hacer una acción: el dibujo, las metas, el cuaderno y la bandeja, donde la casilla de
@@ -395,9 +414,24 @@ export default class Acertijos extends Phaser.Scene {
     };
   }
 
+  // Al abrir o cerrar algo de cerca: la pantalla no responde a nada durante un momento, y después se hace `hacer`.
+  trasUnMomento(hacer) {
+    this.modo = 'animando';
+    this.time.delayedCall(ESPERA_DE_VISTA, hacer);
+  }
+
   cerrarVista() {
     this.vista.cerrar();
     this.vista = null;
+  }
+
+  // Abre la vista de una zona o de un objeto, con lo que dijeron las reglas al tocarlo. Lo que se dice sale encima de la vista;
+  // lo que cambia en la pantalla espera a que se cierre, que es cuando se ve.
+  verDeCerca({ estado, resultado }) {
+    const antes = this.estado;
+    const seHizo = this.anotar(estado);
+    const seguir = () => this.trasUnMomento(() => this.seguir());
+    this.abrirVista(resultado.vista, resultado.dice, () => (seHizo ? this.mostrarLoHecho(antes, CENTRO_DE_VISTA, seguir) : seguir()));
   }
 
   // Abre una vista (su clave, en los datos) y, encima, dice lo que haya que decir. `alCerrar` es lo que pasa al volver.
@@ -408,17 +442,21 @@ export default class Acertijos extends Phaser.Scene {
     };
     this.vista = new Vista(this, { botones: [['acertijos.vista.volver', this.soloEn('vista', volver)]] });
     this.vista.poner(this.dibujar(vistaDe(CAPITULO, clave).fondo, VISTA.dibujo));
-    this.hablar(lineas, false, () => {
-      this.modo = 'vista';
-    });
+    this.hablar(lineas, false, () =>
+      this.trasUnMomento(() => {
+        this.modo = 'vista';
+      })
+    );
   }
 
   // Abre el candado de una acción. `sitio` es dónde está en el lugar: de ahí sale lo que haya dentro.
   abrirCandado({ accion, candado }, sitio) {
-    this.modo = 'candado';
+    this.trasUnMomento(() => {
+      this.modo = 'candado';
+    });
     const volver = () => {
       this.cerrarVista();
-      this.seguir();
+      this.trasUnMomento(() => this.seguir());
     };
     this.vista = new Candado(this, {
       datos: candado,
@@ -447,7 +485,7 @@ export default class Acertijos extends Phaser.Scene {
       return;
     }
     this.estado = estado;
-    guardar(CAPITULO, estado); // antes de animar, como en tocarZona
+    guardar(CAPITULO, estado); // antes de animar, como en anotar
     this.vista.abrirse(() => {
       this.cerrarVista();
       this.mostrarLoHecho(antes, sitio, (llegaAlgo) => this.hablar(resultado.dice, llegaAlgo || sitio.y > DIALOGO_ARRIBA_DESDE_Y));
@@ -458,15 +496,20 @@ export default class Acertijos extends Phaser.Scene {
   // debajo, con las ruedas como se dejaron.
   abrirCuaderno() {
     const delanteDe = this.modo;
-    this.modo = 'cuaderno';
+    this.trasUnMomento(() => {
+      this.modo = 'cuaderno';
+    });
     this.hojaNueva = false;
     this.botonCuaderno.marcar(false);
     const cuaderno = new Cuaderno(this, paginas(CAPITULO, this.estado), {
       dibujar: (clave) => this.dibujar(clave, HOJA.dibujo),
-      alCerrar: this.soloEn('cuaderno', () => {
+      responde: () => this.modo === 'cuaderno',
+      alCerrar: () => {
         cuaderno.cerrar();
-        this.modo = delanteDe;
-      }),
+        this.trasUnMomento(() => {
+          this.modo = delanteDe;
+        });
+      },
     });
   }
 

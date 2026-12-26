@@ -119,6 +119,11 @@ Desde el 2026-12-25, los lugares del capítulo 1 que ya se pueden jugar se ven c
 | Los dibujos de las ruedas: un pez, una huella de gato, un ancla y una concha | El candado | `dibujo-pez.png`, `dibujo-huella.png`, `dibujo-ancla.png`, `dibujo-concha.png` |
 | El cuaderno: su botón, la hoja con sus anillas y la hojita que vuela hasta él | Arriba a la izquierda, y al abrirlo | Sin decidir: puede quedarse hecho con código (`Cuaderno.js`) |
 | La página de los banderines, a lápiz | El cuaderno, después de mirarlos | `cuaderno-banderines.png` |
+| El mapa, de cerca y de día: un papel enrollado por arriba y por abajo, en blanco salvo una lunita en la esquina de arriba a la derecha | Al tocarlo en la bandeja | `vista-mapa.png` |
+| El mapa, de cerca y de noche: el mismo papel a oscuras, con la lunita, el camino y las siete estrellas brillando | Lo mismo, de noche | Sin decidir: irá en un archivo aparte, encima del de día |
+| La página de las estrellas, a lápiz | El cuaderno, después de ver la tinta | `cuaderno-estrellas.png` |
+| Los tres grupos de estrellas: un triángulo de seis, un zigzag de cinco y un cazo de siete | La cubierta, solo de noche | Sin decidir: irán en un archivo aparte, encima de la cubierta y sin el velo de la noche |
+| El cielo y el mar oscuros | El muelle y la cubierta, solo de noche | Sin decidir: irán en un archivo aparte, encima de cada lugar |
 | La vela recogida, con las tres vueltas de cuerda y el nudo en lo alto del mástil que las sujeta | La cubierta, hasta que Lois deshace el nudo | Sin decidir: irá en un archivo aparte, encima de la cubierta |
 | La vela suelta, y la cuerda deshecha colgando del mástil | La cubierta, después | Sin decidir: irá en un archivo aparte, encima de la cubierta |
 | El camarote: la escalera, el ojo de buey, la hamaca con su almohada vacía, Lestat dormido en la otra mitad y la mesa | El capítulo 1 | `capitulo-1-camarote.png` |
@@ -142,6 +147,10 @@ Al llegar una imagen con ese nombre, el juego la usa en lugar del boceto, que en
 **Los banderines son la clave del baúl, y se dibujan en cinco sitios que tienen que coincidir:** colgados en el muelle, de cerca, en la página del cuaderno, pintados en la tapa y en las ruedas. Cada uno se reconoce por su forma (cuadrado, cola de golondrina, redondo y triángulo, de izquierda a derecha en el muelle) y por lo que lleva dentro (una concha, una huella, un pez y un ancla), nunca por el color. En la tapa van solo las formas, sin dibujo: triángulo, cuadrado y cola de golondrina, cada una encima de su rueda. Si llega antes la imagen de un dibujo suelto (`dibujo-ancla.png`), su boceto **no se borra** todavía: lo siguen usando los banderines del muelle, de la vista y del cuaderno mientras sean bocetos. Si se borra, el revisor avisa.
 
 **En el dibujo de la cubierta, la vela y el baúl no van:** cambian al resolver su acertijo, así que se dibujan aparte: la vela, recogida y suelta; el baúl, cerrado y abierto. El nudo tiene que verse de lejos y quedar en lo alto del mástil, separado de los otros tres sitios a los que puede ir la luz (la baranda de la derecha, el pie del mástil y el barril).
+
+**Las estrellas del mapa se dibujan en tres sitios que tienen que coincidir:** en el cielo de la cubierta, en el mapa y en la página del cuaderno. Son siete, con la misma forma y al derecho; solo cambia el tamaño. Los otros dos grupos del cielo se distinguen de ese por cuántas estrellas tienen y por su forma, nunca por el color. En la cubierta, los tres van en la parte de arriba (hasta los 490 de alto en un dibujo de 1080 × 1350), separados y sin nada delante: el cuaderno abierto tapa de ahí para abajo, y así se comparan. Si cambian de sitio o de forma, se miden otra vez en los datos (`estrellas`).
+
+**La lunita del mapa es la pista de su acertijo:** de día es lo único dibujado en el papel, y tiene que verse de un vistazo en un teléfono.
 
 **En el dibujo del camarote tiene que verse que en la hamaca hay sitio:** Lestat ocupa solo la mitad izquierda, y en la derecha hay una almohada sin nadie. El camarote se dibuja de día; la noche es el velo azul más lo que se ponga encima.
 

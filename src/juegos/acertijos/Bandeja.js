@@ -2,7 +2,8 @@
 //
 // Se parece a la de la campaña (aventura/Inventario.js), pero aquí las casillas se tocan. Está siempre a la vista:
 // las casillas vacías se ven como huecos, para que se note cuánto cabe y dónde va a caer lo que se recoja.
-// Qué se lleva lo dicen las reglas (llevados); qué pasa al tocar una casilla lo decide la escena.
+// Qué se lleva lo dicen las reglas (llevados); qué pasa al tocar una casilla (seleccionar el objeto, o abrirlo si es de los
+// que se miran de cerca) lo decide la escena.
 import { COLORES, LETRA, estiloTexto } from '../../comun/config.js';
 import { hacerTocable } from '../../comun/interfaz.js';
 import { sonar } from '../../comun/sonido.js';

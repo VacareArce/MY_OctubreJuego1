@@ -44,12 +44,14 @@ export function tocablesDe(lugar) {
 }
 
 // Cada acción del capítulo, con el objeto que da y la página que dibuja (si lo hace), y todas las condiciones que
-// pide: las suyas y las de su zona o su grupo. [{ clave, da, dibuja, condiciones }, …]
+// pide: las suyas y las de su zona o su grupo. Las de un objeto que se mira de cerca piden, además, llevarlo.
+// [{ clave, da, dibuja, condiciones }, …]
 function fichasDeAcciones(cap) {
-  return cap.lugares.flatMap(tocablesDe).flatMap((zona) => {
-    const acciones = zona.elegir ? [zona.alAcertar] : (zona.acciones ?? []);
-    return acciones.map(({ clave, da, dibuja, requiere }) => ({ clave, da, dibuja, condiciones: [zona.requiere, requiere].filter(Boolean) }));
-  });
+  const ficha = ({ clave, da, dibuja, requiere }, laDeSuSitio) => ({ clave, da, dibuja, condiciones: [laDeSuSitio, requiere].filter(Boolean) });
+  return [
+    ...cap.lugares.flatMap(tocablesDe).flatMap((zona) => (zona.elegir ? [zona.alAcertar] : (zona.acciones ?? [])).map((accion) => ficha(accion, zona.requiere))),
+    ...(cap.objetos ?? []).flatMap((objeto) => (objeto.acciones ?? []).map((accion) => ficha(accion, { tiene: objeto.clave }))),
+  ];
 }
 
 // Las claves de todas las acciones que se pueden hacer en el capítulo.
@@ -152,7 +154,7 @@ const hacer = (cap, estado, tipo, { clave: accion, dice }, usando) => ({
 //   { tipo: 'momento', momento, dice } era un interruptor: se hace de noche o de día (`momento` es el nuevo)
 //   { tipo: 'candado', accion, candado } hay que abrir ese candado (es el de los datos): no cambia nada hasta acertar
 //                                      con `resolver`
-//   { tipo: 'mirar', dice }            solo se mira
+//   { tipo: 'mirar', dice }            solo se mira, o es un grupo del que todavía no se puede elegir (dice su `todaviaNo`)
 //   { tipo: 'vista' }                  solo se mira, de cerca y sin decir nada
 //   { tipo: 'no-sirve', dice }         el objeto seleccionado no hace nada ahí: no cambia nada
 //   { tipo: 'nada' }                   no hay nada que hacer ahí
@@ -162,7 +164,8 @@ const hacer = (cap, estado, tipo, { clave: accion, dice }, usando) => ({
 // cuando se cumple con el estado de ANTES del toque: al acostarse de día se dice lo que es de día, y lo que se
 // dice al acertar todavía no cuenta esa acción como hecha.
 export function tocar(cap, estado, clave, usando = null) {
-  const objeto = llevados(cap, estado).includes(usando) ? usando : null; // solo se usa lo que se lleva
+  // Solo se usa lo que se lleva, y no lo que se mira de cerca: con uno de esos es un toque normal, como sin nada en la mano.
+  const objeto = llevados(cap, estado).includes(usando) && !objetoDe(cap, usando).vista ? usando : null;
   const queSeDice = (lineas) => seDice(cap, estado, lineas, objeto);
   const sinNada = () => ({ estado, resultado: objeto ? { tipo: 'no-sirve', dice: queSeDice(objetoDe(cap, objeto).siNoSirve) } : { tipo: 'nada' } });
 
@@ -171,6 +174,8 @@ export function tocar(cap, estado, clave, usando = null) {
 
   const { grupo, interruptor, acciones = [] } = zona;
   if (grupo && !estado.hechas.includes(grupo.alAcertar.clave)) {
+    // Si todavía no se puede elegir, da igual cuál se toque: ni la buena acierta ni las demás son un error.
+    if (!seCumple(cap, estado, grupo.alAcertar.requiere, objeto)) return { estado, resultado: { tipo: 'mirar', dice: queSeDice(grupo.todaviaNo) } };
     return zona.buena ? hacer(cap, estado, 'acierto', grupo.alAcertar, objeto) : { estado, resultado: { tipo: 'error', dice: queSeDice(zona.responde) } };
   }
 
@@ -193,6 +198,20 @@ export function tocar(cap, estado, clave, usando = null) {
 
   if (!todoVale || (!mirar && !deCerca)) return sinNada();
   return { estado, resultado: { ...(mirar ? { tipo: 'mirar', dice: queSeDice(mirar) } : { tipo: 'vista' }), ...deCerca } };
+}
+
+// Abre de cerca un objeto que se lleva (`clave`): uno de los que tienen `vista`, que no se seleccionan. Devuelve
+// { estado, resultado }, como tocar():
+//   { tipo: 'accion', accion, dice, vista }  al abrirlo se hizo una de sus acciones: queda hecha
+//   { tipo: 'vista', vista }                 solo se mira, sin decir nada
+//   { tipo: 'nada' }                         no se lleva, o no es de los que se abren
+export function abrirObjeto(cap, estado, clave) {
+  const { vista, acciones = [] } = objetoDe(cap, clave) ?? {};
+  if (!vista || !llevados(cap, estado).includes(clave)) return { estado, resultado: { tipo: 'nada' } };
+  const accion = acciones.find((una) => !estado.hechas.includes(una.clave) && seCumple(cap, estado, una.requiere));
+  if (!accion) return { estado, resultado: { tipo: 'vista', vista } };
+  const { estado: nuevo, resultado } = hacer(cap, estado, 'accion', accion);
+  return { estado: nuevo, resultado: { ...resultado, vista } };
 }
 
 // Prueba a abrir el candado de una acción (`clave`) con lo que enseñan sus ruedas: `respuesta` es la lista de sus

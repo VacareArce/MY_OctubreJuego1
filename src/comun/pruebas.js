@@ -11,12 +11,13 @@
 //   pruebas.reiniciarCapitulo()   abre los acertijos con la partida del capítulo recién empezada
 //   pruebas.acertijos()           en qué modo está la pantalla de los acertijos y cómo va la partida
 //   pruebas.momento('noche')      hace de noche en los acertijos sin ir a la hamaca ('dia' para volver)
+//   pruebas.lugar('cubierta')     lleva a un lugar de los acertijos sin recorrer los demás
 //   pruebas.objeto('espejo')      da un objeto de los acertijos sin ir a buscarlo
 //   pruebas.accion('mirar-banderines')  deja hecha una acción de los acertijos, sin hacerla
 import { ANCHO, ALTO, NITIDEZ } from './config.js';
 import { estadoDelSonido } from './sonido.js';
 import { CAPITULO_1 } from '../juegos/acertijos/capitulos/capitulo-1.js';
-import { accionesDe, accionesDeObjeto, crearPartida, llevados, metas, MOMENTOS, paginas } from '../juegos/acertijos/reglas.js';
+import { accionesDe, accionesDeObjeto, crearPartida, llevados, lugarDe, metas, MOMENTOS, paginas } from '../juegos/acertijos/reglas.js';
 import { cargar, guardar } from '../juegos/acertijos/guardado.js';
 
 const NIVEL_DE_GATOS = 'NivelAtrapaGatos';
@@ -121,6 +122,15 @@ export function instalarPruebas(juego) {
       return true;
     },
 
+    // Lleva a un lugar de los acertijos ('muelle', 'cubierta', 'camarote') sin cruzar las salidas.
+    // Devuelve false si ese lugar no existe.
+    lugar(cual) {
+      if (!lugarDe(CAPITULO_1, cual)) return false;
+      guardar(CAPITULO_1, { ...cargar(CAPITULO_1), lugar: cual });
+      escena().scene.start('Acertijos');
+      return true;
+    },
+
     // Da un objeto de los acertijos: deja hecha la acción con la que se consigue y los abre donde iban.
     // Devuelve lo que se lleva después (si el objeto ya no hace falta para nada, no aparece).
     objeto(cual) {
@@ -130,7 +140,8 @@ export function instalarPruebas(juego) {
     },
 
     // Deja hecha una acción de los acertijos (por su clave en los datos) y los abre donde iban: 'mirar-banderines'
-    // dibuja su página en el cuaderno, 'abrir-baul' abre el baúl… Devuelve false si esa acción no existe.
+    // dibuja su página en el cuaderno, 'abrir-baul' abre el baúl, 'ver-tinta' es haber visto el mapa de noche… Devuelve
+    // false si esa acción no existe.
     accion(cual) {
       if (!accionesDe(CAPITULO_1).includes(cual)) return false;
       const partida = cargar(CAPITULO_1);

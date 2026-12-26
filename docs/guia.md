@@ -25,7 +25,7 @@ Corre siete comprobaciones seguidas y al final dice cuáles pasaron. Si una fall
 |---|---|---|
 | Linter | Nombres mal escritos, cosas que se importan y no se usan, claves repetidas en una lista | `npm run lint` |
 | Campaña | Datos y textos de la aventura, una partida automática, reglas y guardado | `npm run revisar` |
-| Acertijos | Datos, textos y zonas del capítulo, los cruces de las cuerdas, las reglas, todas las partidas posibles (que ninguna se quede sin final y que nunca se lleve más de lo que cabe), todas las combinaciones del candado y el guardado | `node herramientas/revisar_acertijos.mjs` |
+| Acertijos | Datos, textos y zonas del capítulo, los cruces de las cuerdas, que las estrellas del mapa sean las del cielo, las reglas, todas las partidas posibles (que ninguna se quede sin final y que nunca se lleve más de lo que cabe), todas las combinaciones del candado y el guardado | `node herramientas/revisar_acertijos.mjs` |
 | Textos | Que cada clave pedida con `t()` exista, que no sobren claves y que a ningún texto le falte un idioma | `node herramientas/revisar_textos.mjs` |
 | Minijuegos y sonido | Que las imágenes y los sonidos existan, que los datos cuadren y que las reglas del jardín y de la pesca funcionen | `node herramientas/revisar_minijuegos.mjs` |
 | Documentación | Que `docs/` esté al día con el código | `npm run docs -- --comprobar` |
@@ -152,8 +152,9 @@ En local (`npm run dev`) o con `?debug`, la consola del navegador tiene `window.
 | `pruebas.reiniciarCapitulo()` | borra lo hecho en el capítulo de los acertijos y lo abre desde el principio |
 | `pruebas.acertijos()` | con los acertijos abiertos: el modo de la pantalla, el estado de la partida, lo que se lleva, el objeto seleccionado, las páginas del cuaderno, las metas listas y, si está abierto, lo que enseña el candado |
 | `pruebas.momento('noche')` | hace de noche en los acertijos sin ir a la hamaca; con `'dia'`, vuelve el día |
+| `pruebas.lugar('cubierta')` | lleva a un lugar de los acertijos sin recorrer los demás |
 | `pruebas.objeto('espejo')` | da un objeto de los acertijos sin ir a buscarlo |
-| `pruebas.accion('abrir-baul')` | deja hecha una acción de los acertijos, por su clave; con `'mirar-banderines'`, dibuja su página en el cuaderno |
+| `pruebas.accion('abrir-baul')` | deja hecha una acción de los acertijos, por su clave; con `'mirar-banderines'` o `'ver-tinta'`, dibuja su página en el cuaderno |
 
 Para agregar un atajo, sumarlo al objeto de `instalarPruebas` con un comentario de una línea. En el juego publicado no existe.
 
@@ -326,7 +327,12 @@ Después de publicar el capítulo, las claves de sus lugares, zonas y acciones n
 
 ## Agregar un objeto a un capítulo de acertijos
 
-Un objeto se recoge en un sitio y se usa en otro: se toca en la bandeja y después se toca dónde. El ejemplo es el espejo del capítulo 1. Todo va en `capitulos/capitulo-1.js`, menos el dibujo.
+Un objeto se recoge en un sitio y sale en la bandeja. Al tocarlo ahí pasa una de estas dos cosas, nunca las dos:
+
+- **Se selecciona,** si sirve para usarlo en algún sitio: después se toca dónde. El ejemplo es el espejo, y es lo que explica esta receta.
+- **Se abre,** si lo que tiene de interesante es él mismo: algo que se lee o se mira de cerca. El ejemplo es el mapa. Lleva `vista` en vez de `siNoSirve` (ver la receta siguiente).
+
+Todo va en `capitulos/capitulo-1.js`, menos el dibujo.
 
 1. **El objeto,** en la lista `objetos`:
 
@@ -348,6 +354,38 @@ Un objeto se recoge en un sitio y se usa en otro: se toca en la bandeja y despu�
 5. **Comprobarlo:** `node herramientas/revisar_acertijos.mjs` avisa si nadie lo da, si no sirve para nada, si se queda en la bandeja para siempre, si se pueden llevar más de cuatro a la vez o si en algún sitio no dice nada. Para tenerlo sin ir a buscarlo: `pruebas.objeto('espejo')` en la consola.
 
 No hay que escribir cuándo se va: sale solo de la bandeja cuando ya no queda ninguna acción que lo pida. Si tiene que quedarse siempre, como el mapa, lleva `seQueda: true`. Después de publicar, su clave no se renombra.
+
+## Que un objeto se mire de cerca
+
+Al tocarlo en la bandeja se abre en grande, en vez de quedar seleccionado. El ejemplo es el mapa del capítulo 1.
+
+1. **El objeto** lleva `vista`, y no lleva `siNoSirve`. Lo que se hace una sola vez al abrirlo va en `acciones`, como en una zona:
+
+   ```js
+   { clave: 'mapa', nombre: { es: 'el mapa', en: 'the map' }, icono: 'objeto-mapa', seQueda: true,
+     vista: 'mapa',
+     acciones: [{ clave: 'ver-tinta', requiere: { momento: 'noche' }, dibuja: 'estrellas', dice: [{ es: '…', en: '…' }] }] },
+   ```
+
+   Si no toca hacer ninguna acción, se abre y no se dice nada. Con `seQueda: true` se puede volver a mirar siempre; sin ella, sale de la bandeja cuando se hayan hecho todas sus acciones.
+2. **La vista,** en la lista `vistas`: `{ clave: 'mapa', fondo: 'vista-mapa' }`.
+3. **Su dibujo,** un boceto de 500 × 510 (`VISTA.dibujo`, en `letreros.js`). Para que cambie de noche, sus piezas llevan `requiere: { momento: 'noche' }`. Una vista no lleva el velo azul: su noche se pinta entera, también el fondo.
+4. **Lo que espera a haberlo visto** lo pide con `requiere: { hecho: ['ver-tinta'] }`. Con `usando` no se puede pedir: no se selecciona nunca, y el revisor avisa.
+5. **Comprobarlo:** en la consola, `pruebas.objeto('mapa')` lo da, y `pruebas.momento('noche')` hace de noche.
+
+## Algo que brilla de noche
+
+De noche, todo el dibujo de un lugar se ve a través de un velo azul, que apaga hasta lo que debería brillar. Para que una pieza de un boceto se vea con su color de verdad:
+
+```js
+{ puntos: [ … ], color: LUNA, requiere: { momento: 'noche' }, brilla: true },
+```
+
+- Se pinta por encima del velo y también por delante de todo lo demás del lugar, gatos incluidos: va donde no haya nada que la tape.
+- Sin fondo oscuro no parece que brille. El cielo y el mar de noche son piezas normales, sin `brilla`, que se pintan encima de los de día.
+- El resplandor se hace con dos o tres formas, cada vez más pequeñas y más claras. El ejemplo es `grupoDeEstrellas`, en `capitulo-1-bocetos.js`.
+
+**Para cambiar las estrellas del rumbo** no se tocan los bocetos: están en `FIGURAS`, `EN_EL_CIELO` y `EN_EL_MAPA`, en `capitulo-1.js`, y con esas listas se pintan el cielo, el mapa y el cuaderno. El revisor avisa si las del mapa no son las del grupo `bueno`, si dos grupos se confunden, si algo tapa una estrella, si están demasiado juntas o si no caben en el papel del mapa o en la hoja del cuaderno (`e`, en `EN_EL_MAPA`, cambia el tamaño en los dos).
 
 ## Agregar un candado
 
@@ -382,7 +420,7 @@ Lo que ella mira y es una pista queda dibujado en su cuaderno, que se abre en cu
    ```
 
 2. **Cuándo se dibuja:** la acción que la consigue lleva `dibuja: 'banderines'`. Si el capítulo se puede terminar sin hacerla, lleva además `opcional: true`.
-3. **Para verla de cerca** antes de dibujarla, la zona lleva `vista: '…'`, con la clave de una de las `vistas` del capítulo. Es aparte: una acción puede dibujar una página sin abrir ninguna vista.
+3. **Para verla de cerca** antes de dibujarla, la zona (o el objeto) lleva `vista: '…'`, con la clave de una de las `vistas` del capítulo. Es aparte: una acción puede dibujar una página sin abrir ninguna vista.
 4. **Su dibujo:** un boceto con el nombre de `dibujo`, de 460 × 240 (`HOJA.dibujo`, en `letreros.js`).
 5. **Comprobarla:** el revisor avisa si ninguna acción la dibuja o si falta su nombre en algún idioma. Para tenerla sin ir a buscarla: `pruebas.accion('mirar-banderines')` en la consola.
 
@@ -392,7 +430,7 @@ No se guarda nada nuevo: el cuaderno se calcula a partir de lo hecho.
 
 Se escribe `requiere: { momento: 'noche' }` en lo que tenga que cambiar. Sirve en tres sitios:
 
-- **En una pieza de un boceto** (`capitulo-1-bocetos.js`): solo se pinta de noche. El ejemplo es la luna del ojo de buey. De noche todo se ve a través del velo azul, también esa pieza: conviene elegir un color más vivo de lo que se quiere ver.
+- **En una pieza de un boceto** (`capitulo-1-bocetos.js`): solo se pinta de noche. El ejemplo es la luna del ojo de buey. De noche todo se ve a través del velo azul, también esa pieza: conviene elegir un color más vivo de lo que se quiere ver, o ponerle `brilla` (ver «Algo que brilla de noche»).
 - **En una línea de texto** (`capitulo-1.js`): solo se dice de noche. Hay que dejar otra para el día, o el revisor avisa de que a esa hora no se dice nada.
 
   ```js

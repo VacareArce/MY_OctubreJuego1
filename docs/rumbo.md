@@ -24,19 +24,19 @@ Se suma un músico. Hoy el juego no tiene ningún sonido.
 - **Cómo se sabe que está:** él tiene la guía (`docs/sonido.md`), está hablado lo de «Para hablar con él» y existe una primera pieza para oírla en un teléfono.
 - **Ya está preparado dónde entra el sonido** (10.a, en el carril de código): con una pieza suya en la mano, se sigue «Agregar un sonido», en `docs/guia.md`.
 
-### Código · 9.e: el motor de los acertijos, etapa 4
+### Código · 9.e: el motor de los acertijos, etapa 5
 
 El plan completo, con sus nueve etapas, está en `docs/motor-de-acertijos.md`. Aprobado el 2026-12-25.
 
-**Las etapas 1 (el esqueleto y la amarra), 2 (el día y la noche) y 3 (la bandeja y el espejo) se hicieron el 2026-12-25. Falta probarlas en un teléfono de verdad,** sobre todo para saber si se entiende sin ayuda que la hamaca se puede tocar y que un objeto se toca primero en la bandeja.
+**Las etapas 1 a 4 (el esqueleto y la amarra, el día y la noche, la bandeja y el espejo, y el baúl con el cuaderno) se hicieron el 2026-12-25. Falta probarlas en un teléfono de verdad,** sobre todo para saber si se entiende sin ayuda que la hamaca se puede tocar, que un objeto se toca primero en la bandeja y que la forma de la tapa del baúl dice qué banderín mirar.
 
-**La etapa 4 (el baúl: el candado y el cuaderno) se hizo el 2026-12-25. Falta probarla en un teléfono de verdad,** sobre todo para saber si se entiende sin ayuda que la forma de la tapa dice qué banderín mirar. La construyó un agente, la leyó un revisor y se jugó entera en el navegador. Lo que sigue es la etapa 5: el mapa de noche y las estrellas, con la que se juegan los cinco acertijos.
+**La etapa 5 (el mapa y el rumbo) se hizo el 2026-12-26: con ella se juegan los cinco acertijos del capítulo 1. Falta probarla en un teléfono de verdad,** sobre todo para saber si la lunita del mapa basta como pista y si el rumbo resulta demasiado fácil. La construyó un agente, la leyó un revisor y se jugó en el navegador. Lo que sigue es la etapa 6: el arte temporal con imágenes hechas con IA, y que la juegue alguien que no sepa las respuestas.
 
-La ficha de la etapa 4:
+La ficha de la etapa 5:
 
-- **Qué cambia para quien juega:** todavía nada desde el menú. Abriendo el juego con `?nivel=Acertijos` hay un baúl en la cubierta, cerrado con un candado de tres ruedas con dibujos. La clave está a la vista en otro lugar: los banderines del muelle. Al mirarlos, ella los dibuja en un cuaderno que se puede abrir en cualquier sitio, también delante del candado, para no tener que memorizarlos. Dentro del baúl está el mapa. Es el tercer acertijo, y el capítulo pasa a tener tres metas.
-- **Qué queda fuera:** lo que el mapa enseña de noche, las estrellas, las pistas, el final de verdad, la entrada en el menú y los dibujos. En esta etapa la tercera meta se da por lista al abrir el baúl; en la siguiente pasa a ser el rumbo.
-- **Cómo se sabe que está:** `npm run comprobar` pasa; el revisor prueba todas las combinaciones del candado, comprueba que solo una abre y que es la que sale de los banderines; equivocarse no cambia nada; el cuaderno se abre desde el candado; y se juega en tamaño de teléfono y en los dos idiomas.
+- **Qué cambia para quien juega:** todavía nada desde el menú. Abriendo el juego con `?nivel=Acertijos`, el mapa se puede mirar de cerca tocándolo en la bandeja. De día está en blanco, salvo una lunita en una esquina; de noche aparece una ruta que brilla y, al final, un grupo de estrellas, que ella dibuja en el cuaderno. De noche, en la cubierta, el cielo es oscuro y tiene tres grupos de estrellas: tocar el que dibuja el mapa fija el rumbo. Con esto se juegan los cinco acertijos del capítulo.
+- **Qué queda fuera:** las pistas, el comienzo y el final de verdad (la salida del barco y el reverso del mapa), la entrada en el menú y los dibujos.
+- **Cómo se sabe que está:** `npm run comprobar` pasa; el revisor comprueba que las estrellas del mapa son uno solo de los grupos del cielo y que no se puede fijar el rumbo sin haber visto la tinta; la meta del rumbo ya no se cumple con solo abrir el baúl; equivocarse de estrellas responde y no rompe nada; y se juega en tamaño de teléfono y en los dos idiomas.
 
 ### Esperando un teléfono · 10.a: la tubería del sonido
 

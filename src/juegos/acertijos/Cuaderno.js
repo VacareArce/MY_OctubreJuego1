@@ -78,9 +78,11 @@ export class BotonCuaderno {
 export default class Cuaderno extends Vista {
   //   paginas = las que ya están dibujadas, como están en los datos.
   //   dibujar = función que recibe el nombre de un dibujo y lo pone en la escena, con su esquina en (0, 0).
-  constructor(escena, paginas, { dibujar, alCerrar }) {
-    const otra = ['acertijos.cuaderno.otra', () => this.pasarHoja()];
-    super(escena, { medidas: HOJA, profundidad: PROFUNDIDAD.hoja, velo: VELO, botones: [...(paginas.length > 1 ? [otra] : []), ['comun.cerrar', alCerrar]] });
+  //   responde = función que dice si ahora se pueden tocar sus botones.
+  constructor(escena, paginas, { dibujar, responde, alCerrar }) {
+    const otra = ['acertijos.cuaderno.otra', () => responde() && this.pasarHoja()];
+    const cerrar = ['comun.cerrar', () => responde() && alCerrar()];
+    super(escena, { medidas: HOJA, profundidad: PROFUNDIDAD.hoja, velo: VELO, botones: [...(paginas.length > 1 ? [otra] : []), cerrar] });
     this.paginas = paginas;
     this.dibujar = dibujar;
     this.abierta = paginas.length - 1; // cuál se está viendo

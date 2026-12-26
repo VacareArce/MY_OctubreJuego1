@@ -55,6 +55,17 @@ function pintarCuerdas(grafico, { cuerdas, cruces, suelo }) {
   }
 }
 
+// Vuelve a pintar, en un dibujo aparte, solo las piezas de un boceto que llevan `brilla`: puesto en su mismo sitio y por
+// encima del velo de la noche, se ven con su color de verdad. Con una imagen no pinta nada: lo suyo, si lo tiene, está en ella.
+// Los demás datos, como en ponerDibujo. Devuelve lo que puso.
+export function ponerBrillos(escena, clave, bocetos, { seVe = () => true } = {}) {
+  const grafico = escena.add.graphics();
+  if (escena.textures.exists(clave)) return grafico;
+  const { piezas, delante = [] } = bocetos[clave];
+  [...piezas, ...delante].filter((pieza) => pieza.brilla && seVe(pieza)).forEach((pieza) => pintarPieza(grafico, pieza));
+  return grafico;
+}
+
 // Pone en la escena el dibujo que se llama `clave`, con su esquina o su centro en (0, 0) según sus coordenadas.
 //   bocetos = los bocetos del capítulo (capitulos/capitulo-1-bocetos.js).
 //   tamano  = { ancho, alto }: a qué tamaño se pone la imagen, si la hay.
