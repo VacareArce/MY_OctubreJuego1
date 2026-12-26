@@ -6,8 +6,10 @@
 //
 // Todavía no sale en el menú: se abre con ?nivel=Acertijos en la dirección (docs/motor-de-acertijos.md).
 import Phaser from 'phaser';
-import { ANCHO, ALTO, COLORES, LETRA, estiloTexto } from '../../comun/config.js';
+import { ANCHO, ALTO, COLORES, LETRA, MARCA as FIRMA, estiloTexto } from '../../comun/config.js'; // aquí MARCA es otra cosa: los brillos
 import { Carteles, mostrarPausa } from '../../comun/carteles.js';
+import { hayGeneradasEn } from '../../comun/generadas.js';
+import { esDeLosAcertijos, pedirImagenesUnaVez } from '../../comun/imagenes.js';
 import { crearBoton, crearBotonPausa, crearRotulo, hacerTocable } from '../../comun/interfaz.js';
 import { cajaDe } from '../../comun/formas.js';
 import { activa } from '../../comun/desarrollo.js';
@@ -18,7 +20,7 @@ import { BOCETOS_1 as BOCETOS } from './capitulos/capitulo-1-bocetos.js';
 import { abrirObjeto, crearPartida, irA, llevados, lugarDe, metas, objetoDe, paginas, resolver, seCumple, terminado, tocar, vistaDe, zonaEn, zonasDe } from './reglas.js';
 import { cargar, guardar } from './guardado.js';
 import { encajar } from './encaje.js';
-import { BARRA, haciaDeSalida, HOJA, puntoDeSalida, SALIDA, textoDeSalida, VISTA } from './letreros.js';
+import { BARRA, haciaDeSalida, puntoDeSalida, SALIDA, textoDeSalida, VISTA } from './letreros.js';
 import { ponerBrillos, ponerDibujo } from './Boceto.js';
 import Bandeja from './Bandeja.js';
 import Candado from './Candado.js';
@@ -32,7 +34,6 @@ const META = {
   radio: 22, // cada meta es un redondel con su dibujo
   margen: 10, // espacio entre la última y el borde derecho
   separacion: 50, // de centro a centro
-  icono: 40, // lado del cuadro donde cabe el dibujo
   velo: 0.65, // qué tanto se tapa el dibujo de una meta que falta, para que se vea apagada (de 0 a 1)
   crece: 1.3, // al encenderse da un salto hasta este tamaño (con más, se saldría de la pantalla)
   duracion: 260, // milisegundos de ida (y otros tantos de vuelta)
@@ -78,6 +79,16 @@ export default class Acertijos extends Phaser.Scene {
     super('Acertijos');
     // ¿Hay una hoja del cuaderno sin ver? No se guarda, pero está aquí y no en create() para que dure al cambiar de lugar.
     this.hojaNueva = false;
+  }
+
+  // Las imágenes de esta aventura no se bajan al arrancar el juego, sino al entrar aquí, y todas de una vez: así no se espera
+  // al llegar a cada lugar. Al cambiar de lugar o de hora la escena empieza otra vez, pero ya no pide nada: si alguna no bajó,
+  // el juego sigue sin ella (Boceto.js) hasta que se vuelva a cargar la página.
+  preload() {
+    pedirImagenesUnaVez(this, esDeLosAcertijos);
+    if (this.load.list.size === 0) return;
+    // Mientras bajan, lo mismo que al arrancar el juego. Después lo tapa el papel de create().
+    this.add.text(ANCHO / 2, ALTO / 2, t('comun.cargando', { marca: FIRMA }), estiloTexto(LETRA.chica)).setOrigin(0.5);
   }
 
   create() {
@@ -131,7 +142,7 @@ export default class Acertijos extends Phaser.Scene {
     this.crearSalidas();
     this.pintarMetas();
     this.bandeja = new Bandeja(this, this.loQueLleva(), {
-      dibujar: (icono) => this.dibujarIcono(icono),
+      dibujar: (icono) => this.dibujar(icono),
       alTocar: (objeto) => this.tocarObjeto(objeto),
     });
     this.pintarGuias();
@@ -171,14 +182,9 @@ export default class Acertijos extends Phaser.Scene {
     return seCumple(CAPITULO, this.estado, pieza.requiere);
   }
 
-  // Pone un dibujo del capítulo: la imagen o, si no existe, su boceto.
-  dibujar(clave, tamano, opciones) {
-    return ponerDibujo(this, clave, BOCETOS, tamano, { ...opciones, seVe: (pieza) => this.seVe(pieza) });
-  }
-
-  // El dibujo de una meta o de un objeto, con su centro en (0, 0).
-  dibujarIcono(clave) {
-    return this.dibujar(clave, { ancho: META.icono, alto: META.icono }, { centrado: true });
+  // Pone un dibujo del capítulo, con las piezas que ahora se ven. Queda en la esquina de la pantalla: quien lo pide lo coloca.
+  dibujar(clave) {
+    return ponerDibujo(this, clave, BOCETOS, { seVe: (pieza) => this.seVe(pieza) });
   }
 
   // El dibujo del lugar y, por encima del velo de la noche, lo que en él brilla. Se vuelven a pintar cuando se hace algo,
@@ -186,7 +192,7 @@ export default class Acertijos extends Phaser.Scene {
   pintarLugar() {
     this.fondo.forEach((dibujo) => dibujo.destroy());
     const brillos = ponerBrillos(this, this.lugar.fondo, BOCETOS, { seVe: (pieza) => this.seVe(pieza) }).setDepth(PROFUNDIDAD.brillos);
-    this.fondo = [this.dibujar(this.lugar.fondo, CAPITULO.dibujo), brillos];
+    this.fondo = [this.dibujar(this.lugar.fondo), brillos];
     this.fondo.forEach((dibujo) => dibujo.setPosition(this.encaje.x, this.encaje.y).setScale(this.encaje.escala));
   }
 
@@ -237,7 +243,7 @@ export default class Acertijos extends Phaser.Scene {
     this.insignias.forEach((insignia) => insignia.destroy());
     this.insignias = metas(CAPITULO, this.estado).map(({ icono, lista }, i, todas) => {
       const redondel = this.add.circle(0, 0, META.radio, lista ? COLORES.mostaza : COLORES.crema).setStrokeStyle(lista ? 4 : 2, COLORES.cafe);
-      const piezas = [redondel, this.dibujarIcono(icono)];
+      const piezas = [redondel, this.dibujar(icono)];
       if (!lista) {
         piezas.push(this.add.circle(0, 0, META.radio - 1, COLORES.crema, META.velo));
       } else {
@@ -441,7 +447,7 @@ export default class Acertijos extends Phaser.Scene {
       alCerrar();
     };
     this.vista = new Vista(this, { botones: [['acertijos.vista.volver', this.soloEn('vista', volver)]] });
-    this.vista.poner(this.dibujar(vistaDe(CAPITULO, clave).fondo, VISTA.dibujo));
+    this.vista.poner(this.dibujar(vistaDe(CAPITULO, clave).fondo));
     this.hablar(lineas, false, () =>
       this.trasUnMomento(() => {
         this.modo = 'vista';
@@ -460,8 +466,8 @@ export default class Acertijos extends Phaser.Scene {
     };
     this.vista = new Candado(this, {
       datos: candado,
-      fondo: this.dibujar(candado.fondo, VISTA.dibujo),
-      dibujar: (clave) => this.dibujarIcono(clave),
+      fondo: this.dibujar(candado.fondo),
+      dibujar: (clave) => this.dibujar(clave),
       responde: () => this.modo === 'candado',
       alProbar: (respuesta) => this.probarCandado(accion, respuesta, sitio),
       botones: [
@@ -502,7 +508,7 @@ export default class Acertijos extends Phaser.Scene {
     this.hojaNueva = false;
     this.botonCuaderno.marcar(false);
     const cuaderno = new Cuaderno(this, paginas(CAPITULO, this.estado), {
-      dibujar: (clave) => this.dibujar(clave, HOJA.dibujo),
+      dibujar: (clave) => this.dibujar(clave),
       responde: () => this.modo === 'cuaderno',
       alCerrar: () => {
         cuaderno.cerrar();
@@ -517,7 +523,8 @@ export default class Acertijos extends Phaser.Scene {
 
   abrirPausa() {
     if (!this.responde()) return;
-    mostrarPausa(this.carteles, { destino: 'Menu' });
+    // Si algún dibujo es un temporal hecho con IA, la pausa lo dice: no son dibujos de mayedecolores.
+    mostrarPausa(this.carteles, { destino: 'Menu', nota: hayGeneradasEn('acertijos') ? 'acertijos.pausa.ia' : undefined });
   }
 
   // El cartel de final, provisional: el de verdad llega en la etapa 8.

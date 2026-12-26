@@ -6,6 +6,13 @@ Cada entrada lleva la fecha, qué se eligió, qué se descartó (si quedó anota
 
 Las entradas del 2026-12-17 al 2026-12-19 se reunieron el 2026-12-25 de lo que ya estaba escrito en el proyecto (comentarios del código, `CLAUDE.md`, las ideas realizadas y el historial de git). Si alguna no fue así, se corrige.
 
+## 2026-12-26 · Un dibujo de los acertijos es su lista de piezas, y una pieza puede ser una imagen
+
+- **Se eligió:** que un dibujo sea siempre su boceto, y que poner una imagen sea escribirla en esa lista, con el hueco donde va. Una ilustración completa es una pieza que ocupa todo el dibujo, y lo que cambia encima de ella, otras piezas con `requiere`.
+- **Se descartó:** una imagen completa por lugar más unas `capas` encima, y que una imagen con el mismo nombre que un boceto lo reemplazara sola.
+- **Por qué:** con el cambio automático, al llegar el dibujo de un lugar desaparecían sin aviso las cuerdas, los banderines y las estrellas, que son la clave de los acertijos, y el revisor dejaba de mirarlos. Con piezas se puede ir poco a poco, y lo que es clave sigue pintado con código por encima.
+- **A cambio:** poner una imagen pide escribir una línea más, con su sitio.
+
 ## 2026-12-26 · En los acertijos, un objeto se selecciona o se abre, pero no las dos cosas
 
 - **Se eligió:** que tocar el mapa en la bandeja lo abra de cerca, y que no se pueda seleccionar ni usar en ningún sitio. Lo dice el dato: el objeto que lleva `vista` se abre.
@@ -50,6 +57,7 @@ Las entradas del 2026-12-17 al 2026-12-19 se reunieron el 2026-12-25 de lo que y
 
 ## 2026-12-25 · El fondo de un lugar es un nombre: imagen si existe, boceto si no
 
+- **Cambió el 2026-12-26:** sigue siendo un nombre, pero siempre el de un boceto. Ver «Un dibujo de los acertijos es su lista de piezas, y una pieza puede ser una imagen».
 - **Se eligió:** que el `fondo` de un lugar y el `icono` de una meta sean un nombre. Si el juego tiene una imagen con ese nombre, la usa; si no, pinta con código el boceto que se llama igual.
 - **Se descartó:** dibujar los lugares temporales dentro de la escena, o esperar a tener imágenes para empezar.
 - **Por qué:** cambiar un boceto por un dibujo no pide tocar las zonas ni la escena. A cambio, el revisor solo puede comprobar el poste bueno mientras las cuerdas sean un boceto: el dibujo del muelle tiene que traerlas pintadas igual.

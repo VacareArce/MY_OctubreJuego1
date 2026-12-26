@@ -33,10 +33,10 @@ Tampoco se renombran las claves de lugares, zonas, objetos, acciones y acertijos
 | `src/juegos/acertijos/reglas.js` | Las reglas, sin Phaser | 1 |
 | `src/juegos/acertijos/guardado.js` | Leer y escribir la partida | 1 |
 | `src/juegos/acertijos/capitulos/capitulo-1.js` | Los datos del capítulo 1 | 1 |
-| `src/juegos/acertijos/capitulos/capitulo-1-bocetos.js` | Los dibujos temporales del capítulo 1, descritos con formas | 1 |
-| `src/juegos/acertijos/Boceto.js` | Pone la imagen de un lugar o de una meta; si no existe, pinta su boceto. Aparte, lo que brilla de noche | 1 y 5 |
+| `src/juegos/acertijos/capitulos/capitulo-1-bocetos.js` | Los dibujos del capítulo 1: listas de piezas, que son formas o imágenes | 1 y 6 |
+| `src/juegos/acertijos/Boceto.js` | Pinta un dibujo, pieza por pieza y en orden. Aparte, lo que brilla de noche | 1, 5 y 6 |
 | `src/juegos/acertijos/cuerdas.js` | La curva de las cuerdas y dónde se cruzan, sin Phaser | 1 |
-| `src/juegos/acertijos/encaje.js` | La única función que pasa del dibujo a la pantalla, y al revés | 1 |
+| `src/juegos/acertijos/encaje.js` | La única función que pasa del dibujo a la pantalla, y al revés. Y cómo cabe una imagen en su caja | 1 y 6 |
 | `src/juegos/acertijos/letreros.js` | Dónde van los letreros de las salidas, la pausa, el botón del cuaderno, la bandeja y las vistas de cerca, y qué parte de la pantalla responde por ellos, sin Phaser | 2 a 4 |
 | `src/juegos/acertijos/Bandeja.js` | La bandeja: lo que se lleva y qué objeto está seleccionado (el que se mira de cerca se abre) | 3 y 5 |
 | `src/juegos/acertijos/Persecucion.js` | La manchita de luz y el gato que salta detrás: el movimiento | 3 |
@@ -45,8 +45,9 @@ Tampoco se renombran las claves de lugares, zonas, objetos, acciones y acertijos
 | `src/juegos/acertijos/Candado.js` | El candado de ruedas, de cerca | 4 |
 | `src/juegos/acertijos/Cuaderno.js` | El botón del cuaderno y la hoja con lo dibujado | 4 |
 | `src/comun/formas.js` | Dice si un toque cae dentro de una forma. Sale de `aventura/reglas.js` | 1 |
+| `src/comun/imagenes.js` | Qué imágenes se bajan al arrancar el juego y cuáles al entrar en los acertijos | 6 |
 | `src/comun/textos/acertijos.js` | Los textos de interfaz | 1 |
-| `herramientas/revisar_acertijos.mjs` | El revisor; es un paso más de `npm run comprobar` | 1 a 5 |
+| `herramientas/revisar_acertijos.mjs` | El revisor; es un paso más de `npm run comprobar` | 1 a 6 |
 | `Pistas.js`, `FinCapitulo.js` | Las piezas de cada etapa | 7 y 8 |
 
 De la campaña se aprovechan tal cual `aventura/dialogo.js` y `aventura/personajes.js`. Mover la función de las formas a `src/comun/formas.js` es lo único que cambia en la campaña.
@@ -57,7 +58,10 @@ Un capítulo tiene: `clave`, `dibujo` (el tamaño del sistema de coordenadas), `
 
 **Las coordenadas se miden sobre el dibujo, no sobre la pantalla.** El capítulo dice cuánto mide su dibujo (hoy, 540 × 675) y una sola función lo pasa a la pantalla. Si los dibujos nuevos acaban siendo más altos, cambian ese tamaño y esa función, no las zonas.
 
-- **Lugar:** `nombre`, `fondo`, `salidas`, `zonas`, `gatos` y `capas` (imágenes que se ponen encima cuando se cumple su `requiere`).
+- **Lugar:** `nombre`, `fondo`, `salidas`, `zonas` y `gatos`.
+- **Dibujo:** el `fondo` de un lugar, el `icono` de una meta y los demás dibujos son el nombre de un **boceto** (`capitulo-1-bocetos.js`): una lista de `piezas` que se pintan en orden. Cada pieza es una de estas dos cosas, y las dos pueden llevar `requiere` (si se pinta), `brilla` (si se ve por encima del velo de la noche) y `clave`:
+  - **Una forma:** `caja`, `elipse`, `puntos` o `linea`, con su `color`, su `borde` y su `grosor`.
+  - **Una imagen:** `imagen`, su clave en `generadas.js` o en `arte.js`, y `caja`, el hueco `[x, y, ancho, alto]` donde entra entera y sin deformarse. `ancla` dice a qué lado se pega si sobra alto: `'centro'` (si no se dice), `'abajo'` o `'arriba'`.
 - **Zona:** `clave`, `forma`, y lo que pasa al tocarla:
   - `acciones`: cosas que se hacen **una sola vez**. Cada una tiene `clave`, `requiere` y lo que cambia: `da` (un objeto), `dibuja` (una página del cuaderno) y `dice`. Con `opcional: true` se dice que se puede terminar sin hacerla. Con `candado`, no se hace al tocar: antes hay que abrirlo.
   - `interruptor`: algo que se puede hacer **las veces que se quiera** y nunca queda «hecho». Lleva qué `cambia` (por ahora solo `'momento'`) y lo que se `dice`. La hamaca es un interruptor que cambia el día por la noche.
@@ -133,7 +137,8 @@ La escena está siempre en un modo: explorando, con un objeto seleccionado, en u
 
 `herramientas/revisar_acertijos.mjs`. Usa las mismas reglas que el juego, no una copia.
 
-- **Los datos:** que no falte ningún campo, que toda clave nombrada exista, los textos en los dos idiomas, las formas dentro del dibujo y del tamaño mínimo de toque, una sola opción buena y una respuesta para cada error, tres pistas por acertijo y que no haya dos acciones a la vez sin orden. De cada objeto, que alguna acción lo dé y que alguna lo pida.
+- **Los datos:** que no falte ningún campo, que toda clave nombrada exista, los textos en los dos idiomas, las formas dentro del dibujo y del tamaño mínimo de toque, una sola opción buena y una respuesta para cada error, tres pistas por acertijo y que no haya dos acciones a la vez sin orden. De cada objeto, que alguna acción lo dé y que alguna lo pida. De cada imagen, que esté declarada con `juego: 'acertijos'`, que no caiga fuera del dibujo y que la use algún dibujo (o, si es de mayedecolores, algún gato). Un JPG, que no tiene transparencia, llena todo el dibujo y va el primero.
+- **Lo que tapa una imagen:** avisa si la caja de una cubre el centro de una pieza que es clave de un acertijo (la argolla, un banderín o su dibujo, una estrella) o una cuerda, y se pinta después que ella. Las puntas de las cuerdas no cuentan: los postes van por delante a propósito.
 - **Lo que queda debajo:** que el centro de una zona no caiga bajo otra zona, bajo el botón de pausa, bajo el del cuaderno, bajo la bandeja ni bajo el letrero de una salida, y que nada de eso esté tan junto que se pise. Usa las mismas medidas que la escena (`letreros.js`). El ancho de un letrero depende del texto y Node no sabe medirlo: lo calcula por lo alto, con el nombre más largo de los dos idiomas, así que puede avisar de uno que solo pasa rozando.
 - **El recorrido:** desde el inicio prueba todo lo que se puede hacer (cada salida, cada zona, cada opción, cada interruptor, en cada candado su respuesta y otra que no es, y cada objeto que se lleva: abierto, si se mira de cerca, o usado en cada cosa del lugar y también donde no hay nada) y apunta cada estado distinto: lugar, momento y acciones hechas, sin importar en qué orden. De un estado terminado no sigue, porque el juego tampoco deja. La salida dice cuántos estados recorrió y cuál es el final más corto. Con eso comprueba:
   - **que no haya atascos:** desde cada estado se llega al final. Si no, dice en qué lugar y a qué hora se entra en el atasco, qué metas faltan y el camino hasta él;
@@ -145,14 +150,14 @@ La escena está siempre en un modo: explorando, con un objeto seleccionado, en u
 - **El guardado:** guardar y cargar devuelve la misma partida; una partida con claves desconocidas no rompe nada; una de una versión más nueva queda intacta, igual que la partida de la campaña.
 - **El propio revisor:** con un capítulo pequeño de prueba y un error puesto a propósito cada vez, comprueba que avisa. Una comprobación nueva de los datos lleva su error en esa lista (grupo 8).
 - **El candado:** prueba todas las combinaciones con las reglas del juego: solo una abre y las demás no cambian nada. Las cuenta por posiciones de las ruedas, así que un dibujo repetido en una rueda se nota.
-- **La clave del candado:** la `solucion` es, rueda por rueda, el dibujo del banderín que tiene la forma pintada en la tapa. Las formas de la tapa existen entre los banderines y no se repiten; los banderines no repiten forma ni dibujo, y todos sus dibujos están en las ruedas. Mientras sean bocetos, comprueba también que los banderines pintados en el muelle, en la vista, en el cuaderno y en la tapa son los de los datos, cada uno con su dibujo dentro (en la tapa, lisos).
+- **La clave del candado:** la `solucion` es, rueda por rueda, el dibujo del banderín que tiene la forma pintada en la tapa. Las formas de la tapa existen entre los banderines y no se repiten; los banderines no repiten forma ni dibujo, y todos sus dibujos están en las ruedas. Comprueba también que los banderines pintados en el muelle, en la vista, en el cuaderno y en la tapa son los de los datos, cada uno con su dibujo dentro (en la tapa, lisos).
 - **La clave se puede ver a tiempo:** con el candado todavía cerrado, en alguna partida se llega a abrir la vista donde están sus banderines y, si hay una página para ellos, a dibujarla en el cuaderno.
-- **Las estrellas:** las que enseña el mapa son las de uno solo de los grupos del cielo, con la misma forma y al derecho, y ese es el `bueno`. Dos grupos del cielo se distinguen por cuántas estrellas tienen o, si tienen las mismas, por una forma claramente distinta, también girada o como en un espejo. No se pisan, y cada estrella está dentro de su zona y a la vista: ni bajo la barra, un botón, un letrero o un gato, ni bajo la hoja del cuaderno abierto. Las del mapa quedan dentro del dibujo de su vista, y dos de un mismo grupo no están nunca a menos de `ENTRE_ESTRELLAS`. Mientras sean bocetos, comprueba también que las pintadas en la cubierta, en el mapa y en el cuaderno son las de los datos, que caben enteras (en el mapa, dentro de su papel), que no se pisan y que ninguna se ve de día.
+- **Las estrellas:** las que enseña el mapa son las de uno solo de los grupos del cielo, con la misma forma y al derecho, y ese es el `bueno`. Dos grupos del cielo se distinguen por cuántas estrellas tienen o, si tienen las mismas, por una forma claramente distinta, también girada o como en un espejo. No se pisan, y cada estrella está dentro de su zona y a la vista: ni bajo la barra, un botón, un letrero o un gato, ni bajo la hoja del cuaderno abierto. Las del mapa quedan dentro del dibujo de su vista, y dos de un mismo grupo no están nunca a menos de `ENTRE_ESTRELLAS`. Comprueba también que las pintadas en la cubierta, en el mapa y en el cuaderno son las de los datos, que caben enteras (en el mapa, dentro de su papel), que no se pisan y que ninguna se ve de día.
 - **Las estrellas se ven a tiempo:** antes de elegir se puede abrir el mapa y tener su página en el cuaderno. Y no se puede acertar sin haberlas visto: a diferencia del candado, aquí se acertaría a la primera por suerte.
 - **Si hay demasiados estados** (más de `TOPE_ESTADOS`, hoy 20 000), el resultado es «verificación incompleta» y el paso falla. No dice nada de lo que alcanzó a recorrer.
 - **Capítulos con trampa** (grupo 8b): al mismo capítulo de prueba se le pone una trampa cada vez (un lugar sin salida, una acción que deja de poder hacerse, un acertijo que sobra…) y se comprueba que el recorrido da exactamente los avisos que tocan. Una comprobación nueva del recorrido lleva allí su trampa.
 
-**No demuestra** que un acertijo se entienda o divierta, ni que el poste bueno coincida con lo dibujado. De lo que se tapa solo mira el centro de cada zona, contra la pausa, el botón del cuaderno, los letreros, la bandeja y las demás zonas: no avisa si un letrero tapa una parte, ni si algo queda escondido detrás del nombre del lugar, de las metas o de un dibujo. Todo eso se mira jugando.
+**No demuestra** que un acertijo se entienda o divierta, ni que el poste bueno coincida con lo dibujado. De lo que se tapa solo mira el centro de cada zona, contra la pausa, el botón del cuaderno, los letreros, la bandeja y las demás zonas: no avisa si un letrero tapa una parte, ni si algo queda escondido detrás del nombre del lugar, de las metas o de un dibujo. De una imagen solo conoce su caja: no sabe qué se ve en ella, y solo avisa si tapa el centro de una clave, no una parte ni otra cosa. Todo eso se mira jugando.
 
 ## Las etapas
 
@@ -165,7 +170,7 @@ Todas terminan con `npm run docs`, `npm run comprobar` y una partida entera a ma
 | 3 · La vela | La bandeja y el espejo: dos acertijos | Recortes de gatos que ya existen | Hecha el 2026-12-25. Falta probarla en un teléfono |
 | 4 · El baúl | El candado y el cuaderno: tres acertijos | Banderines con código | Hecha el 2026-12-25. Falta probarla en un teléfono |
 | 5 · El mapa y el rumbo | La vista del mapa y las estrellas: los cinco acertijos | Estrellas con código | Hecha el 2026-12-26. Falta probarla en un teléfono |
-| 6 · Arte temporal | Lo mismo, con imágenes hechas con IA. Lo juega alguien que no sepa las respuestas | Imágenes con IA | |
+| 6 · Arte temporal | Lo mismo, con imágenes hechas con IA. Lo juega alguien que no sepa las respuestas | Imágenes con IA | Hecha el 2026-12-26. La jugó a ciegas un agente de IA: falta una persona, y un teléfono |
 | 7 · Las pistas | Pedirlas y releerlas | Ninguno | |
 | 8 · Comienzo y final | La historia completa del capítulo | El reverso del mapa | |
 | 9 · El menú | Entrar desde la portada; la campaña pasa a ser «La primera aventura» | Una miniatura | |
@@ -178,15 +183,15 @@ La etapa 6 va antes de pulir las pistas y el final porque ver jugar a alguien pu
 
 Lo que el plan no decía o decía de otra manera:
 
-- **El fondo de un lugar y el icono de una meta** son un nombre. Si el juego tiene una imagen con ese nombre, la usa; si no, pinta el boceto que se llama igual. Para cambiar un boceto por un dibujo no se tocan las zonas ni la escena.
+- **El fondo de un lugar y el icono de una meta** son el nombre de un boceto. Para poner en él un dibujo no se tocan las zonas ni la escena. (Hasta la etapa 6, una imagen que se llamara igual reemplazaba al boceto entero.)
 - **Una salida** lleva `hacia`, `lado` y `donde`: en qué parte de ese borde va el letrero, medido sobre el dibujo.
 - **`requiere` en una zona o en un grupo** dice si existe. Servirá para las estrellas, que solo salen de noche. Por ahora admite `lugar`, `momento`, `hecho` y `sinHacer`; `tiene` y `usando` llegan con los objetos (etapa 3), y con ellos el parámetro `usando` de `tocar` y `seCumple`.
 - **`mirar` en un grupo «elegir una»** es lo que se dice al tocar cualquiera de sus opciones cuando ya se acertó. Sin él, no pasa nada.
 - **`pistas`** es `{ clave del acertijo: cuántas se han pedido }`. Hasta la etapa 7 está vacío, y al cargar se descarta lo que traiga: esa etapa tiene que enseñarle a `limpiar`, en `guardado.js`, a conservarlo.
-- **Los campos que todavía no se usan** (`entrada`, `objetos`, `vistas`, `cuaderno`, `acertijos`, `gatos`, `capas`, `acciones`) no están en los datos, y el revisor los rechaza como desconocidos. Cada etapa añade los suyos a la lista `CAMPOS` del revisor.
+- **Los campos que todavía no se usan** (`entrada`, `objetos`, `vistas`, `cuaderno`, `acertijos`, `gatos`, `acciones`) no están en los datos, y el revisor los rechaza como desconocidos. Cada etapa añade los suyos a la lista `CAMPOS` del revisor.
 - **Una partida terminada** muestra el final otra vez al volver a abrirla. El cartel provisional tiene además «Empezar de nuevo».
 - **Hay un modo más, la pausa,** aparte de los que nombra «un solo modo».
-- **El revisor sí comprueba el poste bueno, pero solo en el boceto:** sigue las cuerdas y avisa si la del barco no empieza en su argolla (la pieza con `clave: 'argolla'`) o no llega a la opción `buena`. Con una imagen en su lugar, eso vuelve a mirarse jugando.
+- **El revisor sí comprueba el poste bueno, mientras las cuerdas se pinten con código:** las sigue y avisa si la del barco no empieza en su argolla (la pieza con `clave: 'argolla'`) o no llega a la opción `buena`. Si algún día vinieran pintadas en una imagen, fallaría a propósito: eso habría que mirarlo jugando.
 
 ### Etapa 2
 
@@ -195,7 +200,7 @@ Lo que el plan no decía o decía de otra manera:
 - **La hora cambia al terminar el diálogo,** cuando la pantalla empieza a fundir, y en ese momento se guarda. Si se recarga con el diálogo abierto, sigue siendo la hora que se veía.
 - **El fundido lleva el color de la hora a la que se va:** papel de día y azul de noche, también al cambiar de lugar. Acostarse funde más despacio (`salidaDormir`) que cruzar una salida.
 - **Una pieza de un boceto puede llevar `requiere`:** se pinta solo cuando se cumple, y se vuelve a mirar después de cada acierto. La luna del ojo de buey es la primera.
-- **Las `capas` esperan a las imágenes.** Son lo mismo para un dibujo de verdad, y hoy no hay ninguno con el que probarlas. La etapa 6 tiene que construirlas: al llegar la imagen del camarote, su boceto desaparece con la luna incluida.
+- **El plan preveía unas `capas`** para los dibujos de verdad: imágenes encima del fondo, con su `requiere`. La etapa 6 las hizo innecesarias: una imagen es una pieza más.
 - **El velo de noche tapa todo el dibujo,** también lo que solo sale de noche. Por eso la luna del ojo de buey no brilla más que lo demás. Lo que tiene que brillar de verdad lleva `brilla` (etapa 5).
 - **La mesa del camarote no está dibujada.** Llega con el espejo, en la etapa 3.
 - **La pausa y los letreros se quedan con el toque,** porque van por encima del dibujo. Sus medidas viven en `letreros.js`, para que el revisor sepa qué tapan. Quien ponga algo más por encima (la bandeja, en la etapa 3) lo añade allí y a `loDeEncima`, en el revisor.
@@ -246,9 +251,28 @@ Lo que el plan no decía o decía de otra manera:
 - **Al abrir o cerrar algo de cerca, la pantalla tarda un momento en responder** (`ESPERA_DE_VISTA`): la vista, el candado y el cuaderno. Sus botones de abajo caen encima de la bandeja, y los del cuaderno, encima de los del candado: un doble toque abría el mapa y lo cerraba, o lo cerraba y lo volvía a abrir.
 - **Una partida terminada en la etapa 4** vuelve a tener una meta por hacer, el rumbo, y se puede acabar.
 
+### Etapa 6
+
+- **Un dibujo es siempre su lista de piezas, y una pieza puede ser una imagen.** El plan decía que el fondo sería una imagen completa, con `capas` encima. Así, el día que llegara la del muelle desaparecerían sin aviso las cuerdas y los banderines. Ahora una imagen se escribe en la lista, y nunca reemplaza a nada por llamarse igual (ver `docs/decisiones.md`).
+- **La `caja` es el hueco, no el tamaño de la imagen.** Entra entera y sin deformarse, así que casi siempre sobra sitio por algún lado: a lo ancho se centra, y a lo alto lo dice `ancla`. La cuenta está en `encaje.js` (`caberEnCaja`), sin Phaser.
+- **Lo que es la clave de un acertijo va después de las imágenes en la lista,** para que ninguna lo tape. Las cuerdas van siempre encima de las `piezas`, y `delante`, encima de las cuerdas.
+- **`ponerDibujo` y `ponerBrillos` devuelven un contenedor.** Dentro, las formas seguidas comparten un `Graphics` y cada imagen es un objeto aparte: así se respeta el orden. Quien los llama lo coloca y le da escala y profundidad igual que antes. Ya no hay que decirles un tamaño ni si va centrado: las coordenadas de las piezas lo dicen.
+- **Las imágenes con `juego: 'acertijos'` se bajan al entrar en la aventura,** todas de una vez (`src/comun/imagenes.js` y el `preload` de la escena). Mientras bajan se lee «Cargando…». Con un segundo capítulo habrá que pedir solo las del que se abre.
+- **Solo se espera por ellas la primera vez.** Al cambiar de lugar o de hora la escena empieza otra vez, pero ya no pide nada. Si una no bajó, su pieza no se pinta y el juego sigue sin ella hasta que se vuelva a cargar la página. Volver a pedirla dejaría la pantalla en «Cargando…» en cada salida, sin botón de pausa, a quien tenga mala cobertura.
+- **El aviso de que hay dibujos hechos con IA está al pie de la pausa,** y sale solo mientras haya alguno en `generadas.js`. Para eso `mostrarPausa` admite una `nota`.
+- **Para ver si una imagen cae donde se toca** ya estaban los contornos de `?debug`, desde la etapa 1.
+- **Los tres lugares llevan 19 imágenes temporales hechas con IA:** un fondo cada uno y 16 objetos. No cambió ninguna zona: lo que se movió fueron las imágenes, hasta caer donde se toca.
+- **Lo que se queda en código, por encima de ellas:** la argolla del bote y las cuerdas, los banderines, las vueltas y el nudo de la vela, las estrellas, lo que se ve por el ojo de buey, y Lestat. Unas cosas son clave de un acertijo, otras cambian con la hora, y los gatos no se hacen con IA. `docs/arte.md` lo dice una por una.
+- **`suelo` es el color medio de las tablas** (`0xd8b88c`). Con él se pinta el hueco de cada cruce de cuerdas, que es lo que deja ver cuál va por encima. Si cambia el fondo del muelle, hay que medirlo otra vez, y mirar que las cuerdas claras se sigan distinguiendo.
+- **La argolla lleva un filo oscuro** y bajó unos puntos: en el casco pintado caía sobre la franja clara y se perdía. El arranque de su cuerda bajó con ella.
+- **Los lazos del nudo ya no van rellenos con el color del cielo** para fingir el hueco: son un trazo ancho y cerrado, y por dentro se ve lo que haya detrás. Con eso sobró la versión de noche.
+- **De noche, el cielo y el mar oscuros van justo después del fondo** y antes de todas las cosas. Son dos rectángulos lisos, y terminan justo en el horizonte y en el piso de cada fondo.
+- **Lestat está dentro de la hamaca sin partir la imagen:** su cuerpo se corta por la orilla de delante de la tela (`ORILLA`, en `capitulo-1-bocetos.js`), medida sobre la imagen. Si la hamaca se mueve o se cambia, hay que medirla de nuevo.
+- **Los fondos son JPG:** no necesitan transparencia y pesan unas ocho veces menos que en PNG. El revisor de minijuegos admite los dos.
+
 ## Por decidir
 
-- **La forma de la pantalla.** Hoy el juego mide 540 × 675 en todas partes. Con dibujos más altos cambiarían también los carteles y los diálogos. Hay que decidirlo, con ella, antes de la etapa 6; conviene probar pronto la pantalla alta en un teléfono.
+- **La forma de la pantalla.** Hoy el juego mide 540 × 675 en todas partes. Con dibujos más altos cambiarían también los carteles y los diálogos. La etapa 6 siguió en 540 × 675, porque sus imágenes son temporales y no comprometen los dibujos definitivos. Sigue por decidir, con ella, antes de pedirle los lugares; conviene probar pronto la pantalla alta en un teléfono.
 - **Cómo se piden las pistas.** La propuesta: un botón que muestra los acertijos abiertos; al elegir uno, habla el gato.
 - **El final, de noche.** El barco sale de noche, pero la última meta puede ser la vela, que se hace de día. La propuesta: que el final empiece anocheciendo en la cubierta.
 - **Avisar cuando la partida no se está guardando.** Pasa si el navegador no deja guardar o si hay una partida de una versión más nueva: se juega, pero al recargar se empieza de nuevo y hoy nadie lo dice. Hay que decidirlo antes de publicar.
@@ -279,9 +303,17 @@ De la etapa 4:
 
 De la etapa 5:
 
-- Las `capas` de la etapa 6 tienen que poder llevar `brilla`. Al llegar la imagen de la cubierta, su boceto desaparece con el cielo oscuro y las estrellas, que tendrán que ir en un archivo aparte, por encima del velo. Las zonas y los puntos de `estrellas` siguen valiendo si el dibujo las pone en el mismo sitio; si no, se miden otra vez.
+- Con una imagen de la cubierta, las zonas y los puntos de `estrellas` siguen valiendo mientras las estrellas se pinten con código encima de ella. Si vienen dibujadas en otra (una pieza con `imagen` y `brilla`), se miden otra vez.
 - Si un capítulo tiene dos cielos distintos, el revisor compara todas las vistas con todos los grupos: habría que escribir qué mapa es de cuál.
 - No hay un timón dibujado en la cubierta: Lois dice que lo gira. Dibujarlo es parte del final (etapa 8).
+
+De la etapa 6:
+
+- Lo que salió de la primera prueba a ciegas está en `docs/capitulos/capitulo-1.md` («La primera prueba»), con lo que se podría hacer en cada caso. Nada de eso se cambió.
+- Mientras algo vuela (la hoja al cuaderno, un objeto a la bandeja) la pantalla no responde. Al cerrar el mapa la primera vez de noche son 0,87 s, y un toque en las estrellas en ese rato se pierde: parece que ese grupo no es.
+- Un gato de `gatos` cuya imagen no haya bajado saldría con el cuadro verde de Phaser: `ponerGatos` no lo mira. Hoy no puede pasar, porque Lois es un recorte que se baja al arrancar; habrá que mirarlo cuando llegue su dibujo.
+- En la primera entrada, una petición que se quede colgada deja la pantalla en «Cargando…» hasta que el navegador la corte. No se le puso un límite corto porque con red lenta descartaría imágenes que sí iban a llegar.
+- Se mezclan tres maneras de dibujar: lo pintado con volumen (las imágenes), lo plano con borde (lo que es código) y el recorte ovalado de Lois. Se resuelve con los dibujos de ella.
 
 ## Lo que no está verificado
 
@@ -289,5 +321,7 @@ De la etapa 5:
 - Si la bandeja, las metas y los botones caben bien en un teléfono de verdad. En el navegador, a 375 × 812, caben.
 - Si se entiende sin ayuda que un objeto se usa tocándolo primero en la bandeja, y que el mapa, en cambio, se abre.
 - Si la lunita del mapa basta para pensar en la noche, y si alguien vuelve a abrirlo cuando anochece.
-- Si el rumbo es demasiado fácil: son tres grupos, y equivocarse no cuesta nada.
+- Si el rumbo es demasiado fácil: son tres grupos, y equivocarse no cuesta nada. En la primera prueba salió a la primera y sin dudar.
+- Todo lo anterior, con una persona: la primera prueba la hizo un agente de IA, que no dice si el capítulo divierte ni si se entiende con el dedo.
+- Cuánto tardan en bajar las imágenes de la aventura (2,3 MB) con datos móviles.
 - La rapidez del revisor con el capítulo completo. Con capítulos inventados de tres lugares, el día y la noche y diez acciones (6144 estados), el recorrido tardó unas dos décimas de segundo; con doce acciones se pasa del tope. Con objetos hay más que probar en cada estado: el capítulo 1 con cuatro objetos inventados de más (2673 estados) tardó cerca de un segundo. El capítulo 1 tenía 140 estados en la etapa 4 y tiene 284 en la 5; el revisor entero tarda menos de un segundo.

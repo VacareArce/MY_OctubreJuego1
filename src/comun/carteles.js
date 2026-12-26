@@ -158,15 +158,19 @@ export function mostrarInstructivo(carteles, opciones) {
   carteles.poner(piezas);
 }
 
+const NOTA_DE_PAUSA = { ancho: 284, margen: 18 }; // el ancho de sus renglones y su distancia al borde de abajo del cartel
+
 // Cartel de pausa: el juego se detiene hasta elegir.
 //   reglas  = función que muestra las reglas (opcional).
+//   nota    = un aviso con letra pequeña al pie del cartel, que crece lo que haga falta (opcional). Como los demás textos,
+//             pasa por t().
 //   destino = escena a la que lleva «Salir al menú» (opcional: por defecto, la lista
 //             de minijuegos si es un minijuego, y el menú principal si no).
 // «Ver la pantalla» quita el cartel y deja el juego detenido tal como está,
 // para mirarlo con calma.
 export function mostrarPausa(carteles, opciones = {}) {
   if (carteles.abierto) return;
-  const { reglas, destino = menuDe(carteles.escena.scene.key) } = opciones;
+  const { reglas, nota, destino = menuDe(carteles.escena.scene.key) } = opciones;
   const escena = carteles.escena;
   const cx = ANCHO / 2;
   carteles.abrir();
@@ -176,13 +180,15 @@ export function mostrarPausa(carteles, opciones = {}) {
   if (reglas) botones.push([t('comun.reglas'), reglas]);
   botones.push([t('comun.salirMenu'), () => escena.scene.start(destino)]);
 
-  const alto = 110 + botones.length * ENTRE_BOTONES;
+  // El papel se crea primero para que quede detrás de todo; su alto se pone después, cuando se sabe cuánto ocupa la nota.
+  const papel = escena.add.rectangle(cx, ALTO / 2, 320, 10, COLORES.crema).setStrokeStyle(4, COLORES.cafe);
+  const pie = nota && escena.add.text(cx, 0, t(nota), { ...estiloTexto(LETRA.chica, '#8a6a4a'), align: 'center', wordWrap: { width: NOTA_DE_PAUSA.ancho } });
+  const alto = 110 + botones.length * ENTRE_BOTONES + (pie ? pie.height : 0);
   const arriba = ALTO / 2 - alto / 2;
-  const piezas = [
-    escena.add.rectangle(cx, ALTO / 2, 320, alto, COLORES.crema).setStrokeStyle(4, COLORES.cafe),
-    escena.add.text(cx, arriba + 44, t('comun.pausa'), estiloTexto(38, '#5a3418')).setOrigin(0.5),
-  ];
+  papel.setSize(320, alto).setOrigin(0.5);
+  const piezas = [papel, escena.add.text(cx, arriba + 44, t('comun.pausa'), estiloTexto(38, '#5a3418')).setOrigin(0.5)];
   botones.forEach(([texto, alPulsar], i) => piezas.push(crearBoton(escena, cx, arriba + 114 + i * ENTRE_BOTONES, texto, alPulsar)));
+  if (pie) piezas.push(pie.setOrigin(0.5, 1).setY(arriba + alto - NOTA_DE_PAUSA.margen));
   carteles.poner(piezas);
 }
 

@@ -226,7 +226,7 @@ Para saber:
 
 ## Usar una imagen generada con IA
 
-El juego puede usar imágenes que no son de mayedecolores para lo que no exista en sus dibujos, pero quedan separadas y los créditos lo dicen. Van en `public/generadas/` y se declaran en `src/comun/generadas.js`, donde están las claves que el juego reconoce. Cada línea dice en qué juego se usa (`juego: 'pesca'`) y ese juego lo avisa en pantalla: el álbum del jardín y la libreta de la pesca ya saben hacerlo. Si la imagen es un temporal mientras llega un dibujo de ella, se anota además en [arte.md](arte.md).
+El juego puede usar imágenes que no son de mayedecolores para lo que no exista en sus dibujos, pero quedan separadas y los créditos lo dicen. Van en `public/generadas/` y se declaran en `src/comun/generadas.js`, donde están las claves que el juego reconoce. Cada línea dice en qué juego se usa (`juego: 'pesca'`) y ese juego lo avisa en pantalla: el álbum del jardín, la libreta de la pesca y la pausa de los acertijos ya saben hacerlo. En los acertijos, además, hay que escribirla en el dibujo donde va: ver «Poner una imagen en un dibujo de los acertijos». Si la imagen es un temporal mientras llega un dibujo de ella, se anota además en [arte.md](arte.md).
 
 ## Agregar una ayuda al modo desarrollador
 
@@ -320,10 +320,38 @@ La aventura de acertijos (`src/juegos/acertijos/`) se arma con datos, igual que 
      ```
 
 3. **Si es para una meta,** la meta lleva en `listaCon` la clave de esa acción. Si va antes de otra cosa, esa otra la pide con `requiere: { hecho: [ … ] }`. Y si de verdad se puede terminar sin hacerla, la acción lleva `opcional: true`: sin esa marca, el revisor avisa de que no hace falta.
-4. **Dibujarla.** Mientras no haya una imagen, se añaden sus formas al boceto del lugar, en `capitulos/capitulo-1-bocetos.js`.
+4. **Dibujarla.** Se añaden sus piezas al boceto del lugar, en `capitulos/capitulo-1-bocetos.js`: formas o una imagen (ver la receta siguiente).
 5. **Comprobarla:** `node herramientas/revisar_acertijos.mjs` avisa si falta un campo o un idioma, si la zona es pequeña para el dedo, si se sale del dibujo o si la tapa otra zona, un letrero, la bandeja, el botón del cuaderno o la pausa. También prueba todas las partidas posibles y, si alguna se queda sin final, muestra el camino que lleva a ella. Para volver a empezar el capítulo: `pruebas.reiniciarCapitulo()` en la consola.
 
 Después de publicar el capítulo, las claves de sus lugares, zonas y acciones no se renombran: quedan guardadas en la partida de quien juega.
+
+## Poner una imagen en un dibujo de los acertijos
+
+Un dibujo de los acertijos es una lista de piezas, y una pieza puede ser una imagen. Las zonas y los datos del acertijo no se tocan.
+
+1. **El archivo,** un PNG con fondo transparente, recortado casi sin márgenes y de unas dos veces lo que mide su hueco, porque el juego se pinta al doble. El de una imagen con IA va en `public/generadas/`, y su nombre empieza por el capítulo: `cap1-barco.png`. El de un dibujo de mayedecolores va en `public/arte/`.
+   - Un fondo con IA que llena todo el lugar va en `.jpg`, que pesa mucho menos: `cap1-fondo-muelle.jpg`.
+   - Para sacar varios objetos con IA de una vez, se pide una lámina con todos separados sobre un verde liso, y `python herramientas/imagenes/recortar_lamina.py` guarda cada uno suelto. Cómo se usa está al principio de ese archivo. Los recortes salen al tamaño que tienen en la lámina: después hay que llevar cada uno, con cualquier editor de imágenes, al doble de su caja. Los puntos de aire que deja alrededor no estorban, porque la caja es el hueco y se ajusta mirando.
+2. **Su línea,** en `src/comun/generadas.js` (o en `src/comun/arte.js`), siempre con `juego: 'acertijos'`. Así se baja al entrar en la aventura y no al arrancar el juego:
+
+   ```js
+   { clave: 'cap1-barco', archivo: 'cap1-barco.png', juego: 'acertijos' },
+   ```
+
+3. **Su pieza,** en la lista del dibujo (`capitulos/capitulo-1-bocetos.js`), en el lugar de las formas a las que reemplaza:
+
+   ```js
+   { imagen: 'cap1-barco', caja: [18, 66, 208, 174], ancla: 'abajo' },
+   ```
+
+   - `caja` es el hueco donde va: `[x, y, ancho, alto]`. La imagen entra entera y no se deforma. Si sobra sitio a lo ancho, queda centrada; si sobra a lo alto, `ancla` dice a qué lado se pega: `'abajo'`, `'arriba'` o `'centro'`, que es lo que pasa si no se escribe.
+   - Admite `requiere` (para que salga solo de noche, o antes o después de hacer algo), `brilla` y `clave`, como las demás piezas. No lleva colores ni otra forma.
+   - El orden de la lista es el orden en que se pinta. Lo que es la clave de un acertijo (los banderines, las estrellas, la argolla) va después de las imágenes, para que ninguna lo tape. Las cuerdas se pintan siempre encima de todas las `piezas`. El cielo y el mar de noche van justo después del fondo.
+   - Si la imagen es el piso donde se pintan las cuerdas, `suelo` tiene que ser su color medio: con él se separan en cada cruce.
+4. **Ver si cae donde se toca:** con `?nivel=Acertijos&debug` se ven los contornos de las zonas encima del dibujo.
+5. **Comprobarla:** `npm run comprobar` avisa si falta el archivo, si la imagen no está en ninguna de las dos listas, si le falta `juego: 'acertijos'`, si la pieza está mal escrita o cae fuera del dibujo, si tapa el centro de una clave o una cuerda, si un JPG no es un fondo o si una imagen de los acertijos no se usa en ningún dibujo. Cómo se ve, y que no tape otra cosa, hay que mirarlo jugando, de día y de noche.
+
+Una ilustración completa se pone igual: una sola pieza que ocupa todo el dibujo (`caja: [0, 0, 540, 675]`), y lo que aparece o cambia, en otras piezas con `requiere`. Si un archivo no baja, su pieza no se pinta y el juego sigue.
 
 ## Agregar un objeto a un capítulo de acertijos
 
@@ -382,6 +410,7 @@ De noche, todo el dibujo de un lugar se ve a través de un velo azul, que apaga 
 ```
 
 - Se pinta por encima del velo y también por delante de todo lo demás del lugar, gatos incluidos: va donde no haya nada que la tape.
+- Vale igual para una pieza con imagen (un farol encendido, por ejemplo).
 - Sin fondo oscuro no parece que brille. El cielo y el mar de noche son piezas normales, sin `brilla`, que se pintan encima de los de día.
 - El resplandor se hace con dos o tres formas, cada vez más pequeñas y más claras. El ejemplo es `grupoDeEstrellas`, en `capitulo-1-bocetos.js`.
 

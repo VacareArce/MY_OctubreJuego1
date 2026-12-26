@@ -19,7 +19,7 @@
 //   lugares = los sitios que se recorren (ver abajo).
 //   metas   = lo que hay que dejar listo para terminar; se ven siempre arriba, como dibujos que se encienden:
 //               clave    = nombre corto de la meta;
-//               icono    = su dibujo: una imagen del juego con ese nombre o, si no existe, un boceto (capitulo-1-bocetos.js);
+//               icono    = el nombre de su dibujo (capitulo-1-bocetos.js);
 //               listaCon = clave de la acción que la deja lista.
 //
 // Un objeto se consigue con una acción que lo `da` y se lleva mientras quede sin hacer alguna acción que lo pida:
@@ -28,7 +28,7 @@
 // que lleva `vista` es de los segundos: no se selecciona nunca. Cada objeto tiene:
 //   clave     = nombre corto del objeto.
 //   nombre    = cómo se llama, con su artículo y en minúscula, porque va dentro de una frase: «Usando el espejo».
-//   icono     = su dibujo en la bandeja: una imagen del juego con ese nombre o, si no existe, un boceto.
+//   icono     = el nombre de su dibujo en la bandeja.
 //   siNoSirve = (solo el que se usa) lo que se cuenta al usarlo donde no hace nada. En cada sitio y a cada hora tiene
 //               que quedar una línea.
 //   vista     = (solo el que se mira) clave de la vista que se abre al tocarlo.
@@ -39,24 +39,23 @@
 // Una vista es un dibujo que se abre de cerca al tocar la zona, o el objeto de la bandeja, que la nombra. Si cambia con la
 // hora, sus piezas llevan `requiere`, como las de un lugar. Cada una tiene:
 //   clave = nombre corto de la vista.
-//   fondo = su dibujo: una imagen del juego con ese nombre o, si no existe, un boceto. Mide lo que dice VISTA.dibujo
-//           (letreros.js), y sus coordenadas se cuentan desde su esquina.
+//   fondo = el nombre de su dibujo. Mide lo que dice VISTA.dibujo (letreros.js), y sus coordenadas se cuentan desde su
+//           esquina.
 //   banderines = (opcional) los banderines que se ven en ella, de izquierda a derecha: [{ forma, dibujo }, …]. De aquí
 //           sale la clave de un candado, y el revisor lo comprueba. `forma` es la del banderín (las que se saben pintar
-//           están en capitulo-1-bocetos.js) y `dibujo`, lo que lleva dentro: una imagen o un boceto, como en las ruedas.
+//           están en capitulo-1-bocetos.js) y `dibujo`, el nombre de lo que lleva dentro, como en las ruedas.
 //   estrellas = (opcional) las estrellas que se ven en ella: [[x, y], …]. Tienen que ser las del grupo `bueno` del cielo,
 //           con la misma forma y al derecho, aunque midan otra cosa. El revisor lo comprueba.
 //
 // Una página del cuaderno aparece cuando se hace la acción que la `dibuja`, y se queda. Cada una tiene:
 //   clave  = nombre corto de la página.
 //   nombre = el título que se lee arriba, en cada idioma.
-//   dibujo = lo que ella dibujó: una imagen del juego con ese nombre o, si no existe, un boceto. Mide lo que dice
-//            HOJA.dibujo (letreros.js).
+//   dibujo = el nombre de lo que ella dibujó. Mide lo que dice HOJA.dibujo (letreros.js).
 //
 // Cada lugar tiene:
 //   clave   = nombre corto del lugar.
 //   nombre  = cómo se llama, en cada idioma ({ es, en }).
-//   fondo   = su dibujo: una imagen del juego con ese nombre o, si no existe, un boceto (capitulo-1-bocetos.js).
+//   fondo   = el nombre de su dibujo (capitulo-1-bocetos.js).
 //   salidas = por dónde se va a otro lugar:
 //               hacia = clave del lugar al que lleva;
 //               lado  = 'izquierda', 'derecha', 'arriba' o 'abajo' (en qué borde está el letrero);
@@ -90,10 +89,10 @@
 //
 // Un candado tiene tantas ruedas como banderines hay pintados en su tapa. Al tocar la zona se ve de cerca; cada rueda
 // cambia de dibujo al tocarla, y solo se abre con la respuesta buena. Tiene:
-//   fondo    = lo que se ve detrás, con la tapa: una imagen del juego o un boceto, como el de una vista.
+//   fondo    = el nombre del dibujo que se ve detrás, con la tapa. Mide lo mismo que el de una vista.
 //   tapa     = las formas de los banderines pintados en la tapa, de izquierda a derecha. Cada una dice qué banderín hay
 //              que mirar: el dibujo que ese banderín lleva dentro es el que va en su rueda.
-//   dibujos  = los dibujos que enseña cada rueda, en el orden en que salen. Todas empiezan por el primero.
+//   dibujos  = los nombres de los dibujos que enseña cada rueda, en el orden en que salen. Todas empiezan por el primero.
 //   solucion = el dibujo que tiene que enseñar cada rueda. El revisor comprueba que es el que sale de los banderines.
 //   siFalla  = lo que se cuenta al probar a abrirlo con otra respuesta.
 //

@@ -98,43 +98,50 @@ Reglas:
 | Qué | Desde | Cómo se hizo | Dónde lo avisa el juego |
 |---|---|---|---|
 | Los seis peces de la pesca | 2026-12-25 | Una sola lámina de Gemini, recortada con código. El estilo se describió con palabras: no se le envió ningún dibujo de ella. | Al pie de la libreta: «Peces temporales, hechos con IA» |
+| Los tres lugares del capítulo 1 de los acertijos: tres fondos y 16 objetos sueltos (`cap1-…`) | 2026-12-26 | Cuatro láminas de objetos y dos fondos de Gemini; el cielo y el mar, de Astra (ChatGPT). El estilo se describió con palabras: no se le envió ningún dibujo de ella. Los objetos se recortaron con `herramientas/imagenes/recortar_lamina.py`; los fondos se compusieron con código, y sus tablas se oscurecieron para que las cuerdas claras se distingan. | Al pie del cartel de pausa: «Dibujos temporales, hechos con IA» |
 
-Son de lápiz de color, con escamas y contorno: más detallados que los dibujos de ella, que son planos. Falta enseñárselos y que esté de acuerdo antes de publicar una versión con ellos.
+Los peces son de lápiz de color, con escamas y contorno: más detallados que los dibujos de ella, que son planos. Los lugares de los acertijos se le acercan en la textura de papel y en los colores, pero la madera lleva vetas, y las cosas, sombras y volumen, que ella casi no usa. Encima llevan piezas planas hechas con código y el recorte de Lois, así que se mezclan tres maneras de dibujar. Falta enseñárselos y que esté de acuerdo antes de publicar una versión con ellos.
 
 Para poner un temporal hecho con IA: el archivo va en `public/generadas/` y su línea, en `src/comun/generadas.js`, con el juego en que se usa (`juego: 'pesca'`). `npm run comprobar` avisa si falta el archivo, si no dice el juego o si ese juego todavía no sabe dar el aviso.
 
-### Los temporales hechos con código de la aventura nueva
+### Los temporales de la aventura nueva, uno por uno
 
-Desde el 2026-12-25, los lugares del capítulo 1 que ya se pueden jugar se ven con bocetos: formas sencillas descritas en `src/juegos/acertijos/capitulos/capitulo-1-bocetos.js`. Todavía no se le ha pedido ninguno a ella.
+Los dibujos del capítulo 1 están descritos en `src/juegos/acertijos/capitulos/capitulo-1-bocetos.js`. Del 2026-12-25 al 2026-12-26 fueron todos formas sencillas hechas con código; desde entonces, los tres lugares son imágenes con IA. Todavía no se le ha pedido ninguno a ella.
 
-| Qué | Dónde se ve | Archivo previsto |
-|---|---|---|
-| El muelle: el barco, los cuatro banderines que cuelgan de su mástil, la cesta, la boya, las tres cuerdas y los tres postes | El capítulo 1 | `capitulo-1-muelle.png` |
-| La cubierta: la baranda, el mástil, el barril y la escotilla por la que se baja al camarote | El capítulo 1 | `capitulo-1-cubierta.png` |
-| El baúl cerrado, con una X en la tapa y su candado | La cubierta, hasta que se abre | Sin decidir: irá en un archivo aparte, encima de la cubierta |
-| El baúl abierto y vacío | La cubierta, después | Sin decidir: irá en un archivo aparte, encima de la cubierta |
-| Los cuatro banderines, de cerca | Al tocarlos en el muelle | `vista-banderines.png` |
-| La tapa del baúl, de cerca: la X y los tres banderines pintados | Detrás del candado | `vista-baul.png` |
-| El candado, de cerca: el cuerpo y el arco de metal, y las tres ruedas | Al tocar el baúl | Sin decidir: puede quedarse hecho con código (`Candado.js`) |
-| Los dibujos de las ruedas: un pez, una huella de gato, un ancla y una concha | El candado | `dibujo-pez.png`, `dibujo-huella.png`, `dibujo-ancla.png`, `dibujo-concha.png` |
-| El cuaderno: su botón, la hoja con sus anillas y la hojita que vuela hasta él | Arriba a la izquierda, y al abrirlo | Sin decidir: puede quedarse hecho con código (`Cuaderno.js`) |
-| La página de los banderines, a lápiz | El cuaderno, después de mirarlos | `cuaderno-banderines.png` |
-| El mapa, de cerca y de día: un papel enrollado por arriba y por abajo, en blanco salvo una lunita en la esquina de arriba a la derecha | Al tocarlo en la bandeja | `vista-mapa.png` |
-| El mapa, de cerca y de noche: el mismo papel a oscuras, con la lunita, el camino y las siete estrellas brillando | Lo mismo, de noche | Sin decidir: irá en un archivo aparte, encima del de día |
-| La página de las estrellas, a lápiz | El cuaderno, después de ver la tinta | `cuaderno-estrellas.png` |
-| Los tres grupos de estrellas: un triángulo de seis, un zigzag de cinco y un cazo de siete | La cubierta, solo de noche | Sin decidir: irán en un archivo aparte, encima de la cubierta y sin el velo de la noche |
-| El cielo y el mar oscuros | El muelle y la cubierta, solo de noche | Sin decidir: irán en un archivo aparte, encima de cada lugar |
-| La vela recogida, con las tres vueltas de cuerda y el nudo en lo alto del mástil que las sujeta | La cubierta, hasta que Lois deshace el nudo | Sin decidir: irá en un archivo aparte, encima de la cubierta |
-| La vela suelta, y la cuerda deshecha colgando del mástil | La cubierta, después | Sin decidir: irá en un archivo aparte, encima de la cubierta |
-| El camarote: la escalera, el ojo de buey, la hamaca con su almohada vacía, Lestat dormido en la otra mitad y la mesa | El capítulo 1 | `capitulo-1-camarote.png` |
-| El espejo de mano sobre la mesa | El camarote, hasta que se recoge | Sin decidir: irá en un archivo aparte, encima del camarote |
-| El icono del espejo de mano | La bandeja de lo que se lleva | `objeto-espejo.png` |
-| El icono del mapa: un papel en blanco con una lunita en una esquina | La bandeja de lo que se lleva | `objeto-mapa.png` |
-| La manchita de luz del espejo: un redondel claro con su halo | La cubierta, cuando Lois la persigue | Puede quedarse hecha con código |
-| La noche en el ojo de buey: el cielo oscuro, la luna y su brillo en el mar | El camarote, solo de noche | Sin decidir: irá en un archivo aparte, encima del camarote |
-| El icono de la meta «amarra»: una cuerda que da una vuelta | Arriba a la derecha, en los acertijos | `meta-amarra.png` |
-| El icono de la meta «vela»: un barquito con la vela suelta | Arriba a la derecha, en los acertijos | `meta-vela.png` |
-| El icono de la meta «rumbo»: una estrella | Arriba a la derecha, en los acertijos | `meta-rumbo.png` |
+**Lo que es la clave de un acertijo sigue hecho con código** (las cuerdas, los banderines, el nudo, las estrellas, el mapa y los dibujos del candado). Tiene que verse igual en varios sitios, o caer justo donde se toca. Además, el revisor comprueba las cuerdas, los banderines y las estrellas leyendo sus puntos, y en una imagen no podría. Tampoco se hacen con IA los gatos.
+
+| Qué | Dónde se ve | Hoy es | Archivo previsto |
+|---|---|---|---|
+| El muelle: las tablas, el cielo y el mar de día, el bote, la cesta, la boya y los tres postes | El capítulo 1 | **Imágenes con IA** | `capitulo-1-muelle.png` |
+| La argolla del bote, las tres cuerdas y los cuatro banderines que cuelgan de su mástil | El muelle | Código: son la clave de la amarra y del baúl | Por acordar con ella |
+| La cubierta: las tablas, el cielo y el mar de día, la baranda, el mástil, el barril y la escotilla por la que se baja al camarote | El capítulo 1 | **Imágenes con IA** | `capitulo-1-cubierta.png` |
+| El baúl cerrado, con una X en la tapa y su candado | La cubierta, hasta que se abre | **Imagen con IA** | Sin decidir: irá en un archivo aparte, encima de la cubierta |
+| El baúl abierto y vacío | La cubierta, después | **Imagen con IA** | Sin decidir: irá en un archivo aparte, encima de la cubierta |
+| Los cuatro banderines, de cerca | Al tocarlos en el muelle | Código: es la clave del baúl | `vista-banderines.png` |
+| La tapa del baúl, de cerca: la X y los tres banderines pintados | Detrás del candado | Código: es la clave del baúl | `vista-baul.png` |
+| El candado, de cerca: el cuerpo y el arco de metal, y las tres ruedas | Al tocar el baúl | Código | Sin decidir: puede quedarse hecho con código (`Candado.js`) |
+| Los dibujos de las ruedas: un pez, una huella de gato, un ancla y una concha | El candado | Código: es la clave del baúl | `dibujo-pez.png`, `dibujo-huella.png`, `dibujo-ancla.png`, `dibujo-concha.png` |
+| El cuaderno: su botón, la hoja con sus anillas y la hojita que vuela hasta él | Arriba a la izquierda, y al abrirlo | Código | Sin decidir: puede quedarse hecho con código (`Cuaderno.js`) |
+| La página de los banderines, a lápiz | El cuaderno, después de mirarlos | Código: es la clave del baúl | `cuaderno-banderines.png` |
+| El mapa, de cerca y de día: un papel enrollado por arriba y por abajo, en blanco salvo una lunita en la esquina de arriba a la derecha | Al tocarlo en la bandeja | Código: la lunita es la pista | `vista-mapa.png` |
+| El mapa, de cerca y de noche: el mismo papel a oscuras, con la lunita, el camino y las siete estrellas brillando | Lo mismo, de noche | Código: es la clave del rumbo | Sin decidir: irá en un archivo aparte, encima del de día |
+| La página de las estrellas, a lápiz | El cuaderno, después de ver la tinta | Código: es la clave del rumbo | `cuaderno-estrellas.png` |
+| Los tres grupos de estrellas: un triángulo de seis, un zigzag de cinco y un cazo de siete | La cubierta, solo de noche | Código: es la clave del rumbo | Sin decidir: irán en un archivo aparte, encima de la cubierta y sin el velo de la noche |
+| El cielo y el mar oscuros | El muelle y la cubierta, solo de noche | Código | Sin decidir: irán en un archivo aparte, encima de cada lugar |
+| La vela recogida: el rollo de tela | La cubierta, hasta que Lois deshace el nudo | **Imagen con IA** | Sin decidir: irá en un archivo aparte, encima de la cubierta |
+| Las tres vueltas de cuerda de la vela y el nudo en lo alto del mástil que las sujeta | Lo mismo | Código: el nudo es la clave de la vela | Por acordar con ella |
+| La vela suelta | La cubierta, después | **Imagen con IA** | Sin decidir: irá en un archivo aparte, encima de la cubierta |
+| La cuerda deshecha, colgando del mástil | Lo mismo | Código | Sin decidir |
+| El camarote: la pared, el piso, la escalera, el aro del ojo de buey, la hamaca con su almohada vacía y la mesa | El capítulo 1 | **Imágenes con IA** | `capitulo-1-camarote.png` |
+| Lestat, dormido en la mitad izquierda de la hamaca, y su «Zzz» | El camarote | Código: los gatos no se hacen con IA | `capitulo-1-camarote.png`, o uno aparte |
+| Lo que se ve por el ojo de buey: de día, el cielo, el sol y el mar; de noche, el cielo oscuro, la luna y su brillo en el mar | El camarote | Código: cambia con la hora | Sin decidir: la noche irá en un archivo aparte, encima del camarote |
+| El espejo de mano sobre la mesa | El camarote, hasta que se recoge | **Imagen con IA** | Sin decidir: irá en un archivo aparte, encima del camarote |
+| El icono del espejo de mano | La bandeja de lo que se lleva | **Imagen con IA** (la misma) | `objeto-espejo.png` |
+| El icono del mapa: un papel en blanco con una lunita en una esquina | La bandeja de lo que se lleva | Código | `objeto-mapa.png` |
+| La manchita de luz del espejo: un redondel claro con su halo | La cubierta, cuando Lois la persigue | Código | Puede quedarse hecha con código |
+| El icono de la meta «amarra»: una cuerda que da una vuelta | Arriba a la derecha, en los acertijos | Código | `meta-amarra.png` |
+| El icono de la meta «vela»: un barquito con la vela suelta | Arriba a la derecha, en los acertijos | Código | `meta-vela.png` |
+| El icono de la meta «rumbo»: una estrella | Arriba a la derecha, en los acertijos | Código | `meta-rumbo.png` |
 
 Además hay un recorte de un dibujo suyo que ocupa el lugar de otro:
 
@@ -142,9 +149,11 @@ Además hay un recorte de un dibujo suyo que ocupa el lugar de otro:
 |---|---|---|---|
 | Lois en la cubierta: subida a la baranda, saltando tras la luz y arañando el nudo | La cubierta, en los acertijos | El recorte ovalado `gato-tejado`, del dibujo del día 9, movido y volteado con código. Es el mismo de sus diálogos | `capitulo-1-lois.png`, y sus poses de salto si las dibuja |
 
-Al llegar una imagen con ese nombre, el juego la usa en lugar del boceto, que entonces se borra de ese archivo. **El dibujo del muelle tiene que traer las cuerdas**, porque las del boceto desaparecen con él: tres cuerdas iguales, tres cruces como mucho en los que se vea cuál va por encima, y la del barco terminando en el poste de la derecha (o en otro, si se cambia la opción `buena` en los datos).
+Una imagen, suya o temporal, entra en uno de estos dibujos cuando se escribe como una pieza más de su boceto, en vez de las formas a las que reemplaza (la receta es «Poner una imagen en un dibujo de los acertijos», en [guia.md](guia.md)). Llamarse igual no basta: nada se cambia solo. Lo que es la clave de un acertijo se sigue pintando con código, por encima de las imágenes, hasta que se quite a propósito. **Las cuerdas del muelle pueden quedarse así.** Si las dibuja ella, tienen que ser tres cuerdas iguales, con tres cruces como mucho en los que se vea cuál va por encima, y la del barco terminando en el poste de la derecha (o en otro, si se cambia la opción `buena` en los datos).
 
-**Los banderines son la clave del baúl, y se dibujan en cinco sitios que tienen que coincidir:** colgados en el muelle, de cerca, en la página del cuaderno, pintados en la tapa y en las ruedas. Cada uno se reconoce por su forma (cuadrado, cola de golondrina, redondo y triángulo, de izquierda a derecha en el muelle) y por lo que lleva dentro (una concha, una huella, un pez y un ancla), nunca por el color. En la tapa van solo las formas, sin dibujo: triángulo, cuadrado y cola de golondrina, cada una encima de su rueda. Si llega antes la imagen de un dibujo suelto (`dibujo-ancla.png`), su boceto **no se borra** todavía: lo siguen usando los banderines del muelle, de la vista y del cuaderno mientras sean bocetos. Si se borra, el revisor avisa.
+**Antes de que dibuje un lugar hay que acordar con ella qué claves seguirán pintadas con código,** encima de su dibujo, y cuáles hará ella. Lo que se quede en código debería parecerse a su trazo; lo que dibuje ella habrá que medirlo otra vez sobre su dibujo, y el revisor dejará de poder comprobarlo.
+
+**Los banderines son la clave del baúl, y se dibujan en cinco sitios que tienen que coincidir:** colgados en el muelle, de cerca, en la página del cuaderno, pintados en la tapa y en las ruedas. Cada uno se reconoce por su forma (cuadrado, cola de golondrina, redondo y triángulo, de izquierda a derecha en el muelle) y por lo que lleva dentro (una concha, una huella, un pez y un ancla), nunca por el color. En la tapa van solo las formas, sin dibujo: triángulo, cuadrado y cola de golondrina, cada una encima de su rueda. Si llega antes la imagen de un dibujo suelto (`dibujo-ancla.png`), se pone en el boceto de la rueda, y las formas de ese dibujo **no se borran** todavía: con ellas se pintan los banderines del muelle, de la vista y del cuaderno. Si se borran, el revisor avisa.
 
 **En el dibujo de la cubierta, la vela y el baúl no van:** cambian al resolver su acertijo, así que se dibujan aparte: la vela, recogida y suelta; el baúl, cerrado y abierto. El nudo tiene que verse de lejos y quedar en lo alto del mástil, separado de los otros tres sitios a los que puede ir la luz (la baranda de la derecha, el pie del mástil y el barril).
 
@@ -165,6 +174,8 @@ Cuando llega un dibujo:
 3. Si había un temporal con esa clave en `src/comun/generadas.js`, quitarlo de allí y borrar su archivo.
 4. Marcarlo aquí como «puesto en el juego» y correr `npm run comprobar`, que avisa si falta el archivo, si el nombre no coincide o si el temporal sigue puesto.
 
-No hay que tocar las escenas: el juego busca las imágenes por esos nombres y usa el dibujo en lugar de la silueta, del recorte o del temporal. Se probó el 2026-12-25 con dos dibujos de prueba en la pesca, que después se retiraron.
+En los minijuegos no hay que hacer nada más: buscan las imágenes por esos nombres y usan el dibujo en lugar de la silueta, del recorte o del temporal. Se probó el 2026-12-25 con dos dibujos de prueba en la pesca, que después se retiraron.
+
+En la aventura de acertijos, además, hay que escribir la imagen en el dibujo donde va, y su línea lleva `juego: 'acertijos'` (ver «Poner una imagen en un dibujo de los acertijos», en [guia.md](guia.md)).
 
 Un dibujo para algo que no está en estas tablas pide, además, enseñarle a la escena a usarlo.

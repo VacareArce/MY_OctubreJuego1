@@ -1,6 +1,7 @@
 // Imágenes adicionales (no son ilustraciones originales de mayedecolores):
 // elementos generados a partir de su estilo para lo que no existe en sus dibujos.
-// Los archivos van en public/generadas/ como PNG con fondo transparente.
+// Los archivos van en public/generadas/ como PNG con fondo transparente. Un fondo que llena todo el
+// dibujo no necesita transparencia y va en JPG, que pesa mucho menos.
 // El arte nuevo que dibuja ella NO va aquí: va en public/arte/ y se declara en src/comun/arte.js.
 //
 // El juego funciona sin ellas. Cuando tengas una imagen, guárdala en la carpeta
@@ -24,7 +25,12 @@
 //   'recorte-banca-burla', 'recorte-banca-sorpresa'   caras del gato de la banca
 //   (deben tener el mismo tamaño que public/derivados/recortes/gato-hueco.png y gato-banca.png)
 //
-// Cada imagen dice además en qué juego se usa (juego: 'jardin' o 'pesca'), porque ese juego
+// Las de la aventura de acertijos no tienen claves fijas: cada una se usa donde la nombra una pieza de
+// sus dibujos (src/juegos/acertijos/capitulos/capitulo-1-bocetos.js). Se llaman con el capítulo por
+// delante, 'cap1-barco', y su archivo igual, 'cap1-barco.png'. No se bajan al arrancar el juego, sino
+// al entrar en esa aventura (src/comun/imagenes.js). «npm run comprobar» avisa si alguna no se usa.
+//
+// Cada imagen dice además en qué juego se usa (juego: 'jardin', 'pesca' o 'acertijos'), porque ese juego
 // avisa a quien juega de que tiene elementos hechos con IA: nunca se presentan como dibujos de ella.
 //
 // Ejemplo:  { clave: 'brote', archivo: 'brote.png', juego: 'jardin' },
@@ -38,6 +44,27 @@ export const GENERADAS = [
   { clave: 'pez-trucha', archivo: 'pez-trucha.png', juego: 'pesca' },
   { clave: 'pez-globo', archivo: 'pez-globo.png', juego: 'pesca' },
   { clave: 'pez-dorado', archivo: 'pez-dorado.png', juego: 'pesca' },
+  // Los tres lugares del capítulo 1 de los acertijos: el muelle, la cubierta y el camarote. También son
+  // TEMPORALES: se hicieron con IA el 2026-12-26 mientras mayedecolores no los dibuje (ver docs/arte.md).
+  { clave: 'cap1-fondo-muelle', archivo: 'cap1-fondo-muelle.jpg', juego: 'acertijos' },
+  { clave: 'cap1-barco', archivo: 'cap1-barco.png', juego: 'acertijos' },
+  { clave: 'cap1-cesta', archivo: 'cap1-cesta.png', juego: 'acertijos' },
+  { clave: 'cap1-boya', archivo: 'cap1-boya.png', juego: 'acertijos' },
+  { clave: 'cap1-poste', archivo: 'cap1-poste.png', juego: 'acertijos' },
+  { clave: 'cap1-fondo-cubierta', archivo: 'cap1-fondo-cubierta.jpg', juego: 'acertijos' },
+  { clave: 'cap1-baranda', archivo: 'cap1-baranda.png', juego: 'acertijos' },
+  { clave: 'cap1-mastil', archivo: 'cap1-mastil.png', juego: 'acertijos' },
+  { clave: 'cap1-vela-recogida', archivo: 'cap1-vela-recogida.png', juego: 'acertijos' },
+  { clave: 'cap1-vela-suelta', archivo: 'cap1-vela-suelta.png', juego: 'acertijos' },
+  { clave: 'cap1-baul-cerrado', archivo: 'cap1-baul-cerrado.png', juego: 'acertijos' },
+  { clave: 'cap1-baul-abierto', archivo: 'cap1-baul-abierto.png', juego: 'acertijos' },
+  { clave: 'cap1-barril', archivo: 'cap1-barril.png', juego: 'acertijos' },
+  { clave: 'cap1-escotilla', archivo: 'cap1-escotilla.png', juego: 'acertijos' },
+  { clave: 'cap1-fondo-camarote', archivo: 'cap1-fondo-camarote.jpg', juego: 'acertijos' },
+  { clave: 'cap1-ojo-de-buey', archivo: 'cap1-ojo-de-buey.png', juego: 'acertijos' },
+  { clave: 'cap1-hamaca', archivo: 'cap1-hamaca.png', juego: 'acertijos' },
+  { clave: 'cap1-mesa', archivo: 'cap1-mesa.png', juego: 'acertijos' },
+  { clave: 'cap1-espejo', archivo: 'cap1-espejo.png', juego: 'acertijos' },
 ];
 
 // Dice si un juego usa alguna imagen generada, para que lo avise en su pantalla de créditos.

@@ -3,7 +3,7 @@
 // Uso:  node herramientas/revisar_minijuegos.mjs     (también lo corre «npm run comprobar»)
 //
 // Como los datos y las reglas no usan Phaser, aquí se importan y se prueban tal cual, sin abrir
-// el juego. Hace siete grupos de comprobaciones y sale con código 1 (y un mensaje claro) si alguno falla:
+// el juego. Hace ocho grupos de comprobaciones y sale con código 1 (y un mensaje claro) si alguno falla:
 //   1. Imágenes: cada imagen declarada existe en public/ y ninguna clave está repetida.
 //   2. Datos de «¿Dónde están los gatos?»: rondas, escondites, brazos y cuerpos.
 //   3. Datos del jardín, la pesca y el menú: plantas, postales, peces, minijuegos y versiones.
@@ -11,6 +11,7 @@
 //   5. Reglas de la pesca: lanzar, qué pez sale, la lucha y la libreta.
 //   6. Sonidos: cada sonido de la lista tiene sus archivos en public/sonido/, con el nombre que toca.
 //   7. Lo que se elige en «Opciones»: la música y los efectos se encienden, se apagan y se recuerdan.
+//   8. Qué imágenes se bajan al arrancar el juego y cuáles al entrar en los acertijos: entre las dos veces, todas.
 //
 // Las pruebas de reglas no dependen de los números de dificultad: se pueden ajustar los
 // tiempos de las plantas o el peso de los peces sin tocar este archivo. La única que mira la
@@ -23,6 +24,7 @@ import { ANCHO, ALTO, ESCALA_ILUSTRACION } from '../src/comun/config.js';
 import { ILUSTRACIONES } from '../src/comun/ilustraciones.js';
 import { CALCOMANIAS } from '../src/comun/listaCalcomanias.js';
 import { GENERADAS } from '../src/comun/generadas.js';
+import { esDeLosAcertijos, pedirImagenes, pedirImagenesUnaVez } from '../src/comun/imagenes.js';
 import { ARTE } from '../src/comun/arte.js';
 import { SONIDOS, SONIDO, CARPETA_SONIDO } from '../src/comun/sonidos.js';
 import { GRUPOS_DE_SONIDO, sonidoEncendido, encenderSonido, archivosQueSirven } from '../src/comun/sonido.js';
@@ -70,15 +72,28 @@ function problemasDeForma(forma, donde) {
 }
 
 // Todas las imágenes que existen cuando el juego termina de cargar (lo que arma src/menu/Arranque.js):
-// las de las listas, las dos caras extra de cada gato y la gotita del jardín, que se dibujan con código.
+// las de las listas, las dos caras extra de cada gato y la gotita del jardín, que se dibujan con código. Las de los
+// acertijos no están: esa aventura las baja al entrar en ella, así que un minijuego no puede contar con ellas.
 const texturas = new Set([
-  ...clavesDe([...ILUSTRACIONES, ...CALCOMANIAS, ...GATOS, ...PIEZAS, ...ESCENARIOS, ...ARTE, ...GENERADAS]),
+  ...clavesDe([...ILUSTRACIONES, ...CALCOMANIAS, ...GATOS, ...PIEZAS, ...ESCENARIOS, ...[...ARTE, ...GENERADAS].filter((imagen) => !esDeLosAcertijos(imagen))]),
   ...GATOS.flatMap((gato) => [`${gato.clave}-burla`, `${gato.clave}-sorpresa`]),
   'gota',
 ]);
 const ilustraciones = new Set(clavesDe(ILUSTRACIONES));
 
 // ---------- 1. Imágenes ----------
+
+// Lo que está mal en una línea de generadas.js. Las imágenes generadas dicen en qué juego se usan, porque ese juego avisa de
+// que tiene elementos hechos con IA. Solo valen los juegos que ya saben dar ese aviso (el álbum del jardín, la libreta de la
+// pesca y la pausa de los acertijos). Que las de los acertijos se usen de verdad lo mira revisar_acertijos.mjs.
+function problemasDeGenerada({ clave, archivo = '', juego }) {
+  const problemas = [];
+  if (!['jardin', 'pesca', 'acertijos'].includes(juego)) problemas.push(`generadas.js, «${clave}»: falta decir en qué juego se usa (juego: 'jardin', 'pesca' o 'acertijos'). Si es de otro juego, primero hay que enseñarle a avisar de que tiene imágenes hechas con IA`);
+  // Un JPG no tiene transparencia: solo sirve para los fondos de los acertijos. Un pez saldría dentro de un rectángulo.
+  const [formatos, cual] = juego === 'acertijos' ? [/^[a-z0-9-]+\.(png|jpg)$/, 'un PNG, o un JPG si es un fondo,'] : [/^[a-z0-9-]+\.png$/, 'un PNG'];
+  if (!formatos.test(archivo)) problemas.push(`generadas.js, «${clave}»: el archivo debe ser ${cual} con nombre en minúsculas y sin espacios, y es «${archivo}»`);
+  return problemas;
+}
 
 grupo('1. Imágenes', () => {
   const problemas = [];
@@ -125,12 +140,7 @@ grupo('1. Imágenes', () => {
     if (!/^[a-z0-9-]+\.png$/.test(imagen.archivo ?? '')) problemas.push(`arte.js, «${imagen.clave}»: el archivo debe ser un PNG con nombre en minúsculas y sin espacios, y es «${imagen.archivo}»`);
   }
 
-  // Las imágenes generadas dicen en qué juego se usan, porque ese juego avisa de que tiene elementos
-  // hechos con IA. Solo valen los juegos que ya saben dar ese aviso (el álbum del jardín y la libreta de la pesca).
-  for (const imagen of GENERADAS) {
-    if (!['jardin', 'pesca'].includes(imagen.juego)) problemas.push(`generadas.js, «${imagen.clave}»: falta decir en qué juego se usa (juego: 'jardin' o 'pesca'). Si es de otro juego, primero hay que enseñarle a avisar de que tiene imágenes hechas con IA`);
-    if (!/^[a-z0-9-]+\.png$/.test(imagen.archivo ?? '')) problemas.push(`generadas.js, «${imagen.clave}»: el archivo debe ser un PNG con nombre en minúsculas y sin espacios, y es «${imagen.archivo}»`);
-  }
+  problemas.push(...GENERADAS.flatMap(problemasDeGenerada));
   // Un pez generado tiene que llamarse como una captura que existe: 'pez-' y su clave.
   for (const imagen of GENERADAS.filter((imagen) => imagen.juego === 'pesca')) {
     if (!PECES.some((pez) => imagen.clave === `pez-${pez.clave}`)) problemas.push(`generadas.js, «${imagen.clave}»: no hay ninguna captura con esa clave en src/juegos/pesca/peces.js`);
@@ -151,6 +161,26 @@ grupo('1. Imágenes', () => {
   }
 
   sinProblemas(problemas, 'Hay imágenes mal declaradas:');
+});
+
+grupo('1b. El revisor avisa de una imagen generada mal declarada', () => {
+  // Cada una con lo que tiene que decir; las que están bien, con null.
+  const casos = [
+    [{ clave: 'pez-globo', archivo: 'pez-globo.png', juego: 'pesca' }, null],
+    [{ clave: 'cap1-boya', archivo: 'cap1-boya.png', juego: 'acertijos' }, null],
+    [{ clave: 'cap1-fondo', archivo: 'cap1-fondo.jpg', juego: 'acertijos' }, null],
+    [{ clave: 'pez-globo', archivo: 'pez-globo.jpg', juego: 'pesca' }, 'el archivo debe ser un PNG con nombre'],
+    [{ clave: 'brote', archivo: 'brote.jpg', juego: 'jardin' }, 'el archivo debe ser un PNG con nombre'],
+    [{ clave: 'cap1-boya', archivo: 'cap1-boya.webp', juego: 'acertijos' }, 'el archivo debe ser un PNG, o un JPG si es un fondo'],
+    [{ clave: 'cap1-boya', archivo: 'Cap1 boya.png', juego: 'acertijos' }, 'con nombre en minúsculas y sin espacios'],
+    [{ clave: 'cap1-boya', juego: 'acertijos' }, 'con nombre en minúsculas y sin espacios'],
+    [{ clave: 'cap1-boya', archivo: 'cap1-boya.png' }, 'falta decir en qué juego se usa'],
+    [{ clave: 'cap1-boya', archivo: 'cap1-boya.png', juego: 'acertijo' }, 'falta decir en qué juego se usa'],
+  ];
+  for (const [imagen, esperado] of casos) {
+    const problemas = problemasDeGenerada(imagen);
+    assert.ok(esperado === null ? problemas.length === 0 : problemas.length === 1 && problemas[0].includes(esperado), `«${imagen.archivo}» (${imagen.juego}): debía decir «${esperado}» y dijo «${problemas.join(' / ')}»`);
+  }
 });
 
 // ---------- 2. Datos de «¿Dónde están los gatos?» ----------
@@ -743,6 +773,52 @@ grupo('7. Sonido: la música y los efectos se encienden, se apagan y se recuerda
   assert.deepEqual(archivosQueSirven(dos, { ogg: true, m4a: true }), dos, 'si lee los dos, el .ogg va primero');
   assert.deepEqual(archivosQueSirven(dos, { ogg: false, m4a: true }), ['musica-dia.m4a'], 'un iPhone que no lee OGG usa el .m4a');
   assert.deepEqual(archivosQueSirven(dos, {}), [], 'si no lee ninguno, no hay nada que cargar');
+});
+
+// ---------- 8. Qué imágenes se bajan, y cuándo ----------
+
+grupo('8. Las imágenes de los acertijos se bajan al entrar en ellos, una vez, y las demás al arrancar', () => {
+  // Una escena de mentira: `tiene` son las imágenes que el juego ya cargó, y `pedidas`, los archivos que se le piden.
+  const escenaFalsa = (tiene = []) => {
+    const pedidas = [];
+    return { pedidas, tiene, textures: { exists: (clave) => tiene.includes(clave) }, load: { image: (clave, ruta) => pedidas.push(ruta) } };
+  };
+  const alArrancar = (imagen) => !esDeLosAcertijos(imagen); // como en src/menu/Arranque.js
+
+  // Con las listas de verdad: entre las dos veces se pide todo, y nada dos veces.
+  const juego = escenaFalsa();
+  pedirImagenes(juego, alArrancar);
+  const deLosAcertijos = [...ARTE, ...GENERADAS].filter(esDeLosAcertijos).map((imagen) => imagen.archivo);
+  assert.ok(!juego.pedidas.some((ruta) => deLosAcertijos.includes(ruta.split('/')[1])), 'al arrancar no se pide ninguna de los acertijos');
+  pedirImagenesUnaVez(juego, esDeLosAcertijos);
+  const todas = [...ARTE.map(({ archivo }) => `arte/${archivo}`), ...GENERADAS.map(({ archivo }) => `generadas/${archivo}`)];
+  assert.deepEqual([...juego.pedidas].sort(), todas.sort());
+  for (const ruta of juego.pedidas) assert.ok(existsSync(join(RAIZ, 'public', ruta)), `se pide public/${ruta}, que no existe`);
+
+  // Lo mismo con listas de mentira: hoy no hay arte nuevo con el que probarlo. Lo de ella va primero, y no se pide lo que ya está.
+  const listas = {
+    arte: [{ clave: 'suya', archivo: 'suya.png' }, { clave: 'cap1-suya', archivo: 'cap1-suya.png', juego: 'acertijos' }],
+    generadas: [{ clave: 'pez', archivo: 'pez.png', juego: 'pesca' }, { clave: 'cap1-barco', archivo: 'cap1-barco.png', juego: 'acertijos' }],
+  };
+  const pedir = (cuales, tiene) => {
+    const escena = escenaFalsa(tiene);
+    pedirImagenes(escena, cuales, listas);
+    return escena.pedidas;
+  };
+  assert.deepEqual(pedir(alArrancar), ['arte/suya.png', 'generadas/pez.png']);
+  assert.deepEqual(pedir(esDeLosAcertijos), ['arte/cap1-suya.png', 'generadas/cap1-barco.png']);
+  assert.deepEqual(pedir(alArrancar, ['suya']), ['generadas/pez.png']);
+  assert.deepEqual(pedir(esDeLosAcertijos, ['cap1-suya', 'cap1-barco']), []);
+
+  // Los acertijos vuelven a empezar en cada cambio de lugar o de hora. La primera vez se espera por todas; si una falla, las
+  // siguientes no la piden otra vez: con mala cobertura, esa petición dejaría la pantalla en «Cargando…» sin poder salir.
+  const acertijos = escenaFalsa();
+  pedirImagenesUnaVez(acertijos, esDeLosAcertijos, listas);
+  assert.deepEqual(acertijos.pedidas, ['arte/cap1-suya.png', 'generadas/cap1-barco.png'], 'la primera entrada espera por las dos');
+  acertijos.tiene.push('cap1-suya'); // bajó una, y la otra falló
+  acertijos.pedidas.length = 0;
+  for (let vez = 2; vez <= 4; vez++) pedirImagenesUnaVez(acertijos, esDeLosAcertijos, listas);
+  assert.deepEqual(acertijos.pedidas, [], 'las siguientes no esperan por nada');
 });
 
 terminar();
