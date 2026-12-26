@@ -30,6 +30,13 @@ function zonaDeToque(ancho, alto, hacia, minimo) {
   return { x, y, width: ancho + faltaX, height: alto + faltaY };
 }
 
+// El rectángulo de la pantalla que responde al dedo por un papel de ese ancho y alto con el centro en (x, y).
+// Es para saber de antemano qué queda debajo (lo usan los acertijos y su revisor): { x, y, ancho, alto }.
+export function toqueEnPantalla(x, y, ancho, alto, hacia, minimo = TOQUE_MINIMO) {
+  const zona = zonaDeToque(ancho, alto, hacia, minimo);
+  return { x: x - ancho / 2 + zona.x, y: y - alto / 2 + zona.y, ancho: zona.width, alto: zona.height };
+}
+
 const dentroDe = (zona, x, y) => x >= zona.x && x <= zona.x + zona.width && y >= zona.y && y <= zona.y + zona.height;
 
 // Hace que un rectángulo (el papel de un rótulo, un botoncito…) se pueda tocar, con una zona
@@ -75,22 +82,25 @@ export function crearBoton(escena, x, y, texto, alPulsar, ancho = 240) {
   return boton;
 }
 
+// Cuánto más grande que su texto es el papel de un rótulo.
+export const MARGEN_ROTULO = { ancho: 24, alto: 8 };
+
 // Rótulo de papel, como los «Día 1» de las ilustraciones.
 //   tamano      = tamaño de la letra; nunca queda por debajo de LETRA.chica.
 //   anchoMaximo = si se da, el texto se parte en renglones para no pasar de ese ancho.
 export function crearRotulo(escena, x, y, texto, tamano = LETRA.chica, anchoMaximo = null) {
   const estilo = estiloTexto(Math.max(tamano, LETRA.chica));
-  if (anchoMaximo) Object.assign(estilo, { align: 'center', wordWrap: { width: anchoMaximo - 24 } });
+  if (anchoMaximo) Object.assign(estilo, { align: 'center', wordWrap: { width: anchoMaximo - MARGEN_ROTULO.ancho } });
   const etiqueta = escena.add.text(0, -1, t(texto), estilo).setOrigin(0.5).setLineSpacing(-4);
   const fondo = escena.add
-    .rectangle(0, 0, etiqueta.width + 24, etiqueta.height + 8, COLORES.crema)
+    .rectangle(0, 0, etiqueta.width + MARGEN_ROTULO.ancho, etiqueta.height + MARGEN_ROTULO.alto, COLORES.crema)
     .setStrokeStyle(2, COLORES.cafe);
   const rotulo = escena.add.container(x, y, [fondo, etiqueta]).setDepth(20);
 
   // Para cambiar el texto y que el papel (y su zona de toque, si la tiene) se ajuste.
   rotulo.cambiarTexto = (nuevo) => {
     etiqueta.setText(nuevo);
-    fondo.setSize(etiqueta.width + 24, etiqueta.height + 8);
+    fondo.setSize(etiqueta.width + MARGEN_ROTULO.ancho, etiqueta.height + MARGEN_ROTULO.alto);
     fondo.setOrigin(0.5);
     fondo.ajustarToque?.();
   };
@@ -113,13 +123,15 @@ export function crearBotonMenu(escena, x, y, destino = menuDe(escena.scene.key),
   return crearRotuloTocable(escena, x, y, texto, () => escena.scene.start(destino), { hacia: 'abajo' });
 }
 
+// El papelito del botón de pausa. Va en la barra de arriba: su zona de toque crece hacia abajo.
+export const PAUSA = { ancho: 44, alto: 36, hacia: 'abajo' };
+
 // Botón de pausa: un papelito con dos barras. alPulsar abre el cartel de pausa.
 export function crearBotonPausa(escena, x, y, alPulsar) {
-  const fondo = escena.add.rectangle(0, 0, 44, 36, COLORES.crema).setStrokeStyle(2, COLORES.cafe);
+  const fondo = escena.add.rectangle(0, 0, PAUSA.ancho, PAUSA.alto, COLORES.crema).setStrokeStyle(2, COLORES.cafe);
   const barras = [escena.add.rectangle(-6, 0, 6, 18, COLORES.cafe), escena.add.rectangle(6, 0, 6, 18, COLORES.cafe)];
   const boton = escena.add.container(x, y, [fondo, ...barras]).setDepth(20);
-  // Va en la barra de arriba: su zona de toque crece hacia abajo.
-  hacerTocable(fondo, alPulsar, { hacia: 'abajo' });
+  hacerTocable(fondo, alPulsar, { hacia: PAUSA.hacia });
   fondo.on('pointerover', () => boton.setScale(1.08));
   fondo.on('pointerout', () => boton.setScale(1));
   return boton;

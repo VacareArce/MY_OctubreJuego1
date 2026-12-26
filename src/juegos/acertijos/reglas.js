@@ -5,7 +5,7 @@
 //
 // El «estado» de un capítulo es un objeto así:
 //   lugar:   clave del lugar donde se está
-//   momento: 'dia' o 'noche' (en la etapa 1 siempre es de día)
+//   momento: 'dia' o 'noche' (se cambia con un interruptor, como la hamaca)
 //   hechas:  lista de las acciones ya hechas, en el orden en que se hicieron
 //   pistas:  { clave del acertijo: cuántas pistas se han pedido } (vacío hasta la etapa 7)
 // Lo demás (qué metas están listas, si se terminó) no se guarda: se calcula a partir de `hechas`.
@@ -57,6 +57,11 @@ export function zonasDe(cap, estado) {
     .flatMap((zona) => (zona.elegir ? zona.opciones.map((opcion) => ({ ...opcion, grupo: zona })) : [zona]));
 }
 
+// Las líneas de un texto que se dicen ahora: las que no ponen condición y las que la cumplen.
+function lineasDe(cap, estado, lineas) {
+  return lineas.filter((linea) => seCumple(cap, estado, linea.requiere));
+}
+
 // La zona que hay en el punto (x, y) del dibujo, o null.
 export function zonaEn(cap, estado, x, y) {
   return zonasDe(cap, estado).find((zona) => contiene(zona.forma, x, y)) ?? null;
@@ -73,20 +78,30 @@ export function irA(cap, estado, destino) {
 // Toca una zona del lugar donde se está. Devuelve { estado, resultado }; el resultado dice qué pasó:
 //   { tipo: 'acierto', accion, dice }  se eligió la buena: la acción queda hecha
 //   { tipo: 'error', dice }            se eligió otra: no cambia nada
+//   { tipo: 'momento', momento, dice } era un interruptor: se hace de noche o de día (`momento` es el nuevo)
 //   { tipo: 'mirar', dice }            solo se mira
 //   { tipo: 'nada' }                   no hay nada que hacer ahí
-// `dice` es la lista de líneas tal como está en los datos, sin traducir.
+// `dice` es la lista de líneas como están en los datos, sin traducir. Si alguna lleva `requiere`, solo sale
+// cuando se cumple con el estado de ANTES del toque: al acostarse de día se dice lo que es de día, y lo que se
+// dice al acertar todavía no cuenta esa acción como hecha.
 export function tocar(cap, estado, clave) {
   const zona = zonasDe(cap, estado).find((z) => z.clave === clave);
   if (!zona) return { estado, resultado: { tipo: 'nada' } };
 
-  const { grupo } = zona;
+  const seDice = (lineas) => lineasDe(cap, estado, lineas);
+  const { grupo, interruptor } = zona;
   if (grupo && !estado.hechas.includes(grupo.alAcertar.clave)) {
-    if (!zona.buena) return { estado, resultado: { tipo: 'error', dice: zona.responde } };
+    if (!zona.buena) return { estado, resultado: { tipo: 'error', dice: seDice(zona.responde) } };
     const { clave: accion, dice } = grupo.alAcertar;
-    return { estado: { ...estado, hechas: [...estado.hechas, accion] }, resultado: { tipo: 'acierto', accion, dice } };
+    return { estado: { ...estado, hechas: [...estado.hechas, accion] }, resultado: { tipo: 'acierto', accion, dice: seDice(dice) } };
+  }
+
+  // Un interruptor no deja nada en `hechas`: se puede tocar las veces que se quiera.
+  if (interruptor) {
+    const momento = MOMENTOS.find((otro) => otro !== estado.momento);
+    return { estado: { ...estado, momento }, resultado: { tipo: 'momento', momento, dice: seDice(interruptor.dice) } };
   }
 
   const mirar = (grupo ?? zona).mirar;
-  return { estado, resultado: mirar ? { tipo: 'mirar', dice: mirar } : { tipo: 'nada' } };
+  return { estado, resultado: mirar ? { tipo: 'mirar', dice: seDice(mirar) } : { tipo: 'nada' } };
 }

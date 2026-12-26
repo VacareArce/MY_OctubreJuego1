@@ -1,8 +1,8 @@
 // Escena de la aventura de acertijos: dibuja lo que dice el estado de la partida y responde a los toques.
 //
 // Los datos del capítulo están en capitulos/ y lo que pasa al tocar cada cosa lo deciden las reglas
-// (reglas.js). Para cambiar de lugar se guarda, se hace un fundido y la escena empieza otra vez, sin
-// pasarle datos: al empezar siempre lee la partida guardada (guardado.js).
+// (reglas.js). Para cambiar de lugar o de hora se guarda, se hace un fundido y la escena empieza otra vez,
+// sin pasarle datos: al empezar siempre lee la partida guardada (guardado.js).
 //
 // Todavía no sale en el menú: se abre con ?nivel=Acertijos en la dirección (docs/motor-de-acertijos.md).
 import Phaser from 'phaser';
@@ -15,13 +15,14 @@ import { t } from '../../comun/idioma.js';
 import { mostrarDialogo } from '../aventura/dialogo.js';
 import { CAPITULO_1 as CAPITULO } from './capitulos/capitulo-1.js';
 import { BOCETOS_1 as BOCETOS } from './capitulos/capitulo-1-bocetos.js';
-import { crearPartida, irA, lugarDe, metas, terminado, tocar, zonaEn, zonasDe } from './reglas.js';
+import { crearPartida, irA, lugarDe, metas, seCumple, terminado, tocar, zonaEn, zonasDe } from './reglas.js';
 import { cargar, guardar } from './guardado.js';
 import { encajar } from './encaje.js';
+import { BARRA, haciaDeSalida, puntoDeSalida, SALIDA, textoDeSalida } from './letreros.js';
 import { ponerDibujo } from './Boceto.js';
 
-// Medidas de la escena, en píxeles del juego (la pantalla mide 540 x 675).
-const BARRA = { y: 30, xPausa: 32 }; // la barra de arriba y el botón de pausa (desde su cartel se sale al menú)
+// Medidas de la escena, en píxeles del juego (la pantalla mide 540 x 675). Las de la barra y los letreros de las
+// salidas están en letreros.js, porque el revisor también las usa.
 const META = {
   radio: 22, // cada meta es un redondel con su dibujo
   margen: 10, // espacio entre la última y el borde derecho
@@ -31,19 +32,19 @@ const META = {
   crece: 1.3, // al encenderse da un salto hasta este tamaño (con más, se saldría de la pantalla)
   duracion: 260, // milisegundos de ida (y otros tantos de vuelta)
 };
-const SALIDA = {
-  margen: 6, // espacio entre el letrero y el borde de la pantalla
-  yArriba: 108, // altura de un letrero de 'arriba': debajo de la barra
-  yAbajo: 584, // altura de un letrero de 'abajo': deja libre la franja donde irá la bandeja (etapa 3)
-  hueco: '    ', // espacios que dejan sitio a la flecha dentro del letrero
-  flecha: 9, // largo de la flecha dibujada
-  xFlecha: 14, // distancia de la flecha al borde del letrero
-};
 // Hacia dónde apunta la flecha de cada lado, en grados (0 = hacia la derecha).
 const GIRO_FLECHA = { derecha: 0, abajo: 90, izquierda: 180, arriba: -90 };
 const DIALOGO_ARRIBA_DESDE_Y = 540; // si lo que se tocó está más abajo que esto, el diálogo de abajo lo taparía: va arriba
-const PROFUNDIDAD = { barra: 20, adornos: 25, guias: 30 }; // los carteles van desde 60
-const FUNDIDO = { r: 247, g: 236, b: 214, entrada: 350, salida: 300 }; // el color es el papel; tiempos en milisegundos
+const PROFUNDIDAD = { velo: 1, barra: 20, adornos: 25, guias: 30 }; // el dibujo del lugar está en 0 y los carteles van desde 60
+// De noche, los lugares se ven a través de un velo azul, el mismo de la campaña (aventura/Aventura.js).
+const NOCHE = { color: 0x1b2a5a, alfa: 0.38 };
+// El fundido al cambiar de lugar o de hora. Tiempos en milisegundos.
+const FUNDIDO = {
+  color: { dia: [247, 236, 214], noche: [27, 42, 90] }, // rojo, verde y azul: de día es el papel; de noche, el azul del velo
+  entrada: 350,
+  salida: 300,
+  salidaDormir: 900, // al cambiar de hora va más despacio: es quedarse dormido
+};
 const TOQUE = { radio: 16, escala: 1.8, duracion: 260 }; // el aro que aparece donde se toca
 const ESTRELLAS = { cantidad: 6, alcance: 52, duracion: 520 }; // las estrellitas de una meta que se enciende
 // El cartel de final. Las alturas se cuentan desde el centro del papel.
@@ -67,7 +68,7 @@ export default class Acertijos extends Phaser.Scene {
   create() {
     this.time.paused = false; // por si se salió con un cartel abierto
     // La pantalla está siempre en UN modo, y solo responde lo que es de ese modo:
-    //   'cambiando'  = entrando o saliendo de un lugar: no responde nada
+    //   'cambiando'  = entrando o saliendo de un lugar, o cambiando de hora: no responde nada
     //   'explorando' = se tocan las zonas, las salidas y la pausa
     //   'dialogo'    = alguien habla: un toque pasa a la línea siguiente
     //   'pausa'      = el cartel de pausa
@@ -85,7 +86,9 @@ export default class Acertijos extends Phaser.Scene {
     });
     this.estado = cargar(CAPITULO);
     this.lugar = lugarDe(CAPITULO, this.estado.lugar);
+    this.fondo = null; // el dibujo del lugar (ver pintarLugar)
     this.insignias = []; // las metas que se ven arriba (ver pintarMetas)
+    this.guias = []; // solo con ?debug (ver pintarGuias)
     this.encaje = encajar(CAPITULO.dibujo); // pasa las coordenadas del dibujo a la pantalla, y al revés
 
     // Detrás de todo, un papel del tamaño de la pantalla que recibe los toques.
@@ -94,15 +97,16 @@ export default class Acertijos extends Phaser.Scene {
       .setOrigin(0)
       .setInteractive()
       .on('pointerdown', (puntero) => this.alTocar(puntero.worldX, puntero.worldY));
-    ponerDibujo(this, this.lugar.fondo, BOCETOS, CAPITULO.dibujo).setPosition(this.encaje.x, this.encaje.y).setScale(this.encaje.escala);
+    this.pintarLugar();
+    if (this.estado.momento === 'noche') this.add.rectangle(0, 0, ANCHO, ALTO, NOCHE.color, NOCHE.alfa).setOrigin(0).setDepth(PROFUNDIDAD.velo);
 
     crearBotonPausa(this, BARRA.xPausa, BARRA.y, () => this.abrirPausa());
     crearRotulo(this, ANCHO / 2, BARRA.y, t(this.lugar.nombre));
     this.crearSalidas();
     this.pintarMetas();
-    if (activa('debug')) this.dibujarGuias();
+    this.pintarGuias();
 
-    this.cameras.main.fadeIn(FUNDIDO.entrada, FUNDIDO.r, FUNDIDO.g, FUNDIDO.b);
+    this.cameras.main.fadeIn(FUNDIDO.entrada, ...FUNDIDO.color[this.estado.momento]);
     this.cameras.main.once('camerafadeincomplete', () => this.seguir());
   }
 
@@ -115,27 +119,30 @@ export default class Acertijos extends Phaser.Scene {
 
   // ---------- Lo que se ve ----------
 
+  // Pone un dibujo del capítulo. De un boceto se pintan solo las piezas cuyo `requiere` se cumple ahora.
+  dibujar(clave, tamano, opciones) {
+    return ponerDibujo(this, clave, BOCETOS, tamano, { ...opciones, seVe: (pieza) => seCumple(CAPITULO, this.estado, pieza.requiere) });
+  }
+
+  // El dibujo del lugar. Se vuelve a pintar cuando se hace algo, por si con eso aparece o desaparece una pieza.
+  pintarLugar() {
+    this.fondo?.destroy();
+    this.fondo = this.dibujar(this.lugar.fondo, CAPITULO.dibujo).setPosition(this.encaje.x, this.encaje.y).setScale(this.encaje.escala);
+  }
+
   // Un letrero tocable en el borde por cada salida, con una flecha hacia donde lleva.
   crearSalidas() {
     for (const salida of this.lugar.salidas) {
-      // La flecha va a la derecha del nombre solo cuando la salida es por la derecha.
-      const aLaDerecha = salida.lado === 'derecha';
-      const nombre = t(lugarDe(CAPITULO, salida.hacia).nombre);
-      const rotulo = crearRotulo(this, 0, 0, aLaDerecha ? nombre + SALIDA.hueco : SALIDA.hueco + nombre);
+      const rotulo = crearRotulo(this, 0, 0, textoDeSalida(salida, t(lugarDe(CAPITULO, salida.hacia).nombre)));
       const papel = rotulo.list[0];
       const mitad = SALIDA.flecha / 2;
-      const flecha = this.add.triangle((aLaDerecha ? 1 : -1) * (papel.width / 2 - SALIDA.xFlecha), 0, -mitad, -mitad, -mitad, mitad, mitad, 0, COLORES.cafe);
+      const flecha = this.add.triangle((salida.lado === 'derecha' ? 1 : -1) * (papel.width / 2 - SALIDA.xFlecha), 0, -mitad, -mitad, -mitad, mitad, mitad, 0, COLORES.cafe);
       flecha.setOrigin(0).setAngle(GIRO_FLECHA[salida.lado]);
       rotulo.add(flecha);
 
-      // `donde` es una altura o una distancia desde la izquierda, según el lado; la otra medida la pone el borde.
-      const punto = this.encaje.aPantalla(salida.donde, salida.donde);
-      const [izquierda, derecha] = [SALIDA.margen + papel.width / 2, ANCHO - SALIDA.margen - papel.width / 2];
-      const x = { izquierda, derecha }[salida.lado] ?? Phaser.Math.Clamp(punto.x, izquierda, derecha);
-      const y = { arriba: SALIDA.yArriba, abajo: SALIDA.yAbajo }[salida.lado] ?? punto.y;
+      const { x, y } = puntoDeSalida(salida, papel.width, this.encaje);
       rotulo.setPosition(x, y);
-      // La zona de toque crece hacia el dibujo, no hacia la barra ni hacia la franja de abajo.
-      hacerTocable(papel, () => this.cruzar(salida), { hacia: { arriba: 'abajo', abajo: 'arriba' }[salida.lado] });
+      hacerTocable(papel, () => this.cruzar(salida), { hacia: haciaDeSalida(salida) });
     }
   }
 
@@ -144,7 +151,7 @@ export default class Acertijos extends Phaser.Scene {
     this.insignias.forEach((insignia) => insignia.destroy());
     this.insignias = metas(CAPITULO, this.estado).map(({ icono, lista }, i, todas) => {
       const redondel = this.add.circle(0, 0, META.radio, lista ? COLORES.mostaza : COLORES.crema).setStrokeStyle(lista ? 4 : 2, COLORES.cafe);
-      const piezas = [redondel, ponerDibujo(this, icono, BOCETOS, { ancho: META.icono, alto: META.icono }, { centrado: true })];
+      const piezas = [redondel, this.dibujar(icono, { ancho: META.icono, alto: META.icono }, { centrado: true })];
       if (!lista) {
         piezas.push(this.add.circle(0, 0, META.radio - 1, COLORES.crema, META.velo));
       } else {
@@ -171,16 +178,20 @@ export default class Acertijos extends Phaser.Scene {
     });
   }
 
-  // Solo con ?debug: el contorno de cada zona con su nombre, para ajustar las formas.
-  dibujarGuias() {
+  // Solo con ?debug: el contorno de cada zona con su nombre, para ajustar las formas. Se repinta cuando se
+  // hace algo, igual que el dibujo: con eso puede aparecer o desaparecer una zona.
+  pintarGuias() {
+    if (!activa('debug')) return;
+    this.guias.forEach((pieza) => pieza.destroy());
     const { x, y, escala, aPantalla } = this.encaje;
     const guia = this.add.graphics().setPosition(x, y).setScale(escala).setDepth(PROFUNDIDAD.guias).lineStyle(2, 0xff00ff);
+    this.guias = [guia];
     for (const { clave, forma } of zonasDe(CAPITULO, this.estado)) {
       const caja = cajaDe(forma);
       if (forma.elipse) guia.strokeEllipse(caja.cx, caja.cy, caja.ancho, caja.alto);
       else guia.strokePoints(forma.puntos.map((punto) => ({ x: punto[0], y: punto[1] })), true);
       const centro = aPantalla(caja.cx, caja.cy);
-      this.add.text(centro.x, centro.y, clave, estiloTexto(LETRA.desarrollo, '#ff00ff')).setOrigin(0.5).setStroke('#fff8e7', 3).setDepth(PROFUNDIDAD.guias);
+      this.guias.push(this.add.text(centro.x, centro.y, clave, estiloTexto(LETRA.desarrollo, '#ff00ff')).setOrigin(0.5).setStroke('#fff8e7', 3).setDepth(PROFUNDIDAD.guias));
     }
   }
 
@@ -203,32 +214,43 @@ export default class Acertijos extends Phaser.Scene {
     const antes = this.estado;
     const { estado, resultado } = tocar(CAPITULO, antes, zona.clave);
     if (resultado.tipo === 'nada') return;
+    const { cx, cy } = cajaDe(zona.forma);
+    const arriba = this.encaje.aPantalla(cx, cy).y > DIALOGO_ARRIBA_DESDE_Y;
+    if (resultado.tipo === 'momento') {
+      // Primero se habla y después cambia la hora: hasta que la pantalla funde, sigue siendo la que se ve.
+      this.hablar(resultado.dice, arriba, () => this.pasarA(estado, FUNDIDO.salidaDormir));
+      return;
+    }
     if (resultado.tipo === 'acierto') {
       // Se guarda antes de animar: así no se pierde si se sale a medias.
       this.estado = estado;
       guardar(CAPITULO, estado);
+      this.pintarLugar();
+      this.pintarGuias();
       this.encenderMetas(antes);
     }
-    const { cx, cy } = cajaDe(zona.forma);
-    this.hablar(resultado.dice, this.encaje.aPantalla(cx, cy).y > DIALOGO_ARRIBA_DESDE_Y);
+    this.hablar(resultado.dice, arriba);
   }
 
-  hablar(lineas, arriba) {
+  // Muestra un diálogo. Al terminar se sigue explorando, o se hace lo que diga `alTerminar`.
+  hablar(lineas, arriba, alTerminar = () => this.seguir()) {
     this.modo = 'dialogo';
-    mostrarDialogo(this.carteles, lineas, { arriba, alTerminar: () => this.seguir() });
+    mostrarDialogo(this.carteles, lineas, { arriba, alTerminar });
   }
 
-  // Cruza una salida: se guarda y la escena empieza otra vez en el lugar nuevo.
+  // Cruza una salida hacia otro lugar.
   cruzar(salida) {
     if (this.modo !== 'explorando') return;
-    this.estado = irA(CAPITULO, this.estado, salida.hacia);
-    guardar(CAPITULO, this.estado);
-    this.reiniciarConFundido();
+    this.pasarA(irA(CAPITULO, this.estado, salida.hacia));
   }
 
-  reiniciarConFundido() {
+  // Cambia la partida por `estado` (otro lugar, otra hora o una nueva): se guarda, la pantalla funde y la escena
+  // empieza otra vez. Mientras tanto no responde ningún toque.
+  pasarA(estado, duracion = FUNDIDO.salida) {
     this.modo = 'cambiando';
-    this.cameras.main.fadeOut(FUNDIDO.salida, FUNDIDO.r, FUNDIDO.g, FUNDIDO.b);
+    this.estado = estado;
+    guardar(CAPITULO, estado);
+    this.cameras.main.fadeOut(duracion, ...FUNDIDO.color[estado.momento]);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.restart());
   }
 
@@ -270,9 +292,8 @@ export default class Acertijos extends Phaser.Scene {
 
   // Cambia la partida del capítulo por una nueva.
   empezarDeNuevo() {
-    guardar(CAPITULO, crearPartida(CAPITULO));
     this.carteles.cerrar();
-    this.reiniciarConFundido();
+    this.pasarA(crearPartida(CAPITULO));
   }
 
   // ---------- Adornos ----------

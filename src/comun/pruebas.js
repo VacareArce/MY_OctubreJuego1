@@ -10,11 +10,12 @@
 //   pruebas.sonido()              qué música suena y por dónde va, y qué está encendido
 //   pruebas.reiniciarCapitulo()   abre los acertijos con la partida del capítulo recién empezada
 //   pruebas.acertijos()           en qué modo está la pantalla de los acertijos y cómo va la partida
+//   pruebas.momento('noche')      hace de noche en los acertijos sin ir a la hamaca ('dia' para volver)
 import { ANCHO, ALTO, NITIDEZ } from './config.js';
 import { estadoDelSonido } from './sonido.js';
 import { CAPITULO_1 } from '../juegos/acertijos/capitulos/capitulo-1.js';
-import { crearPartida, metas } from '../juegos/acertijos/reglas.js';
-import { guardar } from '../juegos/acertijos/guardado.js';
+import { crearPartida, metas, MOMENTOS } from '../juegos/acertijos/reglas.js';
+import { cargar, guardar } from '../juegos/acertijos/guardado.js';
 
 const NIVEL_DE_GATOS = 'NivelAtrapaGatos';
 const LLAVE_RONDA = 'atrapa.ronda'; // la misma que usa NivelAtrapaGatos.js
@@ -107,6 +108,15 @@ export function instalarPruebas(juego) {
     reiniciarCapitulo() {
       guardar(CAPITULO_1, crearPartida(CAPITULO_1));
       escena().scene.start('Acertijos');
+    },
+
+    // Hace de día o de noche en los acertijos, sin ir a la hamaca, y los abre donde iban.
+    // Devuelve false si el momento no es 'dia' ni 'noche'.
+    momento(cual) {
+      if (!MOMENTOS.includes(cual)) return false;
+      guardar(CAPITULO_1, { ...cargar(CAPITULO_1), momento: cual });
+      escena().scene.start('Acertijos');
+      return true;
     },
 
     // Un resumen de la partida de los acertijos: el modo de la pantalla, el estado y qué metas están listas.

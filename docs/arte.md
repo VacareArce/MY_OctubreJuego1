@@ -110,10 +110,14 @@ Desde el 2026-12-25, los lugares del capítulo 1 que ya se pueden jugar se ven c
 | Qué | Dónde se ve | Archivo previsto |
 |---|---|---|
 | El muelle: el barco, la cesta, la boya, las tres cuerdas y los tres postes | El capítulo 1 | `capitulo-1-muelle.png` |
-| La cubierta: la baranda, el mástil y la vela recogida | El capítulo 1 | `capitulo-1-cubierta.png` |
+| La cubierta: la baranda, el mástil, la vela recogida y la escotilla por la que se baja al camarote | El capítulo 1 | `capitulo-1-cubierta.png` |
+| El camarote: la escalera, el ojo de buey, la hamaca con su almohada vacía y Lestat dormido en la otra mitad | El capítulo 1 | `capitulo-1-camarote.png` |
+| La noche en el ojo de buey: el cielo oscuro, la luna y su brillo en el mar | El camarote, solo de noche | Sin decidir: irá en un archivo aparte, encima del camarote |
 | El icono de la meta «amarra»: una cuerda que da una vuelta | Arriba a la derecha, en los acertijos | `meta-amarra.png` |
 
 Al llegar una imagen con ese nombre, el juego la usa en lugar del boceto, que entonces se borra de ese archivo. **El dibujo del muelle tiene que traer las cuerdas**, porque las del boceto desaparecen con él: tres cuerdas iguales, tres cruces como mucho en los que se vea cuál va por encima, y la del barco terminando en el poste de la derecha (o en otro, si se cambia la opción `buena` en los datos).
+
+**En el dibujo del camarote tiene que verse que en la hamaca hay sitio:** Lestat ocupa solo la mitad izquierda, y en la derecha hay una almohada sin nadie. El camarote se dibuja de día; la noche es el velo azul más lo que se ponga encima.
 
 ## Cómo entra al juego un dibujo nuevo
 

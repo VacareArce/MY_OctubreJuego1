@@ -58,9 +58,11 @@ function pintarCuerdas(grafico, { cuerdas, cruces, suelo }) {
 // Pone en la escena el dibujo que se llama `clave`, con su esquina o su centro en (0, 0) según sus coordenadas.
 //   bocetos = los bocetos del capítulo (capitulos/capitulo-1-bocetos.js).
 //   tamano  = { ancho, alto }: a qué tamaño se pone la imagen, si la hay.
-//   centrado = true para un icono: sus coordenadas se cuentan desde el centro.
-// Devuelve la pieza, para colocarla y ponerle escala.
-export function ponerDibujo(escena, clave, bocetos, { ancho, alto }, { centrado = false } = {}) {
+//   seVe    = (opcional) función que recibe una pieza del boceto y dice si se pinta ahora. Sin ella se pintan
+//             todas, también las que llevan `requiere`: la escena la pasa siempre.
+//   centrado = (opcional) true para un icono: sus coordenadas se cuentan desde el centro.
+// Devuelve lo que puso, para colocarlo y ponerle escala.
+export function ponerDibujo(escena, clave, bocetos, { ancho, alto }, { seVe = () => true, centrado = false } = {}) {
   if (escena.textures.exists(clave)) {
     // Dentro de un contenedor, para que la escala que se le ponga después no le quite el tamaño.
     const imagen = escena.add.image(0, 0, clave).setOrigin(centrado ? 0.5 : 0).setDisplaySize(ancho, alto);
@@ -68,8 +70,8 @@ export function ponerDibujo(escena, clave, bocetos, { ancho, alto }, { centrado 
   }
   const boceto = bocetos[clave];
   const grafico = escena.add.graphics();
-  boceto.piezas.forEach((pieza) => pintarPieza(grafico, pieza));
+  boceto.piezas.filter(seVe).forEach((pieza) => pintarPieza(grafico, pieza));
   if (boceto.cuerdas) pintarCuerdas(grafico, boceto);
-  boceto.delante?.forEach((pieza) => pintarPieza(grafico, pieza));
+  boceto.delante?.filter(seVe).forEach((pieza) => pintarPieza(grafico, pieza));
   return grafico;
 }

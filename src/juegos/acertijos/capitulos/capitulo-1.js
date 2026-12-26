@@ -1,7 +1,8 @@
 // Los datos del capítulo 1 de la aventura de acertijos, «Antes de zarpar»: sus lugares, lo que se toca y sus metas.
 //
-// El capítulo completo está pensado en papel en docs/capitulos/capitulo-1.md. Aquí solo está lo de la
-// etapa 1 del plan (docs/motor-de-acertijos.md): el muelle, la cubierta y el acertijo de la amarra.
+// El capítulo completo está pensado en papel en docs/capitulos/capitulo-1.md. Aquí solo está lo de las
+// etapas 1 y 2 del plan (docs/motor-de-acertijos.md): los tres lugares, el acertijo de la amarra y la
+// hamaca, que cambia el día por la noche.
 //
 // Todas las coordenadas se miden sobre el dibujo del capítulo, no sobre la pantalla: `dibujo` dice cuánto
 // mide, y encaje.js las pasa a la pantalla. Una vez publicado el capítulo, sus claves no se renombran:
@@ -34,6 +35,12 @@
 //   mirar    = lo que se cuenta al tocarla.
 //   requiere = (opcional) condición para que la zona exista (ver abajo).
 //
+// Un interruptor es una zona que, en vez de `mirar`, lleva `interruptor`: algo que se puede hacer las veces que
+// se quiera y nunca queda «hecho». Además de su clave, su forma y su `requiere`, tiene:
+//   interruptor = { cambia, dice }:
+//                   cambia = qué cambia. Por ahora solo hay uno: 'momento', que pasa del día a la noche y al revés;
+//                   dice   = lo que se cuenta antes de que cambie.
+//
 // Un grupo «elegir una» son varias zonas grandes de las que solo una es la buena. Tocar una ya es intentarlo:
 //   clave     = nombre corto del grupo.
 //   elegir    = true.
@@ -46,7 +53,9 @@
 // `requiere` lleva cualquiera de estos campos, y tienen que cumplirse todos: lugar (una clave), momento
 // ('dia' o 'noche'), hecho (lista de acciones ya hechas) y sinHacer (lista de acciones todavía sin hacer).
 //
-// Una línea de texto es { quien?, es, en }: con `quien` habla ese gato (aventura/personajes.js); sin él, es narración.
+// Una línea de texto es { quien?, es, en, requiere? }: con `quien` habla ese gato (aventura/personajes.js); sin él,
+// es narración. Con `requiere`, la línea solo se dice cuando se cumple: así se cuenta una cosa de día y otra de
+// noche. En cada momento tiene que quedar al menos una línea; si no, el revisor avisa.
 
 export const CAPITULO_1 = {
   clave: 'capitulo-1',
@@ -99,7 +108,10 @@ export const CAPITULO_1 = {
       clave: 'cubierta',
       nombre: { es: 'La cubierta', en: 'The deck' },
       fondo: 'capitulo-1-cubierta',
-      salidas: [{ hacia: 'muelle', lado: 'abajo', donde: 270 }],
+      salidas: [
+        { hacia: 'muelle', lado: 'abajo', donde: 270 },
+        { hacia: 'camarote', lado: 'abajo', donde: 440 },
+      ],
       zonas: [
         {
           // La vela recogida. Por ahora solo se mira: su acertijo es de la etapa 3.
@@ -109,6 +121,65 @@ export const CAPITULO_1 = {
             {
               es: 'La vela está recogida y atada en lo alto del mástil.',
               en: 'The sail is furled and tied at the top of the mast.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      clave: 'camarote',
+      nombre: { es: 'El camarote', en: 'The cabin' },
+      fondo: 'capitulo-1-camarote',
+      salidas: [{ hacia: 'cubierta', lado: 'arriba', donde: 84 }],
+      zonas: [
+        {
+          // La mitad libre de la hamaca, la de la almohada vacía: acostarse cambia el día por la noche, y al revés.
+          clave: 'hamaca',
+          forma: { puntos: [[322, 372], [524, 336], [516, 420], [440, 496], [322, 512]] },
+          interruptor: {
+            cambia: 'momento',
+            dice: [
+              {
+                quien: 'lestat',
+                requiere: { momento: 'dia' },
+                es: 'Mmm... échate... hay sitio... Cuando despiertes... ya habrá luna...',
+                en: 'Mmm... lie down... there is room... When you wake up... the moon will be out...',
+              },
+              {
+                quien: 'lestat',
+                requiere: { momento: 'noche' },
+                es: 'Mmm... otra siestecita... y sale el sol... Pobre... siempre trabajando...',
+                en: 'Mmm... one more little nap... and the sun comes up... Poor thing... always working...',
+              },
+            ],
+          },
+        },
+        {
+          // Lestat, dormido en la otra mitad.
+          clave: 'lestat',
+          forma: { puntos: [[128, 336], [320, 358], [320, 512], [220, 496], [140, 420]] },
+          mirar: [
+            {
+              quien: 'lestat',
+              es: 'Zzz... yo solo uso la mitad... la otra... está libre... Zzz...',
+              en: 'Zzz... I only use half of it... the other half... is free... Zzz...',
+            },
+          ],
+        },
+        {
+          // El ojo de buey: por él se ve si es de día o de noche.
+          clave: 'ojo-de-buey',
+          forma: { elipse: [330, 214, 80, 80] },
+          mirar: [
+            {
+              requiere: { momento: 'dia' },
+              es: 'Por el ojo de buey se ve el mar, lleno de sol.',
+              en: 'Through the porthole you can see the sea, full of sunlight.',
+            },
+            {
+              requiere: { momento: 'noche' },
+              es: 'La luna se asoma al ojo de buey y brilla sobre el mar.',
+              en: 'The moon peeks in through the porthole and shines on the sea.',
             },
           ],
         },

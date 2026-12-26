@@ -6,6 +6,12 @@ Cada entrada lleva la fecha, qué se eligió, qué se descartó (si quedó anota
 
 Las entradas del 2026-12-17 al 2026-12-19 se reunieron el 2026-12-25 de lo que ya estaba escrito en el proyecto (comentarios del código, `CLAUDE.md`, las ideas realizadas y el historial de git). Si alguna no fue así, se corrige.
 
+## 2026-12-25 · En los acertijos, lo que cambia con la hora lleva `requiere`; no hay un dibujo de día y otro de noche
+
+- **Se eligió:** un solo dibujo por lugar, visto de noche a través del velo azul. Lo que solo sale a una hora (una pieza, una zona o una línea de texto) lleva `requiere: { momento: 'noche' }`, la misma condición que ya usaban las zonas.
+- **Se descartó:** un `fondo` con `{ dia, noche }`, como en «El cielo» de la campaña.
+- **Por qué:** pide un solo dibujo por lugar en vez de dos, y la misma condición sirve para lo que aparece al resolver algo. A cambio, el velo también apaga lo que solo sale de noche.
+
 ## 2026-12-25 · El fondo de un lugar es un nombre: imagen si existe, boceto si no
 
 - **Se eligió:** que el `fondo` de un lugar y el `icono` de una meta sean un nombre. Si el juego tiene una imagen con ese nombre, la usa; si no, pinta con código el boceto que se llama igual.
