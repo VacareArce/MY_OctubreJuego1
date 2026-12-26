@@ -24,15 +24,19 @@ Se suma un músico. Hoy el juego no tiene ningún sonido.
 - **Cómo se sabe que está:** él tiene la guía (`docs/sonido.md`), está hablado lo de «Para hablar con él» y existe una primera pieza para oírla en un teléfono.
 - **Ya está preparado dónde entra el sonido** (10.a, en el carril de código): con una pieza suya en la mano, se sigue «Agregar un sonido», en `docs/guia.md`.
 
-### Código · 9.e: el motor de los acertijos, etapa 1
+### Código · 9.e: el motor de los acertijos, etapa 2
 
 El plan completo, con sus nueve etapas, está en `docs/motor-de-acertijos.md`. Aprobado el 2026-12-25.
 
-**Etapa 1 hecha en el código el 2026-12-25. Falta probarla en un teléfono de verdad.** La construyó un agente, la leyó un revisor y se jugó entera en el navegador. Lo que sigue es la etapa 2: el día y la noche.
+**La etapa 1 (el esqueleto y la amarra) se hizo el 2026-12-25. Falta probarla en un teléfono de verdad.**
 
-- **Qué cambia para quien juega:** todavía nada desde el menú. Abriendo el juego con `?nivel=Acertijos` se puede ir del muelle a la cubierta, resolver la amarra (elegir el poste siguiendo la cuerda) y ver un cartel de final provisional; al recargar, la partida sigue donde iba.
-- **Qué queda fuera:** el día y la noche, los objetos, el candado, el cuaderno, el mapa, las pistas, el final de verdad, la entrada en el menú y los dibujos: todo se ve con formas hechas con código.
-- **Cómo se sabe que está:** `npm run comprobar` pasa con el revisor nuevo; equivocarse de poste responde y no rompe nada; al acertar se enciende la meta; la campaña de encargos sigue igual; y se juega en tamaño de teléfono y en los dos idiomas.
+**La etapa 2 (el día y la noche) se hizo el 2026-12-25. Falta probarla en un teléfono de verdad,** sobre todo para saber si se entiende sin ayuda que la hamaca se puede tocar. La construyó un agente, la leyó un revisor y se jugó entera en el navegador, de día y de noche. Lo que sigue es la etapa 3: la bandeja y el espejo.
+
+La ficha de la etapa 2:
+
+- **Qué cambia para quien juega:** todavía nada desde el menú. Abriendo el juego con `?nivel=Acertijos` hay un lugar más, el camarote, donde Lestat duerme en media hamaca. Acostarse en la otra mitad cambia el día por la noche, y al revés: de noche los lugares se ven a través de un velo azul. Al recargar, sigue siendo la hora que era.
+- **Qué queda fuera:** los objetos y la bandeja, el candado, el cuaderno, el mapa, las estrellas, las pistas, el final de verdad, la entrada en el menú y los dibujos.
+- **Cómo se sabe que está:** `npm run comprobar` pasa; el revisor recorre todas las partidas posibles, demuestra que desde cualquier punto se llega al final y detecta un atasco puesto a propósito; se ve que en la hamaca hay sitio; la amarra se resuelve igual de día que de noche; y se juega en tamaño de teléfono y en los dos idiomas.
 
 ### Esperando un teléfono · 10.a: la tubería del sonido
 

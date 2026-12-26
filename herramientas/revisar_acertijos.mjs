@@ -1,30 +1,32 @@
-// Revisa la aventura de acertijos: los datos del capítulo, sus textos, las reglas, una partida automática y el guardado.
+// Revisa la aventura de acertijos: los datos del capítulo, sus textos, las reglas, todas las partidas posibles y el guardado.
 //
 // Uso:  node herramientas/revisar_acertijos.mjs     (también lo corre «npm run comprobar»)
 //
 // Usa las mismas reglas que el juego, no una copia. Sale con código 1 (y un mensaje claro) si algo falla:
 //   1. Datos: no falta ni sobra ningún campo, los valores sirven y toda clave nombrada existe.
 //   2. Textos: los dos idiomas, sin saltos de línea y sin pasar del largo máximo.
-//   3. Zonas: caben en el dibujo, miden lo mínimo para el dedo y ninguna tapa el centro de otra.
+//   3. Zonas: caben en el dibujo, miden lo mínimo para el dedo y nada tapa su centro: ni otra zona, ni un letrero, ni la pausa.
 //   4. Las cuerdas de la amarra: pocos cruces, y la del barco va de su argolla al poste bueno.
 //   5. Reglas: no cambian lo que reciben, equivocarse no cambia nada y acertar cumple la meta.
-//   6. Partida automática: se puede terminar.
+//   6. El recorrido: prueba todo lo que se puede hacer, en cualquier orden; desde cualquier punto se llega al final
+//      y no hay nada escrito o dibujado que no salga nunca.
 //   7. Guardado: ida y vuelta, claves que ya no existen, datos dañados, almacén roto y partidas de una versión más nueva.
-//   8. El propio revisor: con un capítulo de prueba y un error puesto a propósito cada vez, avisa.
+//   8. El propio revisor: con un capítulo de prueba y un error o una trampa a propósito cada vez, avisa.
 //
 // No comprueba lo que solo se ve jugando: que un acertijo se entienda, divierta o se lea bien en el teléfono.
-// El recorrido de todas las partidas posibles llega en la etapa 2 (docs/motor-de-acertijos.md).
 import assert from 'node:assert/strict';
-import { ANCHO, ALTO, TOQUE_MINIMO } from '../src/comun/config.js';
+import { ANCHO, ALTO, LETRA, TOQUE_MINIMO } from '../src/comun/config.js';
 import { ARTE } from '../src/comun/arte.js';
 import { GENERADAS } from '../src/comun/generadas.js';
 import { IDIOMAS } from '../src/comun/idioma.js';
 import { cajaDe, contiene } from '../src/comun/formas.js';
+import { MARGEN_ROTULO } from '../src/comun/interfaz.js';
 import { PERSONAJE } from '../src/juegos/aventura/personajes.js';
 import { CAPITULO_1 } from '../src/juegos/acertijos/capitulos/capitulo-1.js';
 import { BOCETOS_1 } from '../src/juegos/acertijos/capitulos/capitulo-1-bocetos.js';
 import { crucesDe } from '../src/juegos/acertijos/cuerdas.js';
 import { encajar } from '../src/juegos/acertijos/encaje.js';
+import { textoDeSalida, toqueDePausa, toqueDeSalida } from '../src/juegos/acertijos/letreros.js';
 import { accionesDe, crearPartida, irA, lugarDe, metas, MOMENTOS, seCumple, terminado, tocar, zonaEn, zonasDe } from '../src/juegos/acertijos/reglas.js';
 import { cargar, guardar, limpiar, LLAVE } from '../src/juegos/acertijos/guardado.js';
 import { LLAVE as LLAVE_CAMPANA } from '../src/juegos/aventura/guardado.js';
@@ -33,6 +35,17 @@ import { almacenFalso, almacenRoto, grupo, sinProblemas, terminar } from './ayud
 const MAX_LETRAS = 110; // letras por línea de diálogo, como en la campaña
 const MAX_CRUCES = 3; // cruces de cuerdas en la amarra (docs/capitulos/capitulo-1.md)
 const LADOS = ['izquierda', 'derecha', 'arriba', 'abajo'];
+const CAMBIOS = ['momento']; // lo que puede cambiar un interruptor
+// Cuántos estados distintos se recorren como mucho (grupo 6). Cada acción nueva puede doblar la cuenta. El
+// capítulo 1 completo, con tres lugares, el día y la noche y unas diez acciones, no pasaría de unos 6000.
+const TOPE_ESTADOS = 20000;
+const MAX_CAMINOS = 5; // cuántos atascos se cuentan con su camino, para que el aviso no sea una lista eterna
+// Lo que ocupa un letrero depende de su texto, y Node no sabe medir la letra. Se calcula por lo alto, en partes
+// del tamaño de la letra: en «Patrick Hand» ninguna mayúscula ni la «m» pasan de 0,68 de ancho; las demás letras
+// y los números no llegan a 0,5; el espacio, 0,23. Así puede avisar de un letrero que solo pasa rozando, pero no
+// callarse uno que tapa. Si se cambia la fuente del juego, hay que volver a medirlas.
+const ANCHO_LETRA = { grande: 0.7, normal: 0.5, espacio: 0.25 };
+const ALTO_TEXTO = 25; // lo que mide de alto un renglón con LETRA.chica, medido en el juego
 
 // Qué campos lleva cada cosa. Un campo mal escrito no da error al jugar: simplemente no hace nada.
 // Por eso se revisa que estén los obligatorios y que no haya ninguno que no se conozca.
@@ -42,18 +55,20 @@ const CAMPOS = {
   lugar: { obligatorios: ['clave', 'nombre', 'fondo', 'salidas', 'zonas'] },
   salida: { obligatorios: ['hacia', 'lado', 'donde'] },
   zona: { obligatorios: ['clave', 'forma', 'mirar'], opcionales: ['requiere'] },
+  zonaConInterruptor: { obligatorios: ['clave', 'forma', 'interruptor'], opcionales: ['requiere'] },
+  interruptor: { obligatorios: ['cambia', 'dice'] },
   grupo: { obligatorios: ['clave', 'elegir', 'opciones', 'alAcertar'], opcionales: ['mirar', 'requiere'] },
   buena: { obligatorios: ['clave', 'forma', 'buena'] },
   otra: { obligatorios: ['clave', 'forma', 'responde'] },
   accion: { obligatorios: ['clave', 'dice'] },
   requiere: { obligatorios: [], opcionales: ['lugar', 'momento', 'hecho', 'sinHacer'] },
   meta: { obligatorios: ['clave', 'icono', 'listaCon'] },
-  linea: { obligatorios: ['es', 'en'], opcionales: ['quien'] },
+  linea: { obligatorios: ['es', 'en'], opcionales: ['quien', 'requiere'] },
   boceto: { obligatorios: ['piezas'], opcionales: ['cuerdas', 'cruces', 'suelo', 'delante'] },
-  pieza: { obligatorios: [], opcionales: ['clave', 'caja', 'elipse', 'puntos', 'linea', 'color', 'borde', 'grosor'] },
+  pieza: { obligatorios: [], opcionales: ['clave', 'requiere', 'caja', 'elipse', 'puntos', 'linea', 'color', 'borde', 'grosor'] },
 };
 // Los campos que tienen que ser una lista.
-const LISTAS = ['lugares', 'metas', 'salidas', 'zonas', 'opciones', 'hecho', 'sinHacer', 'piezas', 'cuerdas', 'cruces', 'delante'];
+const LISTAS = ['lugares', 'metas', 'salidas', 'zonas', 'opciones', 'mirar', 'responde', 'dice', 'hecho', 'sinHacer', 'piezas', 'cuerdas', 'cruces', 'delante'];
 
 // Las formas que se pueden escribir y cómo se sabe que cada una está bien escrita.
 const cuatroNumeros = (valor) => Array.isArray(valor) && valor.length === 4 && valor.every(Number.isFinite);
@@ -83,19 +98,24 @@ function repetidas(claves, donde) {
   return claves.filter((clave, i) => claves.indexOf(clave) !== i).map((clave) => `${donde}: la clave «${clave}» está repetida`);
 }
 
-// Todo lo que se dice en un capítulo: [[dónde está, lista de líneas], …].
-function dialogosDe(cap) {
-  const lista = [];
-  for (const lugar of cap.lugares) {
-    for (const zona of lugar.zonas) {
-      const donde = `${lugar.clave}, ${zona.clave}`;
-      if (zona.mirar) lista.push([`${donde}, mirar`, zona.mirar]);
-      if (!zona.elegir) continue;
-      lista.push([`${donde}, alAcertar`, zona.alAcertar.dice]);
-      zona.opciones.filter((opcion) => opcion.responde).forEach((opcion) => lista.push([`${donde}, ${opcion.clave}`, opcion.responde]));
-    }
-  }
-  return lista;
+// Todo lo que se dice en una zona: [[dónde está, lista de líneas], …]. Aguanta que falten campos, porque
+// también se usa mientras se revisan.
+function dialogosDeZona(lugar, zona) {
+  const donde = `${lugar.clave}, ${zona.clave}`;
+  return [
+    [`${donde}, mirar`, zona.mirar],
+    [`${donde}, interruptor`, zona.interruptor?.dice],
+    [`${donde}, alAcertar`, zona.alAcertar?.dice],
+    ...(zona.opciones ?? []).map((opcion) => [`${donde}, ${opcion.clave}`, opcion.responde]),
+  ].filter(([, lineas]) => lineas);
+}
+
+// Todo lo que se dice en un capítulo, igual.
+const dialogosDe = (cap) => cap.lugares.flatMap((lugar) => lugar.zonas.flatMap((zona) => dialogosDeZona(lugar, zona)));
+
+// Todas las piezas de los bocetos: [[dónde está, pieza, clave de su boceto], …].
+function piezasDe(bocetos) {
+  return Object.entries(bocetos).flatMap(([clave, { piezas, delante = [] }]) => [...piezas, ...delante].map((pieza, i) => [`boceto ${clave}, pieza ${i + 1}`, pieza, clave]));
 }
 
 // Congela algo y todo lo que lleva dentro: si después una regla intenta cambiarlo, salta un error.
@@ -124,19 +144,28 @@ function problemasDeCampos(cap, bocetos) {
     for (const salida of lista(lugar?.salidas)) revisar('salida', salida, `${lugar.clave}, salida`);
     for (const zona of lista(lugar?.zonas)) {
       const donde = `${lugar.clave}, ${zona?.clave}`;
-      revisar(zona?.elegir ? 'grupo' : 'zona', zona, donde);
+      const conInterruptor = zona?.interruptor !== undefined;
+      revisar(zona?.elegir ? 'grupo' : conInterruptor ? 'zonaConInterruptor' : 'zona', zona, donde);
       if (zona?.requiere !== undefined) revisar('requiere', zona.requiere, `${donde}, requiere`);
       if (zona?.alAcertar !== undefined) revisar('accion', zona.alAcertar, `${donde}, alAcertar`);
+      if (conInterruptor) revisar('interruptor', zona.interruptor, `${donde}, interruptor`);
       for (const opcion of lista(zona?.opciones)) revisar(opcion?.buena ? 'buena' : 'otra', opcion, `${donde}, ${opcion?.clave}`);
     }
   }
   for (const meta of lista(cap.metas)) revisar('meta', meta, `meta ${meta?.clave}`);
+  // Las condiciones de las líneas de texto, cuando ya se sabe que lo que las contiene está en su sitio.
+  if (problemas.length === 0) {
+    for (const [donde, lineas] of dialogosDe(cap)) {
+      for (const linea of lineas) if (linea?.requiere !== undefined) revisar('requiere', linea.requiere, `${donde}, requiere`);
+    }
+  }
 
   for (const [clave, boceto] of Object.entries(bocetos)) {
     revisar('boceto', boceto, `boceto ${clave}`);
     [...lista(boceto?.piezas), ...lista(boceto?.delante)].forEach((pieza, i) => {
       const donde = `boceto ${clave}, pieza ${i + 1}`;
       revisar('pieza', pieza, donde);
+      if (pieza?.requiere !== undefined) revisar('requiere', pieza.requiere, `${donde}, requiere`);
       const formas = Object.keys(FORMAS).filter((forma) => pieza?.[forma] !== undefined);
       if (formas.length !== 1) problemas.push(`${donde}: debe tener una forma (${Object.keys(FORMAS).join(', ')}), y tiene ${formas.length}`);
       for (const forma of formas) if (!FORMAS[forma](pieza[forma])) problemas.push(`${donde}: «${forma}» está mal escrita`);
@@ -149,10 +178,11 @@ function problemasDeCampos(cap, bocetos) {
 function problemasDeDatos(cap, bocetos) {
   const problemas = [];
   const acciones = accionesDe(cap);
+  // Un campo vacío ('') también es un error: las reglas lo entenderían como «sin condición».
   const revisarRequiere = (requiere, donde) => {
     if (!requiere) return;
-    if (requiere.lugar && !lugarDe(cap, requiere.lugar)) problemas.push(`${donde}: «requiere» nombra el lugar «${requiere.lugar}», que no existe`);
-    if (requiere.momento && !MOMENTOS.includes(requiere.momento)) problemas.push(`${donde}: «requiere.momento» debe ser ${MOMENTOS.join(' o ')}`);
+    if (requiere.lugar !== undefined && !lugarDe(cap, requiere.lugar)) problemas.push(`${donde}: «requiere» nombra el lugar «${requiere.lugar}», que no existe`);
+    if (requiere.momento !== undefined && !MOMENTOS.includes(requiere.momento)) problemas.push(`${donde}: «requiere.momento» debe ser ${MOMENTOS.join(' o ')}`);
     for (const accion of [...(requiere.hecho ?? []), ...(requiere.sinHacer ?? [])]) {
       if (!acciones.includes(accion)) problemas.push(`${donde}: «requiere» nombra la acción «${accion}», que no existe`);
     }
@@ -182,11 +212,15 @@ function problemasDeDatos(cap, bocetos) {
     for (const zona of lugar.zonas) {
       const donde = `${lugar.clave}, ${zona.clave}`;
       revisarRequiere(zona.requiere, donde);
+      if (zona.interruptor && !CAMBIOS.includes(zona.interruptor.cambia)) problemas.push(`${donde}: «cambia» debe ser ${CAMBIOS.join(' o ')}, y es «${zona.interruptor.cambia}»`);
       if (!zona.elegir) continue;
       const buenas = zona.opciones.filter((opcion) => opcion.buena).length;
       if (buenas !== 1) problemas.push(`${donde}: tiene ${buenas} opciones buenas, y debe tener una sola`);
     }
   }
+
+  for (const [donde, lineas] of dialogosDe(cap)) lineas.forEach((linea) => revisarRequiere(linea?.requiere, donde));
+  for (const [donde, pieza] of piezasDe(bocetos)) revisarRequiere(pieza.requiere, donde);
 
   if (cap.metas.length === 0) problemas.push('no hay ninguna meta: el capítulo estaría terminado al empezar');
   problemas.push(...repetidas(cap.metas.map((meta) => meta.clave), 'metas'));
@@ -230,11 +264,40 @@ function seExcluyen(una = {}, otra = {}) {
   return distinto('momento') || distinto('lugar') || choca(una.hecho, otra.sinHacer) || choca(otra.hecho, una.sinHacer);
 }
 
-// Las zonas: que quepan en el dibujo, que se acierten con el dedo y que ninguna tape a otra.
+// Lo que mide, como mucho, el papel del letrero de una salida: el del nombre más largo de los dos idiomas.
+function papelDeSalida(cap, salida) {
+  const anchoDe = (texto) =>
+    [...texto].reduce((suma, letra) => suma + (letra === ' ' ? ANCHO_LETRA.espacio : letra === 'm' || letra !== letra.toLowerCase() ? ANCHO_LETRA.grande : ANCHO_LETRA.normal), 0);
+  const nombre = lugarDe(cap, salida.hacia)?.nombre;
+  const anchos = IDIOMAS.map(({ clave: idioma }) => anchoDe(textoDeSalida(salida, nombre?.[idioma] ?? '')));
+  return { ancho: Math.max(...anchos) * LETRA.chica + MARGEN_ROTULO.ancho, alto: ALTO_TEXTO + MARGEN_ROTULO.alto };
+}
+
+// Lo que va por encima del dibujo y se queda con los toques: el botón de pausa y los letreros de las salidas.
+//   que = cómo se nombra en un aviso; caja = el rectángulo de la pantalla que responde por él.
+function loDeEncima(cap, lugar) {
+  const encaje = encajar(cap.dibujo);
+  const letreros = lugar.salidas.map((salida) => {
+    const { ancho, alto } = papelDeSalida(cap, salida);
+    return { que: `el letrero hacia «${salida.hacia}»`, caja: toqueDeSalida(salida, ancho, alto, encaje) };
+  });
+  return [{ que: 'el botón de pausa', caja: toqueDePausa() }, ...letreros];
+}
+
+const dentroDeCaja = (caja, { x, y }) => x >= caja.x && x <= caja.x + caja.ancho && y >= caja.y && y <= caja.y + caja.alto;
+const sePisan = (una, otra) => una.x < otra.x + otra.ancho && otra.x < una.x + una.ancho && una.y < otra.y + otra.alto && otra.y < una.y + una.alto;
+
+// Las zonas: que quepan en el dibujo, que se acierten con el dedo y que nada las tape: ni otra zona, ni la
+// pausa, ni un letrero. Tampoco pueden pisarse entre sí los letreros y la pausa.
 function problemasDeZonas(cap) {
   const problemas = [];
-  const { escala } = encajar(cap.dibujo);
+  const { escala, aPantalla } = encajar(cap.dibujo);
   for (const lugar of cap.lugares) {
+    const encima = loDeEncima(cap, lugar);
+    encima.forEach((uno, i) => {
+      const otro = encima.slice(0, i).find((anterior) => sePisan(uno.caja, anterior.caja));
+      if (otro) problemas.push(`${lugar.clave}: ${otro.que} y ${uno.que} están demasiado juntos, y al tocar uno puede responder el otro`);
+    });
     // Cada cosa que se toca, con el `requiere` que decide si existe. Las que están mal escritas se apartan.
     const zonas = lugar.zonas
       .flatMap((zona) => (zona.opciones ?? [zona]).map(({ clave, forma }) => ({ clave, forma, requiere: zona.requiere })))
@@ -256,7 +319,148 @@ function problemasDeZonas(cap) {
       // Dos que no pueden existir a la vez (una de día y otra de noche) sí pueden compartir sitio.
       const tapa = zonas.slice(0, i).find((otra) => !seExcluyen(otra.requiere, requiere) && contiene(otra.forma, caja.cx, caja.cy));
       if (tapa) problemas.push(`${donde}: la tapa «${tapa.clave}», que está antes en la lista`);
+      const papel = encima.find((uno) => dentroDeCaja(uno.caja, aPantalla(caja.cx, caja.cy)));
+      if (papel) problemas.push(`${donde}: su centro queda tapado por ${papel.que}, que se queda con el toque`);
     });
+  }
+  return problemas;
+}
+
+// ---------- El recorrido de todas las partidas posibles ----------
+
+// Dos partidas son el mismo estado si coinciden en todo menos en dos cosas: el orden en que se hicieron las
+// acciones, porque ninguna regla lo mira, y las pistas pedidas, porque no cambian lo que se puede hacer. Se parte
+// del estado entero, sin nombrar sus campos: si algún día lleva uno nuevo, aquí ya cuenta.
+// (JSON.stringify se salta lo que vale `undefined`: así se quitan las pistas.)
+const llaveDe = (estado) => JSON.stringify({ ...estado, pistas: undefined, hechas: [...estado.hechas].sort() });
+
+// Todo lo que se puede hacer en un estado: ir por cada salida y tocar cada zona, cada opción y cada interruptor.
+// Lo que pasa lo dicen las reglas del juego. De un toque sale también su `clave` y el `resultado`.
+// Da por hecho que el dedo llega a todo: que nada esté tapado lo mira el grupo 3.
+function pasosDesde(cap, estado) {
+  return [
+    ...lugarDe(cap, estado.lugar).salidas.map(({ hacia }) => ({ paso: `va a «${hacia}»`, estado: irA(cap, estado, hacia) })),
+    ...zonasDe(cap, estado).map(({ clave }) => ({ paso: `toca «${clave}»`, clave, ...tocar(cap, estado, clave) })),
+  ];
+}
+
+// Prueba todo, desde el inicio, y devuelve un nodo por cada estado distinto, del más cercano al más lejano:
+//   estado = el de las reglas;            final      = true si con él se termina (de ahí ya no se sigue jugando);
+//   viene  = el nodo desde el que se llegó la primera vez, y `paso`, lo que se hizo: sirven para contar el camino;
+//   pasos  = lo que se puede hacer en él; anteriores = todos los nodos desde los que se llega a él.
+// Si hay más estados que el `tope`, lanza un error: media verificación no puede pasar por una entera.
+function recorrer(cap, tope = TOPE_ESTADOS) {
+  const nodos = new Map();
+  const anotar = (estado, viene, paso) => {
+    const llave = llaveDe(estado);
+    if (!nodos.has(llave)) {
+      if (nodos.size >= tope) throw new Error(`verificación incompleta: hay más de ${tope} estados y no se recorrieron todos. No se sabe si hay atascos.`);
+      nodos.set(llave, { estado, final: terminado(cap, estado), viene, paso, pasos: [], anteriores: [] });
+    }
+    return nodos.get(llave);
+  };
+  anotar(crearPartida(cap), null, null);
+  // Los nodos que se anotan mientras se recorre la lista quedan al final de ella, y también les llega su turno.
+  for (const nodo of nodos.values()) {
+    if (nodo.final) continue;
+    nodo.pasos = pasosDesde(cap, nodo.estado);
+    for (const { paso, estado } of nodo.pasos) anotar(estado, nodo, paso).anteriores.push(nodo);
+  }
+  return [...nodos.values()];
+}
+
+// Los nodos desde los que se puede llegar a alguno que cumpla `esDestino`. Se busca hacia atrás, desde el destino.
+function lleganA(nodos, esDestino) {
+  const llegan = new Set(nodos.filter(esDestino));
+  for (const nodo of llegan) nodo.anteriores.forEach((anterior) => llegan.add(anterior));
+  return llegan;
+}
+
+// Lo que hay que hacer para llegar a un nodo, desde el inicio. Es uno de los caminos más cortos.
+function caminoHasta(nodo) {
+  const pasos = [];
+  for (let actual = nodo; actual.viene; actual = actual.viene) pasos.unshift(actual.paso);
+  return pasos.join(' → ') || 'nada más empezar';
+}
+
+const deQueHora = ({ momento }) => (momento === 'dia' ? 'de día' : 'de noche');
+
+// Lo que está mal en las partidas posibles de un capítulo. `nodos` es lo que devuelve recorrer().
+function problemasDelRecorrido(cap, nodos) {
+  const problemas = [];
+
+  // Sin atascos: desde cada estado se llega al final. De cada atasco se cuenta solo cómo se entra en él.
+  const conFinal = lleganA(nodos, (nodo) => nodo.final);
+  const entradas = nodos.filter((nodo) => !conFinal.has(nodo) && (!nodo.viene || conFinal.has(nodo.viene)));
+  for (const nodo of entradas.slice(0, MAX_CAMINOS)) {
+    const faltan = metas(cap, nodo.estado).filter((meta) => !meta.lista).map((meta) => meta.clave);
+    problemas.push(`atasco en «${nodo.estado.lugar}», ${deQueHora(nodo.estado)}: ya no se llega al final (falta: ${faltan.join(', ')}). Camino: ${caminoHasta(nodo)}`);
+  }
+  if (entradas.length > MAX_CAMINOS) problemas.push(`… y ${entradas.length - MAX_CAMINOS} atascos más`);
+
+  // Todos los lugares se pisan, y de todos se puede volver a donde se empezó.
+  const conVuelta = lleganA(nodos, (nodo) => nodo.estado.lugar === cap.empieza);
+  for (const { clave } of cap.lugares) {
+    const suyos = nodos.filter((nodo) => nodo.estado.lugar === clave);
+    if (suyos.length === 0) problemas.push(`a «${clave}» no se puede llegar`);
+    const sinVuelta = suyos.find((nodo) => !nodo.final && !conVuelta.has(nodo));
+    if (sinVuelta) problemas.push(`de «${clave}» no se puede volver a «${cap.empieza}». Camino: ${caminoHasta(sinVuelta)}`);
+  }
+
+  // Cada acertijo hace falta: no hay ningún final al que se llegue sin su acción. (Hoy todas las acciones son
+  // de un acertijo. Cuando lleguen las que no lo son, en la etapa 3, aquí se mirarán solo las de los acertijos.)
+  for (const accion of accionesDe(cap)) {
+    if (!nodos.some((nodo) => nodo.estado.hechas.includes(accion))) {
+      problemas.push(`la acción «${accion}» no se puede hacer en ninguna partida`);
+      continue;
+    }
+    const sinElla = nodos.find((nodo) => nodo.final && !nodo.estado.hechas.includes(accion));
+    if (sinElla) problemas.push(`la acción «${accion}» no hace falta: se puede terminar sin ella. Camino: ${caminoHasta(sinElla)}`);
+  }
+
+  // Al tocar algo que habla, siempre queda alguna línea que decir. De cada zona se avisa una sola vez.
+  const mudas = new Set();
+  for (const nodo of nodos) {
+    for (const { clave, resultado } of nodo.pasos) {
+      const zona = `${nodo.estado.lugar}, ${clave}`;
+      if (resultado?.dice?.length !== 0 || mudas.has(zona)) continue;
+      mudas.add(zona);
+      problemas.push(`${zona}: al tocarla ${deQueHora(nodo.estado)} no dice nada, porque no se cumple el «requiere» de ninguna línea. Camino: ${caminoHasta(nodo)}`);
+    }
+  }
+  return problemas;
+}
+
+// Lo que está en los datos y no sale nunca: una zona, una línea de texto o una pieza de un boceto cuya condición
+// no se cumple en ninguna partida. No rompe nada, pero alguien lo escribió para que se viera.
+function loQueNuncaSale(cap, bocetos, nodos) {
+  const problemas = [];
+  // Las líneas que se dicen en algún toque. Las reglas devuelven las mismas de los datos, no una copia.
+  const dichas = new Set(nodos.flatMap((nodo) => nodo.pasos).flatMap(({ resultado }) => resultado?.dice ?? []));
+  for (const lugar of cap.lugares) {
+    // Con el capítulo terminado ya no se toca nada: esos estados no cuentan para las zonas.
+    const aqui = nodos.filter((nodo) => !nodo.final && nodo.estado.lugar === lugar.clave);
+    if (aqui.length === 0) continue; // si no se puede llegar, ya lo dice problemasDelRecorrido
+    for (const zona of lugar.zonas) {
+      if (!aqui.some((nodo) => seCumple(cap, nodo.estado, zona.requiere))) {
+        problemas.push(`${lugar.clave}, ${zona.clave}: no existe en ninguna partida, porque nunca se cumple su «requiere»`);
+        continue;
+      }
+      for (const [donde, lineas] of dialogosDeZona(lugar, zona)) {
+        lineas.forEach((linea, i) => {
+          if (!dichas.has(linea)) problemas.push(`${donde}: la línea ${i + 1} no se dice en ninguna partida`);
+        });
+      }
+    }
+  }
+  // Una pieza sí se ve con el capítulo terminado. La de un fondo, en su lugar; la del icono de una meta, en todos.
+  for (const [donde, { requiere }, boceto] of piezasDe(bocetos)) {
+    if (!requiere) continue;
+    const esIcono = cap.metas.some((meta) => meta.icono === boceto);
+    const seVe = nodos.filter(({ estado }) => esIcono || lugarDe(cap, estado.lugar).fondo === boceto);
+    if (seVe.length > 0 && !seVe.some(({ estado }) => seCumple(cap, estado, requiere))) {
+      problemas.push(`${donde}: no se pinta en ninguna partida, porque nunca se cumple su «requiere»`);
+    }
   }
   return problemas;
 }
@@ -266,6 +470,7 @@ function problemasDeZonas(cap) {
 // Los demás grupos cuentan con que los campos estén en su sitio. Si no lo están, se saltan: así el aviso
 // que importa no se pierde entre errores que solo son su consecuencia.
 let camposBien = true;
+let datosBien = true; // que además toda clave nombrada exista: lo necesita el recorrido
 function grupoConCampos(titulo, comprobar) {
   if (camposBien) grupo(titulo, comprobar);
   else console.log(`--   ${titulo}: no se revisa hasta corregir los campos`);
@@ -273,9 +478,11 @@ function grupoConCampos(titulo, comprobar) {
 
 for (const { cap, bocetos } of CAPITULOS) {
   grupo(`1. Datos de «${cap.clave}»`, () => {
-    const problemas = problemasDeCampos(cap, bocetos);
+    let problemas = problemasDeCampos(cap, bocetos);
     if (problemas.length > 0) camposBien = false;
-    sinProblemas(problemas.length > 0 ? problemas : problemasDeDatos(cap, bocetos), `Hay datos por corregir en ${cap.clave}:`);
+    else problemas = problemasDeDatos(cap, bocetos);
+    if (problemas.length > 0) datosBien = false;
+    sinProblemas(problemas, `Hay datos por corregir en ${cap.clave}:`);
   });
   grupoConCampos(`2. Textos de «${cap.clave}»`, () => sinProblemas(problemasDeTextos(cap), `Hay textos por corregir en ${cap.clave}:`));
   grupoConCampos(`3. Zonas de «${cap.clave}»`, () => sinProblemas(problemasDeZonas(cap), `Hay zonas por corregir en ${cap.clave}:`));
@@ -383,9 +590,33 @@ grupoConCampos('5. Reglas', () => {
   assert.equal(seCumple(cap, hecho, { sinHacer: ['soltar-amarra'] }), false);
   assert.equal(seCumple(cap, hecho, { momento: 'dia', lugar: 'cubierta' }), false, 'tienen que cumplirse todos');
 
-  // Lo que los datos de hoy todavía no usan: una zona que solo existe de noche y un grupo con `mirar`.
+  // La hamaca: cambia la hora las veces que se quiera y no deja nada hecho.
+  const camarote = congelar(irA(cap, cubierta, 'camarote'));
+  assert.equal(camarote.lugar, 'camarote');
+  let ahora = camarote;
+  for (const momento of ['noche', 'dia', 'noche']) {
+    const { estado, resultado } = tocar(cap, ahora, 'hamaca');
+    assert.deepEqual(estado, { ...camarote, momento });
+    assert.deepEqual([resultado.tipo, resultado.momento], ['momento', momento]);
+    // Se dice lo de la hora en que se acostó, no lo de la hora en que despierta.
+    assert.deepEqual(resultado.dice.map((linea) => linea.requiere.momento), [ahora.momento]);
+    ahora = congelar(estado);
+  }
+  // Mirar lo mismo cuenta una cosa de día y otra de noche.
+  const [deDiaSeVe, deNocheSeVe] = [camarote, ahora].map((estado) => tocar(cap, estado, 'ojo-de-buey').resultado);
+  assert.deepEqual([deDiaSeVe.tipo, deDiaSeVe.dice.length, deNocheSeVe.tipo, deNocheSeVe.dice.length], ['mirar', 1, 'mirar', 1]);
+  assert.notDeepEqual(deDiaSeVe.dice, deNocheSeVe.dice);
+  // La amarra se resuelve igual de noche.
+  const muelleDeNoche = congelar({ ...inicio, momento: 'noche' });
+  assert.equal(tocar(cap, muelleDeNoche, 'poste-1').resultado.tipo, 'error');
+  assert.deepEqual(tocar(cap, muelleDeNoche, 'poste-3'), { estado: { ...muelleDeNoche, hechas: ['soltar-amarra'] }, resultado: acierto.resultado });
+
+  // Lo que los datos de hoy todavía no usan: una zona que solo existe de noche, un grupo con `mirar` y líneas con
+  // `requiere` al equivocarse y al acertar.
   const linea = [{ es: 'x', en: 'x' }];
   const forma = { elipse: [100, 100, 50, 50] };
+  const soloDeNoche = { es: 'n', en: 'n', requiere: { momento: 'noche' } };
+  const [antesDeHacerla, yaHecha] = [{ es: 'a', en: 'a', requiere: { sinHacer: ['x'] } }, { es: 'h', en: 'h', requiere: { hecho: ['x'] } }];
   const deMentira = congelar({
     empieza: 'a',
     metas: [],
@@ -393,7 +624,10 @@ grupoConCampos('5. Reglas', () => {
       clave: 'a', salidas: [],
       zonas: [
         { clave: 'luna', forma, mirar: linea, requiere: { momento: 'noche' } },
-        { clave: 'g', elegir: true, opciones: [{ clave: 'g-1', forma, buena: true }], alAcertar: { clave: 'x', dice: linea }, mirar: linea },
+        {
+          clave: 'g', elegir: true, alAcertar: { clave: 'x', dice: [antesDeHacerla, yaHecha] }, mirar: linea,
+          opciones: [{ clave: 'g-1', forma, buena: true }, { clave: 'g-2', forma: { elipse: [300, 100, 50, 50] }, responde: [...linea, soloDeNoche] }],
+        },
       ],
     }],
   });
@@ -402,6 +636,9 @@ grupoConCampos('5. Reglas', () => {
   assert.equal(zonaEn(deMentira, { ...deDia, momento: 'noche' }, 100, 100).clave, 'luna');
   assert.equal(tocar(deMentira, deDia, 'luna').resultado.tipo, 'nada', 'de día la luna no existe');
   assert.deepEqual(tocar(deMentira, tocar(deMentira, deDia, 'g-1').estado, 'g-1').resultado, { tipo: 'mirar', dice: linea });
+  assert.deepEqual(tocar(deMentira, deDia, 'g-2').resultado.dice, linea, 'al equivocarse de día no se dice lo de la noche');
+  assert.deepEqual(tocar(deMentira, { ...deDia, momento: 'noche' }, 'g-2').resultado.dice, [...linea, soloDeNoche]);
+  assert.deepEqual(tocar(deMentira, deDia, 'g-1').resultado.dice, [antesDeHacerla], 'lo que se dice al acertar todavía no cuenta esa acción como hecha');
 });
 
 grupo('5b. El encaje del dibujo en la pantalla', () => {
@@ -416,38 +653,19 @@ grupo('5b. El encaje del dibujo en la pantalla', () => {
   assert.ok(Math.abs(vuelta.x - 123) < 1e-9 && Math.abs(vuelta.y - 456) < 1e-9, 'ir a la pantalla y volver da el mismo punto');
 });
 
-// ---------- 6. Partida automática ----------
+// ---------- 6. El recorrido ----------
 
-// Juega sola: en cada lugar toca todo lo que hay, y va pasando a los lugares que no ha visitado desde el
-// último acierto. No es el recorrido de todas las partidas posibles: eso llega en la etapa 2.
-grupoConCampos('6. Partida automática', () => {
-  for (const { cap } of CAPITULOS) {
-    let estado = crearPartida(cap);
-    const ruta = [`empieza en «${estado.lugar}»`];
-    const caminos = [estado.lugar]; // por dónde se vino, para poder volver atrás
-    let vistos = new Set(caminos);
-    while (!terminado(cap, estado)) {
-      for (const { clave } of zonasDe(cap, estado)) {
-        const { estado: siguiente, resultado } = tocar(cap, estado, clave);
-        ruta.push(`toca «${clave}»: ${resultado.tipo}${resultado.accion ? ` («${resultado.accion}»)` : ''}`);
-        if (siguiente !== estado) vistos = new Set([estado.lugar]); // algo cambió: vale la pena volver a mirar todo
-        estado = siguiente;
-      }
-      if (terminado(cap, estado)) break;
-      const nuevo = lugarDe(cap, estado.lugar).salidas.map((salida) => salida.hacia).find((lugar) => !vistos.has(lugar));
-      if (nuevo) caminos.push(nuevo);
-      else caminos.pop();
-      assert.ok(caminos.length > 0, `la partida se atascó en «${estado.lugar}». Faltan las metas: ${metas(cap, estado).filter((meta) => !meta.lista).map((meta) => meta.clave).join(', ')}`);
-      const destino = caminos.at(-1);
-      vistos.add(destino);
-      const llega = irA(cap, estado, destino);
-      assert.notEqual(llega, estado, `de «${estado.lugar}» no se puede ir a «${destino}»`);
-      estado = llega;
-      ruta.push(`va a «${destino}»`);
-    }
-    console.log(`     Ruta de «${cap.clave}»: ${ruta.join(' → ')}`);
-  }
-});
+// Que se pueda terminar no basta: aquí se comprueba que no hay ninguna manera de jugar que deje sin final.
+for (const { cap, bocetos } of CAPITULOS) {
+  grupoConCampos(`6. El recorrido de «${cap.clave}»: todas las partidas posibles`, () => {
+    assert.ok(datosBien, 'verificación incompleta: no se recorre hasta corregir los datos (grupo 1)');
+    const nodos = recorrer(cap);
+    const finales = nodos.filter((nodo) => nodo.final);
+    console.log(`     «${cap.clave}»: ${nodos.length} estados recorridos (el tope es ${TOPE_ESTADOS}), ${finales.length} de ellos finales.`);
+    if (finales.length > 0) console.log(`     El final más corto: ${caminoHasta(finales[0])}`);
+    sinProblemas([...problemasDelRecorrido(cap, nodos), ...loQueNuncaSale(cap, bocetos, nodos)], `Hay cosas por corregir en las partidas de ${cap.clave}:`);
+  });
+}
 
 // ---------- 7. Guardado ----------
 
@@ -463,6 +681,13 @@ grupoConCampos('7. Guardado', () => {
   assert.deepEqual(cargar(cap, almacen), avanzada);
   assert.deepEqual(JSON.parse(almacen.datos.get(LLAVE)), { version: 1, actual: 'capitulo-1', capitulos: { 'capitulo-1': avanzada } });
   assert.equal(LLAVE, 'dias-de-gatos.acertijos');
+
+  // De noche y en el camarote, al volver sigue siendo de noche y en el camarote.
+  const deNoche = tocar(cap, { ...nueva, lugar: 'camarote' }, 'hamaca').estado;
+  assert.equal(deNoche.momento, 'noche');
+  guardar(cap, deNoche, almacen);
+  assert.deepEqual(cargar(cap, almacen), deNoche);
+  guardar(cap, avanzada, almacen);
 
   // Guardar un capítulo no toca lo guardado de otro.
   const otro = { ...cap, clave: 'otro-capitulo' };
@@ -555,11 +780,14 @@ function capituloDePrueba() {
             },
           ],
         },
-        { clave: 'b', nombre, fondo: 'fondo', salidas: [{ hacia: 'a', lado: 'arriba', donde: 500 }], zonas: [] },
+        {
+          clave: 'b', nombre, fondo: 'fondo', salidas: [{ hacia: 'a', lado: 'arriba', donde: 500 }],
+          zonas: [{ clave: 'cama', forma: { elipse: [100, 200, 50, 50] }, interruptor: { cambia: 'momento', dice: [{ es: 'x', en: 'x', requiere: { momento: 'dia' } }, { es: 'y', en: 'y', requiere: { momento: 'noche' } }] } }],
+        },
       ],
       metas: [{ clave: 'meta', icono: 'icono', listaCon: 'hacer' }],
     },
-    bocetos: { fondo: { piezas: [{ caja: [0, 0, 540, 675], color: 0 }] }, icono: { piezas: [{ linea: [[0, 0], [9, 9]], borde: 0 }] } },
+    bocetos: { fondo: { piezas: [{ caja: [0, 0, 540, 675], color: 0 }, { elipse: [270, 90, 9, 9], color: 0, requiere: { momento: 'noche' } }] }, icono: { piezas: [{ linea: [[0, 0], [9, 9]], borde: 0 }] } },
   };
 }
 
@@ -595,10 +823,22 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     [({ cap }) => { cap.lugares[1].salidas[0].donde = 600; }, '«donde» debe ser un número de 0 a 540'],
     [({ bocetos }) => { bocetos.fondo.piezas = [{ cja: [0, 0, 540, 675], color: 0 }]; }, 'pieza 1: debe tener una forma'],
     [({ bocetos }) => { bocetos.fondo.piezas[0].elipse = [9, 9, 9, 9]; }, 'y tiene 2'],
-    [({ bocetos }) => { bocetos.fondo.delante = [{ caja: [0, 0, 540], color: 0 }]; }, 'pieza 2: «caja» está mal escrita'],
+    [({ bocetos }) => { bocetos.fondo.delante = [{ caja: [0, 0, 540], color: 0 }]; }, 'pieza 3: «caja» está mal escrita'],
     [({ cap }) => { const grupoMalo = cap.lugares[0].zonas[2]; grupoMalo.alAcerta = grupoMalo.alAcertar; delete grupoMalo.alAcertar; }, 'falta «alAcertar»'],
     [({ cap }) => { cap.lugares[0].zonas = {}; }, '«zonas» debe ser una lista'],
     [({ cap }) => { cap.metas = undefined; }, 'falta «metas»'],
+    [({ cap }) => { cap.lugares[1].zonas[0].interruptor.cambia = 'clima'; }, 'b, cama: «cambia» debe ser momento'],
+    [({ cap }) => { delete cap.lugares[1].zonas[0].interruptor.dice; }, 'b, cama, interruptor: falta «dice»'],
+    [({ cap }) => { cap.lugares[1].zonas[0].mirar = [{ es: 'x', en: 'x' }]; }, 'b, cama: el campo «mirar» no se conoce'],
+    [({ cap }) => { delete cap.lugares[1].zonas[0].interruptor.dice[1].en; }, 'b, cama, interruptor: falta el texto en «en»'],
+    [({ cap }) => { cap.lugares[1].zonas[0].interruptor.dice[1].requiere.momento = 'tarde'; }, 'b, cama, interruptor: «requiere.momento» debe ser dia o noche'],
+    [({ cap }) => { cap.lugares[1].zonas[0].interruptor.dice[1].requiere = { momentos: 'noche' }; }, 'b, cama, interruptor, requiere: el campo «momentos» no se conoce'],
+    [({ cap }) => { cap.lugares[0].zonas[0].mirar = { es: 'x', en: 'x' }; }, 'a, sol: «mirar» debe ser una lista'],
+    [({ cap }) => { cap.lugares[0].zonas[0].requiere.momento = ''; }, 'a, sol: «requiere.momento» debe ser dia o noche'],
+    [({ cap }) => { cap.lugares[0].zonas[0].requiere = { lugar: '' }; }, 'a, sol: «requiere» nombra el lugar «», que no existe'],
+    [({ bocetos }) => { bocetos.fondo.piezas[1].requiere.momento = 'tarde'; }, 'boceto fondo, pieza 2: «requiere.momento» debe ser dia o noche'],
+    [({ bocetos }) => { bocetos.fondo.piezas[1].requiere = { hecho: ['volar'] }; }, 'boceto fondo, pieza 2: «requiere» nombra la acción «volar», que no existe'],
+    [({ bocetos }) => { bocetos.fondo.piezas[1].requiere = { hora: 'noche' }; }, 'boceto fondo, pieza 2, requiere: el campo «hora» no se conoce'],
   ];
   for (const [estropear, esperado] of errores) {
     const prueba = capituloDePrueba();
@@ -606,6 +846,105 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     const problemas = revisar(prueba);
     assert.ok(problemas.some((problema) => problema.includes(esperado)), `debía decir «${esperado}» y dijo: ${problemas.join(' / ') || 'nada'}`);
   }
+
+  // Lo que queda debajo de un letrero o de la pausa: qué se cambia y todos los avisos que tiene que dar.
+  const tapados = [
+    ['la opción buena, bajo la pausa', ([a]) => { a.zonas[2].opciones[0].forma = { elipse: [36, 40, 35, 35] }; }, ['a, una: su centro queda tapado por el botón de pausa, que se queda con el toque']],
+    ['la opción buena, bajo un letrero', ([a]) => { a.zonas[2].opciones[0].forma = { elipse: [500, 600, 35, 35] }; }, ['a, una: su centro queda tapado por el letrero hacia «b», que se queda con el toque']],
+    ['un letrero más largo en inglés que en español', ([a, b]) => { b.nombre = { es: 'x', en: 'The old lighthouse' }; a.zonas[2].opciones[1].forma = { elipse: [390, 600, 35, 35] }; }, ['a, otra: su centro queda tapado por el letrero hacia «b», que se queda con el toque']],
+    ['dos letreros en el mismo sitio', ([a]) => { a.salidas.push({ ...a.salidas[0] }); }, ['a: el letrero hacia «b» y el letrero hacia «b» están demasiado juntos, y al tocar uno puede responder el otro']],
+    ['dos letreros del mismo lado que se rozan', ([a]) => { a.salidas.push({ ...a.salidas[0], donde: 540 }); }, ['a: el letrero hacia «b» y el letrero hacia «b» están demasiado juntos, y al tocar uno puede responder el otro']],
+    ['dos letreros del mismo lado, separados', ([a]) => { a.salidas.push({ ...a.salidas[0], donde: 530 }); }, []],
+    ['un letrero bajo la pausa', ([a]) => { a.salidas[0] = { hacia: 'b', lado: 'izquierda', donde: 60 }; }, ['a: el botón de pausa y el letrero hacia «b» están demasiado juntos, y al tocar uno puede responder el otro']],
+  ];
+  for (const [que, cambiar, esperados] of tapados) {
+    const prueba = capituloDePrueba();
+    cambiar(prueba.cap.lugares);
+    assert.deepEqual(revisar(prueba), esperados, que);
+  }
+});
+
+grupo('8b. El recorrido encuentra las trampas puestas a propósito', () => {
+  // Los avisos del recorrido con el capítulo de prueba, después de cambiarle algo.
+  const recorrido = (cambiar = () => {}) => {
+    const { cap } = capituloDePrueba();
+    cambiar(cap.lugares, cap);
+    return problemasDelRecorrido(cap, recorrer(cap));
+  };
+  // Una palanca de adorno: un acertijo más, con su acción «romper».
+  const dice = [{ es: 'x', en: 'x' }];
+  const palanca = { clave: 'palancas', elegir: true, opciones: [{ clave: 'palanca', forma: { elipse: [300, 200, 50, 50] }, buena: true }], alAcertar: { clave: 'romper', dice } };
+
+  // Tal como está no tiene trampas: dos lugares, de día y de noche, y el final con cada hora.
+  assert.deepEqual(recorrido(), []);
+  assert.equal(recorrer(capituloDePrueba().cap).length, 6);
+  // El recorrido usa el interruptor: si la acción solo se puede hacer de noche, se acuesta y la hace.
+  assert.deepEqual(recorrido(([a]) => { a.zonas[2].requiere = { momento: 'noche' }; }), []);
+
+  // Dos acciones que no dependen una de otra, en el mismo lugar: el orden en que se hacen no da estados distintos.
+  // Con ninguna o con una sola hecha, dos lugares y dos horas (3 x 4); con las dos se termina, y siempre en «a» (2).
+  const conDos = capituloDePrueba().cap;
+  conDos.lugares[0].zonas.push(palanca);
+  conDos.metas.push({ clave: 'otra-meta', icono: 'icono', listaCon: 'romper' });
+  assert.equal(recorrer(conDos).length, 14);
+  assert.deepEqual(problemasDelRecorrido(conDos, recorrer(conDos)), []);
+  // Qué distingue a dos estados: todo, menos el orden de lo hecho y las pistas. También lo que aún no existe.
+  const uno = { ...crearPartida(conDos), hechas: ['hacer', 'romper'] };
+  assert.equal(llaveDe(uno), llaveDe({ ...uno, hechas: ['romper', 'hacer'], pistas: { hacer: 2 } }));
+  for (const cambio of [{ lugar: 'b' }, { momento: 'noche' }, { hechas: ['hacer'] }, { algoNuevo: 1 }]) assert.notEqual(llaveDe(uno), llaveDe({ ...uno, ...cambio }));
+
+  // Cada trampa: qué se cambia y todos los avisos que tiene que dar, ni uno más ni uno menos.
+  const trampas = [
+    ['un lugar sin salida', ([, b]) => { b.salidas = []; }, [
+      'atasco en «b», de día: ya no se llega al final (falta: meta). Camino: va a «b»',
+      'de «b» no se puede volver a «a». Camino: va a «b»',
+    ]],
+    // Se puede terminar, y jugando en orden no se nota: solo se atasca quien toque antes la palanca.
+    ['una acción que deja de poder hacerse', ([a, b]) => { a.zonas[2].requiere = { sinHacer: ['romper'] }; b.zonas.push(palanca); }, [
+      'atasco en «b», de día: ya no se llega al final (falta: meta). Camino: va a «b» → toca «palanca»',
+      'atasco en «b», de noche: ya no se llega al final (falta: meta). Camino: va a «b» → toca «cama» → toca «palanca»',
+      'la acción «romper» no hace falta: se puede terminar sin ella. Camino: toca «una»',
+    ]],
+    ['una acción necesaria que no se puede hacer', ([a, b]) => { a.zonas[2].requiere = { momento: 'noche' }; b.zonas = []; }, [
+      'atasco en «a», de día: ya no se llega al final (falta: meta). Camino: nada más empezar',
+      'la acción «hacer» no se puede hacer en ninguna partida',
+    ]],
+    ['un lugar al que no se llega', ([a]) => { a.salidas = []; }, ['a «b» no se puede llegar']],
+    ['un lugar del que no se vuelve, aunque allí se termine', ([a, b]) => { b.zonas.push(a.zonas.pop()); b.salidas = []; }, ['de «b» no se puede volver a «a». Camino: va a «b»']],
+    ['un acertijo que no hace falta', ([a]) => { a.zonas.push(palanca); }, ['la acción «romper» no hace falta: se puede terminar sin ella. Camino: toca «una»']],
+    ['algo que de noche no dice nada', ([a]) => { a.zonas[1].mirar = [{ ...dice[0], requiere: { momento: 'dia' } }]; }, [
+      'a, luna: al tocarla de noche no dice nada, porque no se cumple el «requiere» de ninguna línea. Camino: va a «b» → toca «cama» → va a «a»',
+    ]],
+  ];
+  for (const [trampa, cambiar, esperados] of trampas) assert.deepEqual(recorrido(cambiar), esperados, trampa);
+
+  // El tope: con seis estados cabe justo; con uno menos no se da por bueno nada, ni siquiera lo ya recorrido.
+  assert.equal(recorrer(capituloDePrueba().cap, 6).length, 6);
+  assert.throws(() => recorrer(capituloDePrueba().cap, 5), /verificación incompleta: hay más de 5 estados/);
+});
+
+grupo('8c. El recorrido avisa de lo que nunca sale', () => {
+  const nuncaSale = (cambiar = () => {}) => {
+    const { cap, bocetos } = capituloDePrueba();
+    cambiar(cap.lugares, bocetos);
+    return loQueNuncaSale(cap, bocetos, recorrer(cap));
+  };
+  const cuando = (requiere) => ({ es: 'z', en: 'z', requiere });
+  const casos = [
+    ['tal como está, todo sale', () => {}, []],
+    ['una zona que espera a que se termine', ([a]) => { a.zonas[0].requiere = { hecho: ['hacer'] }; }, ['a, sol: no existe en ninguna partida, porque nunca se cumple su «requiere»']],
+    ['una línea de noche en una zona de día', ([a]) => { a.zonas[0].mirar = [...a.zonas[0].mirar, cuando({ momento: 'noche' })]; }, ['a, sol, mirar: la línea 2 no se dice en ninguna partida']],
+    ['una respuesta que espera a que se acierte', ([a]) => { a.zonas[2].opciones[1].responde = [...a.zonas[2].opciones[1].responde, cuando({ hecho: ['hacer'] })]; }, ['a, grupo, otra: la línea 2 no se dice en ninguna partida']],
+    ['al acertar, una línea que ya la da por hecha', ([a]) => { a.zonas[2].alAcertar.dice = [cuando({ sinHacer: ['hacer'] }), cuando({ hecho: ['hacer'] })]; }, ['a, grupo, alAcertar: la línea 2 no se dice en ninguna partida']],
+    // Sin la cama no se hace nunca de noche: se queda sin salir todo lo de la noche.
+    ['nunca se hace de noche', ([, b]) => { b.zonas = []; }, [
+      'a, luna: no existe en ninguna partida, porque nunca se cumple su «requiere»',
+      'boceto fondo, pieza 2: no se pinta en ninguna partida, porque nunca se cumple su «requiere»',
+    ]],
+    ['una pieza que sale al terminar sí se ve', (lugares, bocetos) => { bocetos.fondo.piezas[1].requiere = { hecho: ['hacer'] }; }, []],
+    ['una pieza de un icono que no sale', (lugares, bocetos) => { bocetos.icono.piezas[0].requiere = { hecho: ['hacer'], sinHacer: ['hacer'] }; }, ['boceto icono, pieza 1: no se pinta en ninguna partida, porque nunca se cumple su «requiere»']],
+  ];
+  for (const [que, cambiar, esperados] of casos) assert.deepEqual(nuncaSale(cambiar), esperados, que);
 });
 
 terminar();

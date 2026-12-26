@@ -42,6 +42,7 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
     - `cuerdas.js` — Las cuerdas de un boceto: calcula su curva, dónde se cruzan y el tramo que se repinta en cada cruce.
     - `encaje.js` — El encaje: pasa las coordenadas del dibujo de un capítulo a la pantalla, y las de la pantalla al dibujo.
     - `guardado.js` — El guardado de los acertijos en el navegador (localStorage): siempre devuelve una partida válida al cargar.
+    - `letreros.js` — Los letreros de las salidas y el botón de pausa de los acertijos: dónde van y qué parte de la pantalla responde por ellos.
     - `reglas.js` — Las reglas de los acertijos: qué se puede hacer en un capítulo y qué pasa al tocar cada cosa.
     - **capitulos/**
       - `capitulo-1-bocetos.js` — Los bocetos del capítulo 1: dibujos temporales, hechos con formas sencillas, mientras llegan los de verdad.
@@ -103,7 +104,7 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
 - `comprobar.mjs` — Comprueba todo el proyecto de una vez: el linter, los revisores, la documentación y que el juego compile.
 - `generar_docs.mjs` — Genera la documentación viva: tablas y mapas que salen del propio código.
 - `publicar.mjs` — Publica el juego en GitHub Pages, con las versiones antiguas incluidas.
-- `revisar_acertijos.mjs` — Revisa la aventura de acertijos: los datos del capítulo, sus textos, las reglas, una partida automática y el guardado.
+- `revisar_acertijos.mjs` — Revisa la aventura de acertijos: los datos del capítulo, sus textos, las reglas, todas las partidas posibles y el guardado.
 - `revisar_aventura.mjs` — Revisa la aventura: datos, textos, una partida automática, las reglas y el guardado.
 - `revisar_minijuegos.mjs` — Revisa los minijuegos y el sonido: que sus datos, imágenes y sonidos estén completos y que las reglas del jardín y de la pesca funcionen.
 - `revisar_poses.mjs` — Revisa las poses de los brazos: dice cuánto se dobla el codo en cada una y avisa si alguna es incómoda.

@@ -25,7 +25,7 @@ Corre siete comprobaciones seguidas y al final dice cuáles pasaron. Si una fall
 |---|---|---|
 | Linter | Nombres mal escritos, cosas que se importan y no se usan, claves repetidas en una lista | `npm run lint` |
 | Campaña | Datos y textos de la aventura, una partida automática, reglas y guardado | `npm run revisar` |
-| Acertijos | Datos, textos y zonas del capítulo, los cruces de las cuerdas, las reglas, una partida automática y el guardado | `node herramientas/revisar_acertijos.mjs` |
+| Acertijos | Datos, textos y zonas del capítulo, los cruces de las cuerdas, las reglas, todas las partidas posibles (que ninguna se quede sin final) y el guardado | `node herramientas/revisar_acertijos.mjs` |
 | Textos | Que cada clave pedida con `t()` exista, que no sobren claves y que a ningún texto le falte un idioma | `node herramientas/revisar_textos.mjs` |
 | Minijuegos y sonido | Que las imágenes y los sonidos existan, que los datos cuadren y que las reglas del jardín y de la pesca funcionen | `node herramientas/revisar_minijuegos.mjs` |
 | Documentación | Que `docs/` esté al día con el código | `npm run docs -- --comprobar` |
@@ -151,6 +151,7 @@ En local (`npm run dev`) o con `?debug`, la consola del navegador tiene `window.
 | `pruebas.sonido()` | qué está encendido, qué música suena y por qué segundo va |
 | `pruebas.reiniciarCapitulo()` | borra lo hecho en el capítulo de los acertijos y lo abre desde el principio |
 | `pruebas.acertijos()` | con los acertijos abiertos: el modo de la pantalla, el estado de la partida y las metas listas |
+| `pruebas.momento('noche')` | hace de noche en los acertijos sin ir a la hamaca; con `'dia'`, vuelve el día |
 
 Para agregar un atajo, sumarlo al objeto de `instalarPruebas` con un comentario de una línea. En el juego publicado no existe.
 
@@ -309,8 +310,34 @@ La aventura de acertijos (`src/juegos/acertijos/`) se arma con datos, igual que 
      ```
 
    - Elegir una entre varias: un grupo con `elegir: true` y sus `opciones`. Una lleva `buena: true`; cada una de las demás, lo que `responde`. `alAcertar` es la acción que queda hecha. El ejemplo es `postes`, en el muelle.
+   - Algo que se puede hacer las veces que se quiera: un `interruptor`, en vez de `mirar`. Por ahora solo cambia la hora:
+
+     ```js
+     { clave: 'hamaca', forma: { puntos: [ … ] }, interruptor: { cambia: 'momento', dice: [{ quien: 'lestat', es: '…', en: '…' }] } },
+     ```
+
 3. **Si es para una meta,** la meta lleva en `listaCon` la clave de esa acción.
 4. **Dibujarla.** Mientras no haya una imagen, se añaden sus formas al boceto del lugar, en `capitulos/capitulo-1-bocetos.js`.
-5. **Comprobarla:** `node herramientas/revisar_acertijos.mjs` avisa si falta un campo o un idioma, si la zona es pequeña para el dedo, si se sale del dibujo o si otra la tapa. Para volver a empezar el capítulo: `pruebas.reiniciarCapitulo()` en la consola.
+5. **Comprobarla:** `node herramientas/revisar_acertijos.mjs` avisa si falta un campo o un idioma, si la zona es pequeña para el dedo, si se sale del dibujo o si la tapa otra zona, un letrero o la pausa. También prueba todas las partidas posibles y, si alguna se queda sin final, muestra el camino que lleva a ella. Para volver a empezar el capítulo: `pruebas.reiniciarCapitulo()` en la consola.
 
 Después de publicar el capítulo, las claves de sus lugares, zonas y acciones no se renombran: quedan guardadas en la partida de quien juega.
+
+## Hacer que algo solo pase de noche (o de día) en los acertijos
+
+Se escribe `requiere: { momento: 'noche' }` en lo que tenga que cambiar. Sirve en tres sitios:
+
+- **En una pieza de un boceto** (`capitulo-1-bocetos.js`): solo se pinta de noche. El ejemplo es la luna del ojo de buey. De noche todo se ve a través del velo azul, también esa pieza: conviene elegir un color más vivo de lo que se quiere ver.
+- **En una línea de texto** (`capitulo-1.js`): solo se dice de noche. Hay que dejar otra para el día, o el revisor avisa de que a esa hora no se dice nada.
+
+  ```js
+  mirar: [
+    { requiere: { momento: 'dia' }, es: '…', en: '…' },
+    { requiere: { momento: 'noche' }, es: '…', en: '…' },
+  ],
+  ```
+
+- **En una zona o en un grupo:** solo existe de noche. Una de día y otra de noche pueden ocupar el mismo sitio.
+
+`requiere` también puede pedir `hecho` o `sinHacer`, con una lista de acciones: así una pieza aparece o desaparece al resolver algo.
+
+Para verlo sin ir a la hamaca: `pruebas.momento('noche')` en la consola.
