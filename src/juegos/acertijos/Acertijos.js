@@ -10,7 +10,7 @@ import { ANCHO, ALTO, COLORES, LETRA, MARCA as FIRMA, estiloTexto } from '../../
 import { Carteles, mostrarPausa } from '../../comun/carteles.js';
 import { hayGeneradasEn } from '../../comun/generadas.js';
 import { esDeLosAcertijos, pedirImagenesUnaVez } from '../../comun/imagenes.js';
-import { crearBoton, crearBotonPausa, crearRotulo, hacerTocable } from '../../comun/interfaz.js';
+import { crearBotonPausa, crearRotulo, hacerTocable } from '../../comun/interfaz.js';
 import { cajaDe } from '../../comun/formas.js';
 import { activa } from '../../comun/desarrollo.js';
 import { t } from '../../comun/idioma.js';
@@ -18,7 +18,8 @@ import { mostrarDialogo } from '../aventura/dialogo.js';
 import { CAPITULO_1 as CAPITULO } from './capitulos/capitulo-1.js';
 import { BOCETOS_1 as BOCETOS } from './capitulos/capitulo-1-bocetos.js';
 import {
-  abrirObjeto, acertijosAbiertos, crearPartida, irA, llevados, lugarDe, metas, objetoDe, paginas, pedirPista, pistasPedidas, resolver, seCumple, terminado, tocar, vistaDe, zonaEn, zonasDe,
+  abrirObjeto, acertijosAbiertos, apuntarEntrada, crearPartida, faltaLaEntrada, irA, irAlPaso, llevados, lugarDe, metas, objetoDe, paginas, pedirPista, pistasPedidas, resolver, seCumple, terminado, tocar, vistaDe,
+  zonaEn, zonasDe,
 } from './reglas.js';
 import { cargar, guardar } from './guardado.js';
 import { encajar } from './encaje.js';
@@ -26,7 +27,9 @@ import { BARRA, haciaDeSalida, puntoDeSalida, SALIDA, textoDeSalida, VISTA } fro
 import { ponerBrillos, ponerDibujo } from './Boceto.js';
 import Bandeja from './Bandeja.js';
 import Candado from './Candado.js';
+import { nombrarMetas, senalar } from './Comienzo.js';
 import Cuaderno, { BotonCuaderno } from './Cuaderno.js';
+import { montarPaso, mostrarCartelDeFin } from './FinCapitulo.js';
 import Persecucion from './Persecucion.js';
 import Pistas, { crearBotonPistas } from './Pistas.js';
 import Vista from './Vista.js';
@@ -44,7 +47,8 @@ const META = {
 // Hacia dónde apunta la flecha de cada lado, en grados (0 = hacia la derecha).
 const GIRO_FLECHA = { derecha: 0, abajo: 90, izquierda: 180, arriba: -90 };
 const DIALOGO_ARRIBA_DESDE_Y = 540; // si lo que se tocó está más abajo que esto, el diálogo de abajo lo taparía: va arriba
-const PROFUNDIDAD = { gatos: 0.5, velo: 1, brillos: 1.5, marcas: 2, barra: 20, adornos: 25, guias: 30 }; // el dibujo del lugar está en 0 y los carteles van desde 60
+// El dibujo del lugar está en 0 y los carteles van desde 60. `escudo` es lo que tapa los toques un momento, también los de un cartel.
+const PROFUNDIDAD = { gatos: 0.5, velo: 1, brillos: 1.5, marcas: 2, barra: 20, adornos: 25, guias: 30, escudo: 90 };
 // De noche, los lugares se ven a través de un velo azul, el mismo de la campaña (aventura/Aventura.js).
 const NOCHE = { color: 0x1b2a5a, alfa: 0.38 };
 // El fundido al cambiar de lugar o de hora. Tiempos en milisegundos.
@@ -60,28 +64,22 @@ const CENTRO_DE_VISTA = { x: VISTA.dibujo.x + VISTA.dibujo.ancho / 2, y: VISTA.d
 // encima de la bandeja, y los del cuaderno, encima de los del candado: sin esta espera, un doble toque abriría el mapa y lo
 // cerraría, o al revés. Y el que pide una pista se saltaría lo que dice el gato.
 const ESPERA_DE_VISTA = 350;
+// En el final, lo que se ve cada escena sin nadie que hable todavía, en milisegundos: así se nota qué cambió.
+const RESPIRO = 700;
 const TOQUE = { radio: 16, escala: 1.8, duracion: 260 }; // el aro que aparece donde se toca
 // El brillo que marca cada sitio donde se puede usar el objeto seleccionado. Todos iguales: ninguno dice cuál es el bueno.
 const MARCA = { puntas: 4, dentro: 5, fuera: 15, alfaMinimo: 0.35, duracion: 700 }; // late entre opaco y alfaMinimo
 const ESTRELLAS = { cantidad: 6, alcance: 52, duracion: 520 }; // las estrellitas de una meta que se enciende
-// El cartel de final. Las alturas se cuentan desde el centro del papel.
-const CARTEL_FINAL = {
-  ancho: 420,
-  alto: 330,
-  margen: 24,
-  yTitulo: -118,
-  yTexto: -44,
-  yMenu: 46,
-  yReiniciar: 114,
-  anchoBoton: 260,
-  espera: 500, // milisegundos que tardan los botones en aparecer y en responder
-};
 
 export default class Acertijos extends Phaser.Scene {
   constructor() {
     super('Acertijos');
     // ¿Hay una hoja del cuaderno sin ver? No se guarda, pero está aquí y no en create() para que dure al cambiar de lugar.
     this.hojaNueva = false;
+    // Qué paso del final toca contar (el primero es el 0), o null si ya se contó y solo queda el cartel de fin. Está aquí por lo
+    // mismo: al cambiar de lugar o de hora el final sigue por donde iba. Tampoco se guarda: al recargar la página con el
+    // capítulo terminado, sale el cartel.
+    this.pasoDelFinal = null;
   }
 
   // Las imágenes de esta aventura no se bajan al arrancar el juego, sino al entrar aquí, y todas de una vez: así no se espera
@@ -102,13 +100,13 @@ export default class Acertijos extends Phaser.Scene {
     //   'usando'     = igual, pero con un objeto seleccionado: al tocar el dibujo, se usa ahí
     //   'animando'   = algo se mueve solo (un objeto que vuela, un gato que salta), o algo de cerca se acaba de abrir o de
     //                  cerrar: no responde nada
-    //   'dialogo'    = alguien habla: un toque pasa a la línea siguiente
+    //   'dialogo'    = alguien habla, o se cuenta el comienzo o el final: un toque pasa a la línea siguiente
     //   'vista'      = algo se ve de cerca: solo responde su botón de volver
     //   'candado'    = el candado, de cerca: responden sus ruedas y sus botones
     //   'cuaderno'   = el cuaderno abierto: solo responden sus botones
     //   'pistas'     = la hoja de las pistas: solo responden sus botones
     //   'pausa'      = el cartel de pausa
-    //   'final'      = el cartel de final
+    //   'final'      = el cartel de fin del capítulo
     this.modo = 'cambiando';
     // El cartel de pausa se abre y se cierra por su cuenta (también con «Ver la pantalla»): por eso el
     // modo «pausa» lo ponen y lo quitan los propios carteles.
@@ -121,12 +119,14 @@ export default class Acertijos extends Phaser.Scene {
       },
     });
     this.estado = cargar(CAPITULO);
+    if (!terminado(CAPITULO, this.estado)) this.pasoDelFinal = 0; // cuando se termine, el final se cuenta desde el principio
     this.lugar = lugarDe(CAPITULO, this.estado.lugar);
     this.fondo = []; // el dibujo del lugar y, aparte, lo que en él brilla (ver pintarLugar)
     this.insignias = []; // las metas que se ven arriba (ver pintarMetas)
     this.marcas = []; // los brillos de los sitios donde usar un objeto (ver pintarMarcas)
     this.guias = []; // solo con ?debug (ver pintarGuias)
     this.vista = null; // lo que se está viendo de cerca: una Vista, un Candado o la hoja de las Pistas
+    this.quitarPaso = null; // la función que quita lo que puso el paso del final que se está contando
     this.encaje = encajar(CAPITULO.dibujo); // pasa las coordenadas del dibujo a la pantalla, y al revés
 
     // Detrás de todo, un papel del tamaño de la pantalla que recibe los toques.
@@ -151,16 +151,23 @@ export default class Acertijos extends Phaser.Scene {
       alTocar: (objeto) => this.tocarObjeto(objeto),
     });
     this.pintarGuias();
+    if (terminado(CAPITULO, this.estado)) this.esconderInterfaz();
 
     this.cameras.main.fadeIn(FUNDIDO.entrada, ...FUNDIDO.color[this.estado.momento]);
     this.cameras.main.once('camerafadeincomplete', () => this.seguir());
   }
 
-  // Lo que toca cuando no hay nada abierto: explorar o, si ya están todas las metas, el final.
-  // Pasa también al volver a una partida terminada: así nadie se queda sin ver el final.
+  // Lo que toca cuando no hay nada abierto: explorar. Pero en una partida nueva va antes el comienzo y, si ya están todas las
+  // metas, el final (o su cartel, al volver a una partida terminada).
   seguir() {
-    if (terminado(CAPITULO, this.estado)) this.mostrarFinal();
-    else this.explorar();
+    if (terminado(CAPITULO, this.estado)) {
+      this.esconderInterfaz();
+      this.contarFinal();
+    } else if (faltaLaEntrada(CAPITULO, this.estado)) {
+      this.contarEntrada();
+    } else {
+      this.explorar();
+    }
   }
 
   // Vuelve a responder a los toques, con el objeto que siga seleccionado, si hay alguno.
@@ -246,21 +253,31 @@ export default class Acertijos extends Phaser.Scene {
   // Las metas, arriba a la derecha: apagadas las que faltan y encendidas las que ya están listas.
   pintarMetas() {
     this.insignias.forEach((insignia) => insignia.destroy());
-    this.insignias = metas(CAPITULO, this.estado).map(({ icono, lista }, i, todas) => {
-      const redondel = this.add.circle(0, 0, META.radio, lista ? COLORES.mostaza : COLORES.crema).setStrokeStyle(lista ? 4 : 2, COLORES.cafe);
-      const piezas = [redondel, this.dibujar(icono)];
-      if (!lista) {
-        piezas.push(this.add.circle(0, 0, META.radio - 1, COLORES.crema, META.velo));
-      } else {
+    this.insignias = metas(CAPITULO, this.estado).map(({ clave, icono, lista }, i, todas) => {
+      const redondel = this.add.circle(0, 0, META.radio);
+      const velo = this.add.circle(0, 0, META.radio - 1, COLORES.crema, META.velo);
+      const x = ANCHO - META.margen - META.radio - (todas.length - 1 - i) * META.separacion;
+      const insignia = this.add.container(x, BARRA.y, [redondel, this.dibujar(icono), velo]).setDepth(PROFUNDIDAD.barra).setName(clave);
+      // Cambia solo cómo se ve: en el comienzo, una meta se enciende un momento sin estar lista (Comienzo.js).
+      insignia.encender = (si) => {
+        redondel.setFillStyle(si ? COLORES.mostaza : COLORES.crema).setStrokeStyle(si ? 4 : 2, COLORES.cafe);
+        velo.setVisible(!si);
+      };
+      insignia.encender(lista);
+      if (lista) {
         // Una marca de «listo», para que no dependa solo del color.
         const marca = this.add.graphics();
         marca.fillStyle(COLORES.verde).fillCircle(0, 0, 9).lineStyle(2, COLORES.crema).strokeCircle(0, 0, 9);
         marca.lineStyle(3, COLORES.crema).strokePoints([{ x: -4, y: 0 }, { x: -1, y: 4 }, { x: 5, y: -4 }]);
-        piezas.push(marca.setPosition(META.radio * 0.75, META.radio * 0.75));
+        insignia.add(marca.setPosition(META.radio * 0.75, META.radio * 0.75));
       }
-      const x = ANCHO - META.margen - META.radio - (todas.length - 1 - i) * META.separacion;
-      return this.add.container(x, BARRA.y, piezas).setDepth(PROFUNDIDAD.barra);
+      return insignia;
     });
+  }
+
+  // El salto que da una meta al encenderse.
+  saltar(insignia) {
+    this.tweens.add({ targets: insignia, scale: META.crece, duration: META.duracion, yoyo: true, ease: 'Sine.easeOut' });
   }
 
   // Vuelve a pintar las metas y celebra las que acaban de encenderse (las que no lo estaban en `antes`).
@@ -270,9 +287,16 @@ export default class Acertijos extends Phaser.Scene {
     metas(CAPITULO, this.estado).forEach((meta, i) => {
       if (!meta.lista || estaban[i].lista) return;
       const insignia = this.insignias[i];
-      this.tweens.add({ targets: insignia, scale: META.crece, duration: META.duracion, yoyo: true, ease: 'Sine.easeOut' });
+      this.saltar(insignia);
       this.estrellas(insignia.x, insignia.y);
     });
+  }
+
+  // Quita de la vista los botones de la barra, el nombre del lugar, los letreros y la bandeja. Es para el final, cuando ya no
+  // responden: el barco se va, y un letrero hacia el muelle no tendría sentido. Las metas, encendidas, se quedan.
+  esconderInterfaz() {
+    const esInterfaz = (cosa) => cosa.depth >= PROFUNDIDAD.barra && !this.insignias.includes(cosa);
+    this.children.list.filter(esInterfaz).forEach((cosa) => cosa.setVisible(false));
   }
 
   // Solo con ?debug: el contorno de cada zona con su nombre, para ajustar las formas. Se repinta cuando se
@@ -426,9 +450,9 @@ export default class Acertijos extends Phaser.Scene {
   }
 
   // Al abrir o cerrar algo de cerca: la pantalla no responde a nada durante un momento, y después se hace `hacer`.
-  trasUnMomento(hacer) {
+  trasUnMomento(hacer, cuanto = ESPERA_DE_VISTA) {
     this.modo = 'animando';
-    this.time.delayedCall(ESPERA_DE_VISTA, hacer);
+    this.time.delayedCall(cuanto, hacer);
   }
 
   cerrarVista() {
@@ -559,47 +583,91 @@ export default class Acertijos extends Phaser.Scene {
     );
   }
 
-  // ---------- Carteles ----------
+  // ---------- El comienzo y el final ----------
 
-  abrirPausa() {
-    if (!this.responde()) return;
-    // Si algún dibujo es un temporal hecho con IA, la pausa lo dice: no son dibujos de mayedecolores.
-    mostrarPausa(this.carteles, { destino: 'Menu', nota: hayGeneradasEn('acertijos') ? 'acertijos.pausa.ia' : undefined });
+  // Cuenta unas líneas del comienzo o del final, de una en una, y después hace `alTerminar`. Se pasan tocando, como en cualquier
+  // diálogo, pero cada una tarda un momento en responder: así un doble toque no se salta la siguiente.
+  contar([linea, ...siguientes], arriba, alTerminar) {
+    this.hablar([linea], arriba, () => (siguientes.length > 0 ? this.contar(siguientes, arriba, alTerminar) : alTerminar()));
+    // Una capa que no se ve, por encima del diálogo, que se queda con los toques. Se quita con un `tween` porque el reloj de la
+    // escena está parado mientras hay un diálogo.
+    const escudo = this.add.zone(0, 0, ANCHO, ALTO).setOrigin(0).setDepth(PROFUNDIDAD.escudo).setInteractive();
+    this.tweens.addCounter({ from: 0, to: 1, duration: ESPERA_DE_VISTA, onComplete: () => escudo.destroy() });
   }
 
-  // El cartel de final, provisional: el de verdad llega en la etapa 8.
-  mostrarFinal() {
-    this.modo = 'final';
-    const [cx, cy, m] = [ANCHO / 2, ALTO / 2, CARTEL_FINAL];
-    this.carteles.abrir();
-    const texto = { ...estiloTexto(LETRA.normal, '#8a6a4a'), align: 'center', wordWrap: { width: m.ancho - m.margen * 2 } };
-    this.carteles.poner([
-      this.add.rectangle(cx, cy, m.ancho, m.alto, COLORES.crema).setStrokeStyle(4, COLORES.cafe),
-      this.add.text(cx, cy + m.yTitulo, t('acertijos.fin.titulo'), estiloTexto(LETRA.titulo, '#5a3418')).setOrigin(0.5),
-      this.add.text(cx, cy + m.yTexto, t('acertijos.fin.texto'), texto).setOrigin(0.5),
-    ]);
-    // Los botones se crean después que el papel: en un cartel, lo que se crea después queda encima.
-    const botones = [
-      crearBoton(this, cx, cy + m.yMenu, t('comun.salirMenu'), () => this.scene.start('Menu'), m.anchoBoton),
-      crearBoton(this, cx, cy + m.yReiniciar, t('acertijos.fin.reiniciar'), () => this.empezarDeNuevo(), m.anchoBoton),
-    ];
-    this.carteles.poner(botones);
-    // El cartel sale con el mismo toque que cierra el diálogo. Los botones aparecen poco a poco y no responden
-    // hasta que terminan: así unos toques rápidos de más no pulsan «Empezar de nuevo» sin querer.
-    const papeles = botones.map((boton) => boton.list[0]); // lo que se toca de un botón es su papel
-    papeles.forEach((papel) => papel.disableInteractive());
-    this.tweens.add({
-      targets: botones,
-      alpha: { from: 0, to: 1 },
-      duration: m.espera,
-      onComplete: () => papeles.forEach((papel) => papel.setInteractive()),
+  // Cuenta el comienzo del capítulo desde el paso número `cual`. Se apunta al acabar: si se recarga a mitad, se cuenta otra vez.
+  contarEntrada(cual = 0) {
+    const paso = CAPITULO.entrada[cual];
+    if (!paso) {
+      this.estado = apuntarEntrada(CAPITULO, this.estado);
+      guardar(CAPITULO, this.estado);
+      this.trasUnMomento(() => this.seguir());
+      return;
+    }
+    const { senala, enciende, dice } = paso;
+    const sitio = senala && this.sitioDe(senala);
+    const quitar = [
+      sitio && senalar(this, sitio),
+      enciende && nombrarMetas(this, enciende.map((clave) => this.insignias.find((insignia) => insignia.name === clave)), (insignia) => this.saltar(insignia)),
+    ].filter(Boolean);
+    // El diálogo va arriba, debajo de las metas: abajo taparía el baúl.
+    this.contar(dice, true, () => {
+      quitar.forEach((quitarlo) => quitarlo());
+      this.contarEntrada(cual + 1);
     });
+  }
+
+  // Dónde está en la pantalla, y cuánto mide, algo que ahora se puede tocar en este lugar (su clave). Si no está, null.
+  sitioDe(clave) {
+    const zona = zonasDe(CAPITULO, this.estado).find((una) => una.clave === clave);
+    if (!zona) return null;
+    const { cx, cy, ancho, alto } = cajaDe(zona.forma);
+    return { ...this.encaje.aPantalla(cx, cy), ancho: ancho * this.encaje.escala, alto: alto * this.encaje.escala };
+  }
+
+  // Cuenta el paso del final que toca y después los siguientes, hasta el cartel de fin. Si un paso es en otro lugar o a otra hora,
+  // va allí: la escena empieza otra vez y sigue por ese mismo paso.
+  contarFinal() {
+    const cual = this.pasoDelFinal;
+    const paso = cual === null ? null : CAPITULO.final?.[cual];
+    const estado = paso ? irAlPaso(CAPITULO, this.estado, cual) : this.estado;
+    if (estado !== this.estado) {
+      this.pasarA(estado, FUNDIDO.salidaDormir);
+      return;
+    }
+    this.quitarPaso?.();
+    this.quitarPaso = null;
+    if (!paso) {
+      this.pasoDelFinal = null;
+      this.modo = 'final';
+      mostrarCartelDeFin(this.carteles, { numero: CAPITULO.numero, nombre: CAPITULO.nombre, alReiniciar: () => this.empezarDeNuevo() });
+      return;
+    }
+    const [dibujoDelLugar, brillos] = this.fondo;
+    const gatos = Object.values(this.gatos).map((persecucion) => persecucion.gato);
+    this.quitarPaso = montarPaso(this, { dibujo: paso.vista && this.dibujar(vistaDe(CAPITULO, paso.vista).fondo), gesto: paso.gesto, capas: [[dibujoDelLugar, ...gatos], [brillos]] });
+    this.trasUnMomento(
+      () =>
+        this.contar(paso.dice, false, () => {
+          this.pasoDelFinal = cual + 1;
+          this.contarFinal();
+        }),
+      RESPIRO
+    );
   }
 
   // Cambia la partida del capítulo por una nueva.
   empezarDeNuevo() {
     this.carteles.cerrar();
     this.pasarA(crearPartida(CAPITULO));
+  }
+
+  // ---------- Carteles ----------
+
+  abrirPausa() {
+    if (!this.responde()) return;
+    // Si algún dibujo es un temporal hecho con IA, la pausa lo dice: no son dibujos de mayedecolores.
+    mostrarPausa(this.carteles, { destino: 'Menu', nota: hayGeneradasEn('acertijos') ? 'acertijos.pausa.ia' : undefined });
   }
 
   // ---------- Adornos ----------

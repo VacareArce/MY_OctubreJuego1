@@ -1,10 +1,12 @@
 // El guardado de los acertijos en el navegador (localStorage): siempre devuelve una partida válida al cargar.
 //
 // Lo guardado tiene esta forma:
-//   { version: 1, actual: 'capitulo-1', capitulos: { 'capitulo-1': { lugar, momento, hechas, pistas } } }
+//   { version: 1, actual: 'capitulo-1', capitulos: { 'capitulo-1': { lugar, momento, hechas, pistas, entradaContada } } }
 //   version   = por si algún día cambia la forma de guardarlo.
 //   actual    = el último capítulo que se jugó.
 //   capitulos = el estado de cada capítulo empezado (ver reglas.js). Guardar uno no toca los demás.
+// Una partida de antes de que existiera un dato (`entradaContada` llegó en la etapa 8) sirve igual: al cargarla, lo que le falta
+// toma el valor de una partida nueva. Por eso añadir uno no sube la `version`.
 //
 // Una partida de una versión más nueva que esta no se toca nunca. Puede pasar: las versiones antiguas del
 // juego se siguen pudiendo abrir en la misma dirección web, y todas comparten lo guardado. En ese caso se
@@ -83,5 +85,7 @@ export function limpiar(cap, dato) {
     const pedidas = esObjeto(dato.pistas) ? dato.pistas[clave] : undefined;
     if (Number.isInteger(pedidas) && pedidas >= 0 && pedidas <= pistas.length) estado.pistas[clave] = pedidas;
   }
+
+  if (dato.entradaContada === true) estado.entradaContada = true;
   return estado;
 }

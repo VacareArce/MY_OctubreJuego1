@@ -99,6 +99,7 @@ Reglas:
 |---|---|---|---|
 | Los seis peces de la pesca | 2026-12-25 | Una sola lámina de Gemini, recortada con código. El estilo se describió con palabras: no se le envió ningún dibujo de ella. | Al pie de la libreta: «Peces temporales, hechos con IA» |
 | Los tres lugares del capítulo 1 de los acertijos: tres fondos y 16 objetos sueltos (`cap1-…`) | 2026-12-26 | Cuatro láminas de objetos y dos fondos de Gemini; el cielo y el mar, de Astra (ChatGPT). El estilo se describió con palabras: no se le envió ningún dibujo de ella. Los objetos se recortaron con `herramientas/imagenes/recortar_lamina.py`; los fondos se compusieron con código, y sus tablas se oscurecieron para que las cuerdas claras se distingan. | Al pie del cartel de pausa: «Dibujos temporales, hechos con IA» |
+| Las dos cosas que se ven de cerca en el final del capítulo 1 de los acertijos: el timón y el rollo de canela (`cap1-timon`, `cap1-rollo-de-canela`) | 2026-12-26 | Una lámina de Gemini, recortada con `herramientas/imagenes/recortar_lamina.py`. El estilo se describió con palabras. | Lo mismo |
 
 Los peces son de lápiz de color, con escamas y contorno: más detallados que los dibujos de ella, que son planos. Los lugares de los acertijos se le acercan en la textura de papel y en los colores, pero la madera lleva vetas, y las cosas, sombras y volumen, que ella casi no usa. Encima llevan piezas planas hechas con código y el recorte de Lois, así que se mezclan tres maneras de dibujar. Falta enseñárselos y que esté de acuerdo antes de publicar una versión con ellos.
 
@@ -139,6 +140,11 @@ Los dibujos del capítulo 1 están descritos en `src/juegos/acertijos/capitulos/
 | El espejo de mano sobre la mesa | El camarote, hasta que se recoge | **Imagen con IA** | Sin decidir: irá en un archivo aparte, encima del camarote |
 | El icono del espejo de mano | La bandeja de lo que se lleva | **Imagen con IA** (la misma) | `objeto-espejo.png` |
 | El icono del mapa: un papel en blanco con una lunita en una esquina | La bandeja de lo que se lleva | Código | `objeto-mapa.png` |
+| El timón | De cerca, en el final del capítulo | **Imagen con IA** | `vista-timon.png`, con lo de la fila siguiente, o uno aparte para que gire |
+| Lo que rodea al timón: el cielo de noche con las siete estrellas del mapa, el mar, el piso y el soporte | Lo mismo | Código: las estrellas tienen que ser las del mapa | `vista-timon.png` |
+| El rollo de canela | De cerca, en el reverso del mapa, al final del capítulo | **Imagen con IA** | `vista-reverso.png`, con lo de la fila siguiente |
+| El reverso del mapa: el mismo papel visto por detrás, con la lunita transparentándose al revés y renglones de garabatos, como una receta escrita a mano que no se puede leer | Lo mismo | Código | `vista-reverso.png` |
+| La pata de Lestat, con dos dedos manchados de tinta, que asoma por el borde del papel | Lo mismo | Código, con su mismo gris: los gatos no se hacen con IA | Sin decidir: `vista-reverso.png`, o uno aparte |
 | La manchita de luz del espejo: un redondel claro con su halo | La cubierta, cuando Lois la persigue | Código | Puede quedarse hecha con código |
 | El icono de la meta «amarra»: una cuerda que da una vuelta | Arriba a la derecha, en los acertijos | Código | `meta-amarra.png` |
 | El icono de la meta «vela»: un barquito con la vela suelta | Arriba a la derecha, en los acertijos | Código | `meta-vela.png` |
@@ -158,7 +164,9 @@ Una imagen, suya o temporal, entra en uno de estos dibujos cuando se escribe com
 
 **En el dibujo de la cubierta, la vela y el baúl no van:** cambian al resolver su acertijo, así que se dibujan aparte: la vela, recogida y suelta; el baúl, cerrado y abierto. El nudo tiene que verse de lejos y quedar en lo alto del mástil, separado de los otros tres sitios a los que puede ir la luz (la baranda de la derecha, el pie del mástil y el barril).
 
-**Las estrellas del mapa se dibujan en tres sitios que tienen que coincidir:** en el cielo de la cubierta, en el mapa y en la página del cuaderno. Son siete, con la misma forma y al derecho; solo cambia el tamaño. Los otros dos grupos del cielo se distinguen de ese por cuántas estrellas tienen y por su forma, nunca por el color. En la cubierta, los tres van en la parte de arriba (hasta los 490 de alto en un dibujo de 1080 × 1350), separados y sin nada delante: el cuaderno abierto tapa de ahí para abajo, y así se comparan. Si cambian de sitio o de forma, se miden otra vez en los datos (`estrellas`).
+**Las estrellas del mapa se dibujan en cuatro sitios que tienen que coincidir:** en el cielo de la cubierta, en el mapa, en la página del cuaderno y, en el final, en la vista del timón. Son siete, con la misma forma y al derecho; solo cambia el tamaño. Los otros dos grupos del cielo se distinguen de ese por cuántas estrellas tienen y por su forma, nunca por el color. En la cubierta, los tres van en la parte de arriba (hasta los 490 de alto en un dibujo de 1080 × 1350), separados y sin nada delante: el cuaderno abierto tapa de ahí para abajo, y así se comparan. Si cambian de sitio o de forma, se miden otra vez en los datos (`estrellas`).
+
+**En el reverso del mapa no puede haber letras que se lean:** el juego está en dos idiomas. Y la mancha de la pata tiene que caer en los dedos: suelta en medio, parecía un ojo. Nadie dice de quién es, así que tiene que reconocerse por el color. En el final tampoco se ve a los gatos haciendo lo que se cuenta: Lois al timón y Lestat soltando la amarra serían los dibujos que más se echan en falta.
 
 **La lunita del mapa es la pista de su acertijo:** de día es lo único dibujado en el papel, y tiene que verse de un vistazo en un teléfono.
 

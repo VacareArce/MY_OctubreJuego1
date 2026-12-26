@@ -14,10 +14,11 @@
 //   pruebas.lugar('cubierta')     lleva a un lugar de los acertijos sin recorrer los demás
 //   pruebas.objeto('espejo')      da un objeto de los acertijos sin ir a buscarlo
 //   pruebas.accion('mirar-banderines')  deja hecha una acción de los acertijos, sin hacerla
+//   pruebas.casiTerminado('vela') deja hecho todo menos lo de esa meta, donde se hace: falta un toque para el final del capítulo
 import { ANCHO, ALTO, NITIDEZ } from './config.js';
 import { estadoDelSonido } from './sonido.js';
 import { CAPITULO_1 } from '../juegos/acertijos/capitulos/capitulo-1.js';
-import { accionesDe, accionesDeObjeto, crearPartida, llevados, lugarDe, metas, MOMENTOS, paginas } from '../juegos/acertijos/reglas.js';
+import { accionesDe, accionesDeObjeto, crearPartida, llevados, lugarDe, metas, MOMENTOS, paginas, tocablesDe } from '../juegos/acertijos/reglas.js';
 import { cargar, guardar } from '../juegos/acertijos/guardado.js';
 
 const NIVEL_DE_GATOS = 'NivelAtrapaGatos';
@@ -107,7 +108,7 @@ export function instalarPruebas(juego) {
       return estadoDelSonido();
     },
 
-    // Borra lo hecho en el capítulo de los acertijos y lo abre desde el principio.
+    // Borra lo hecho en el capítulo de los acertijos y lo abre desde el principio, con su comienzo.
     reiniciarCapitulo() {
       guardar(CAPITULO_1, crearPartida(CAPITULO_1));
       escena().scene.start('Acertijos');
@@ -150,14 +151,29 @@ export function instalarPruebas(juego) {
       return true;
     },
 
+    // Deja hecho todo el capítulo de los acertijos menos lo que cumple una meta (su clave: 'amarra', 'vela' o 'rumbo'), en el
+    // lugar y a la hora en que se hace. Con eso falta un toque para ver el final (para la vela, dos: antes, el espejo).
+    // Devuelve false si esa meta no existe.
+    casiTerminado(cual) {
+      const meta = CAPITULO_1.metas.find(({ clave }) => clave === cual);
+      if (!meta) return false;
+      const suGrupo = (lugar) => tocablesDe(lugar).find((zona) => zona.alAcertar?.clave === meta.listaCon);
+      const lugar = CAPITULO_1.lugares.find(suGrupo);
+      const hechas = accionesDe(CAPITULO_1).filter((accion) => accion !== meta.listaCon);
+      guardar(CAPITULO_1, { ...crearPartida(CAPITULO_1), lugar: lugar.clave, momento: suGrupo(lugar).requiere?.momento ?? 'dia', hechas });
+      escena().scene.start('Acertijos');
+      return true;
+    },
+
     // Un resumen de la partida de los acertijos: el modo de la pantalla ('pistas', con su hoja abierta), el estado (con
-    // cuántas `pistas` se han pedido de cada acertijo), qué se lleva, qué objeto está seleccionado, qué páginas tiene el
-    // cuaderno, qué metas están listas y, con un candado abierto, qué enseñan sus ruedas. Solo sirve con los acertijos
-    // abiertos.
+    // cuántas `pistas` se han pedido de cada acertijo), qué paso del final toca contar (el primero es el 0; null si ya se
+    // contó), qué se lleva, qué objeto está seleccionado, qué páginas tiene el cuaderno, qué metas están listas y, con un
+    // candado abierto, qué enseñan sus ruedas. Solo sirve con los acertijos abiertos.
     acertijos() {
-      const { modo, estado, bandeja, vista } = juego.scene.getScene('Acertijos');
+      const { modo, estado, bandeja, vista, pasoDelFinal } = juego.scene.getScene('Acertijos');
       return {
         modo,
+        pasoDelFinal,
         ...estado,
         lleva: llevados(CAPITULO_1, estado),
         usando: bandeja.elegido,

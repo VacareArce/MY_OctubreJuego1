@@ -4,7 +4,8 @@
 //
 // Usa las mismas reglas que el juego, no una copia. Sale con código 1 (y un mensaje claro) si algo falla:
 //   1. Datos: no falta ni sobra ningún campo, los valores sirven y toda clave nombrada existe, también la de cada imagen
-//      de los dibujos. Ninguna imagen tapa lo que es la clave de un acertijo, y no hay ninguna de los acertijos que no se use.
+//      de los dibujos y las que nombran el comienzo y el final (metas, lugares, vistas y gestos). Ninguna imagen tapa lo que es
+//      la clave de un acertijo, y no hay ninguna de los acertijos que no se use.
 //   2. Textos: los dos idiomas, sin saltos de línea y sin pasar del largo máximo.
 //   3. Zonas: caben en el dibujo, miden lo mínimo para el dedo y nada tapa su centro: ni otra zona, ni un letrero, ni la
 //      pausa, ni el botón del cuaderno, ni el de las pistas, ni la bandeja. Y las estrellas: las del mapa son las de uno solo de los grupos del
@@ -14,13 +15,15 @@
 //   5. Reglas: no cambian lo que reciben, equivocarse no cambia nada y acertar cumple la meta. Los objetos se llevan
 //      mientras sirven, y solo se usa lo que se lleva. El cuaderno enseña lo que se miró, y un candado solo se abre con su
 //      respuesta. El mapa se mira de cerca, y sin haber visto su tinta no se puede fijar el rumbo. Las pistas se piden de los
-//      acertijos abiertos, de una en una, y pedirlas no cambia nada de lo que se puede hacer.
+//      acertijos abiertos, de una en una, y pedirlas no cambia nada de lo que se puede hacer. El comienzo se cuenta una vez, y
+//      tampoco cambia nada; el final va de un paso al siguiente sin perder nada de lo hecho.
 //   6. El recorrido: prueba todo lo que se puede hacer, en cualquier orden, también usar cada objeto en cada sitio; desde
 //      cualquier punto se llega al final, nunca se lleva más de lo que cabe y no hay nada escrito o dibujado que no
 //      salga nunca. De cada candado prueba todas las combinaciones, y solo una abre. Lo que hay que saber (la clave, las
 //      estrellas del mapa) se puede ver y dibujar antes de que haga falta. Y siempre hay algún acertijo del que pedir una
 //      pista, y ninguno se ofrece antes de que se pueda intentar, ni después.
-//   7. Guardado: ida y vuelta (también las pistas pedidas), claves que ya no existen, datos dañados, almacén roto y partidas de una versión más nueva.
+//   7. Guardado: ida y vuelta (también las pistas pedidas y si ya se contó el comienzo), partidas de etapas anteriores, claves que
+//      ya no existen, datos dañados, almacén roto y partidas de una versión más nueva.
 //   8. El propio revisor: con un capítulo de prueba y un error o una trampa a propósito cada vez, avisa.
 //
 // No comprueba lo que solo se ve jugando: que un acertijo se entienda, divierta o se lea bien en el teléfono.
@@ -37,14 +40,15 @@ import { PERSONAJE } from '../src/juegos/aventura/personajes.js';
 import { CAPITULO_1 } from '../src/juegos/acertijos/capitulos/capitulo-1.js';
 import { BOCETOS_1 } from '../src/juegos/acertijos/capitulos/capitulo-1-bocetos.js';
 import { crucesDe } from '../src/juegos/acertijos/cuerdas.js';
+import { CARTEL, GESTOS } from '../src/juegos/acertijos/FinCapitulo.js';
 import { ANCLAS, caberEnCaja, encajar } from '../src/juegos/acertijos/encaje.js';
 import {
   anchoDePista, BANDEJA, BARRA, BOTON_PISTAS, FILA_DE_BOTONES, HOJA, HOJA_DE_PISTAS, PROBAR, puntoDeAcertijo, puntoDeCasilla, puntoDeRueda, RUEDA, textoDeSalida, toqueDeBandeja, toqueDeCuaderno, toqueDePausa,
   toqueDePistas, toqueDeSalida, VISTA,
 } from '../src/juegos/acertijos/letreros.js';
 import {
-  abrirObjeto, accionesDe, accionesDeObjeto, acertijosAbiertos, CABEN, crearPartida, irA, llevados, lugarDe, metas, MOMENTOS, objetoDe, paginas, pedirPista, pistasPedidas, resolver, seCumple, terminado, tocablesDe,
-  tocar, vistaDe, zonaEn, zonasDe,
+  abrirObjeto, accionesDe, accionesDeObjeto, acertijosAbiertos, apuntarEntrada, CABEN, crearPartida, faltaLaEntrada, irA, irAlPaso, llevados, lugarDe, metas, MOMENTOS, objetoDe, paginas, pedirPista, pistasPedidas,
+  resolver, seCumple, terminado, tocablesDe, tocar, vistaDe, zonaEn, zonasDe,
 } from '../src/juegos/acertijos/reglas.js';
 import { cargar, guardar, limpiar, LLAVE } from '../src/juegos/acertijos/guardado.js';
 import { LLAVE as LLAVE_CAMPANA } from '../src/juegos/aventura/guardado.js';
@@ -77,7 +81,10 @@ const ENTRE_ESTRELLAS = 28; // lo mínimo entre dos estrellas de un grupo, en la
 // Qué campos lleva cada cosa. Un campo mal escrito no da error al jugar: simplemente no hace nada.
 // Por eso se revisa que estén los obligatorios y que no haya ninguno que no se conozca.
 const CAMPOS = {
-  capitulo: { obligatorios: ['clave', 'dibujo', 'empieza', 'lugares', 'metas', 'acertijos'], opcionales: ['objetos', 'vistas', 'cuaderno'] },
+  capitulo: { obligatorios: ['clave', 'numero', 'nombre', 'dibujo', 'empieza', 'lugares', 'metas', 'acertijos'], opcionales: ['entrada', 'final', 'objetos', 'vistas', 'cuaderno'] },
+  pasoDeLaEntrada: { obligatorios: ['dice'], opcionales: ['senala', 'enciende'] },
+  pasoDelFinal: { obligatorios: ['lugar', 'momento', 'dice'], opcionales: ['vista', 'gesto'] },
+  lineaContada: { obligatorios: ['es', 'en'], opcionales: ['quien'] }, // las del comienzo y el final: se dicen siempre todas
   dibujo: { obligatorios: ['ancho', 'alto'] },
   objeto: { obligatorios: ['clave', 'nombre', 'icono', 'siNoSirve'], opcionales: ['seQueda'] },
   objetoConVista: { obligatorios: ['clave', 'nombre', 'icono', 'vista'], opcionales: ['acciones', 'seQueda'] }, // se abre, no se selecciona
@@ -115,7 +122,7 @@ const CAMPOS = {
 const LISTAS = [
   'objetos', 'vistas', 'banderines', 'cuaderno', 'lugares', 'metas', 'salidas', 'zonas', 'gatos', 'opciones', 'acciones', 'mirar', 'responde', 'dice',
   'todaviaNo', 'estrellas', 'siNoSirve', 'siFalla', 'tapa', 'dibujos', 'solucion', 'hecho', 'sinHacer',
-  'piezas', 'cuerdas', 'cruces', 'delante', 'acertijos', 'pistas',
+  'piezas', 'cuerdas', 'cruces', 'delante', 'acertijos', 'pistas', 'entrada', 'enciende', 'final',
 ];
 
 // Las formas que se pueden escribir y cómo se sabe que cada una está bien escrita.
@@ -170,8 +177,11 @@ const dialogosDeObjetos = (cap) =>
 // Las pistas, igual: cada una es una lista con su única línea.
 const dialogosDePistas = (cap) => cap.acertijos.flatMap(({ clave, pistas }) => pistas.map((pista, i) => [`acertijo ${clave}, pista ${i + 1}`, [pista]]));
 
+// Lo que se cuenta al empezar y al terminar, igual: una lista por cada paso.
+const dialogosContados = (cap) => ['entrada', 'final'].flatMap((cual) => (cap[cual] ?? []).map(({ dice }, i) => [`${cual}, paso ${i + 1}`, dice]));
+
 // Todo lo que se dice en un capítulo, igual.
-const dialogosDe = (cap) => [...dialogosDeObjetos(cap), ...dialogosDePistas(cap), ...cap.lugares.flatMap((lugar) => tocablesDe(lugar).flatMap((zona) => dialogosDeZona(lugar, zona)))];
+const dialogosDe = (cap) => [...dialogosContados(cap), ...dialogosDeObjetos(cap), ...dialogosDePistas(cap), ...cap.lugares.flatMap((lugar) => tocablesDe(lugar).flatMap((zona) => dialogosDeZona(lugar, zona)))];
 
 // Todas las piezas de los bocetos: [[dónde está, pieza, clave de su boceto], …].
 function piezasDe(bocetos) {
@@ -226,6 +236,12 @@ function problemasDeCampos(cap, bocetos) {
   const tipoDeZona = (zona) => TIPOS[Object.keys(TIPOS).find((campo) => zona?.[campo] !== undefined)] ?? 'zona';
 
   if (cap.dibujo !== undefined) revisar('dibujo', cap.dibujo, 'capítulo, dibujo');
+  for (const [cual, tipo] of [['entrada', 'pasoDeLaEntrada'], ['final', 'pasoDelFinal']]) {
+    lista(cap[cual]).forEach((paso, i) => {
+      revisar(tipo, paso, `${cual}, paso ${i + 1}`);
+      lista(paso?.dice).forEach((linea, n) => revisar('lineaContada', linea, `${cual}, paso ${i + 1}, línea ${n + 1}`));
+    });
+  }
   for (const objeto of lista(cap.objetos)) {
     revisar(objeto?.vista === undefined ? 'objeto' : 'objetoConVista', objeto, `objeto ${objeto?.clave}`);
     if (objeto?.vista === undefined) continue;
@@ -318,6 +334,8 @@ function problemasDeDatos(cap, bocetos, { arte, generadas } = DECLARADAS) {
     if (!(Number.isFinite(cap.dibujo[medida]) && cap.dibujo[medida] > 0)) problemas.push(`capítulo, dibujo: «${medida}» debe ser un número mayor que cero`);
   }
   if (!lugarDe(cap, cap.empieza)) problemas.push(`empieza en «${cap.empieza}», que no es un lugar`);
+  if (!(Number.isInteger(cap.numero) && cap.numero > 0)) problemas.push(`capítulo: «numero» debe ser un número entero desde 1, y es «${cap.numero}»`);
+  problemas.push(...problemasDeLoContado(cap, bocetos));
   problemas.push(...repetidas(cap.lugares.map((lugar) => lugar.clave), 'lugares'), ...repetidas(acciones, 'acciones'));
 
   // Las acciones de una zona, de un grupo o de un objeto: lo que piden, dibujan y dan existe, y su orden está escrito.
@@ -352,7 +370,7 @@ function problemasDeDatos(cap, bocetos, { arte, generadas } = DECLARADAS) {
   for (const { clave, fondo, banderines = [] } of vistas) {
     revisarDibujo(fondo, `vista ${clave}, fondo`);
     banderines.forEach(({ dibujo }, i) => revisarDibujo(dibujo, `vista ${clave}, banderín ${i + 1}`));
-    if (!abribles(cap).some((cosa) => cosa.vista === clave)) problemas.push(`vista ${clave}: no la abre ninguna zona ni ningún objeto`);
+    if (![...abribles(cap), ...(cap.final ?? [])].some((cosa) => cosa.vista === clave)) problemas.push(`vista ${clave}: no la abre ninguna zona ni ningún objeto, ni sale en el final`);
   }
   for (const { clave, dibujo } of cuaderno) {
     revisarDibujo(dibujo, `página ${clave}, dibujo`);
@@ -430,6 +448,40 @@ function problemasDeDatos(cap, bocetos, { arte, generadas } = DECLARADAS) {
     if (!acciones.includes(seResuelveCon)) problemas.push(`acertijo ${clave}: «seResuelveCon» nombra la acción «${seResuelveCon}», que no existe`);
     if (pistas.length !== PISTAS_POR_ACERTIJO) problemas.push(`acertijo ${clave}: tiene ${pistas.length} pistas, y deben ser ${PISTAS_POR_ACERTIJO}`);
   }
+  return problemas;
+}
+
+// El comienzo y el final: lo que nombra cada paso existe. Lo que señala la entrada tiene que estar ahí a las dos horas: una partida
+// nueva empieza de día, pero una vieja en la que no se hizo nada pudo quedarse de noche. El gesto que mueve una pieza necesita una
+// vista que la tenga, y el que mueve el lugar, que ninguna lo tape. Los gestos son los del juego (FinCapitulo.js).
+function problemasDeLoContado(cap, bocetos) {
+  const problemas = [];
+  for (const cual of ['entrada', 'final']) if (cap[cual]?.length === 0) problemas.push(`${cual}: está vacía; si no se cuenta nada, se quita`);
+  const estaAhi = (clave, momento) => Boolean(lugarDe(cap, cap.empieza)) && zonasDe(cap, { ...crearPartida(cap), momento }).some((zona) => zona.clave === clave);
+  (cap.entrada ?? []).forEach(({ senala, enciende }, i) => {
+    const donde = `entrada, paso ${i + 1}`;
+    const cuandoFalta = senala === undefined ? [] : MOMENTOS.filter((momento) => !estaAhi(senala, momento)).map((momento) => deQueHora({ momento }));
+    if (cuandoFalta.length > 0) problemas.push(`${donde}: «senala» nombra «${senala}», que al empezar no se puede tocar en «${cap.empieza}» ${cuandoFalta.join(' ni ')}`);
+    if (enciende?.length === 0) problemas.push(`${donde}: «enciende» está vacía; si no se enciende ninguna meta, se quita`);
+    if (!enciende) return;
+    for (const clave of enciende) if (!cap.metas.some((meta) => meta.clave === clave)) problemas.push(`${donde}: «enciende» nombra la meta «${clave}», que no existe`);
+    problemas.push(...repetidas(enciende, `${donde}, enciende`));
+  });
+  (cap.final ?? []).forEach(({ lugar, momento, vista, gesto }, i) => {
+    const donde = `final, paso ${i + 1}`;
+    if (!lugarDe(cap, lugar)) problemas.push(`${donde}: «lugar» nombra «${lugar}», que no existe`);
+    if (!MOMENTOS.includes(momento)) problemas.push(`${donde}: «momento» debe ser ${MOMENTOS.join(' o ')}, y es «${momento}»`);
+    if (vista !== undefined && !vistaDe(cap, vista)) problemas.push(`${donde}: «vista» nombra la vista «${vista}», que no existe`);
+    if (gesto === undefined) return;
+    if (!Object.hasOwn(GESTOS, gesto)) {
+      problemas.push(`${donde}: «gesto» debe ser ${Object.keys(GESTOS).join(' o ')}, y es «${gesto}»`);
+      return;
+    }
+    const { pieza } = GESTOS[gesto];
+    const suDibujo = bocetos[vistaDe(cap, vista)?.fondo];
+    if (!pieza && vista !== undefined) problemas.push(`${donde}: el gesto «${gesto}» mueve el lugar, y la vista «${vista}» lo taparía`);
+    if (pieza && !suDibujo?.piezas.some((una) => una.imagen && una.clave === pieza)) problemas.push(`${donde}: el gesto «${gesto}» mueve la imagen con clave: '${pieza}', y el dibujo de su vista no la tiene`);
+  });
   return problemas;
 }
 
@@ -550,6 +602,10 @@ function problemasDeTextos(cap) {
       else if (escrito.length > maximo) problemas.push(`${donde} (${idioma}): tiene ${escrito.length} letras y el máximo es ${maximo}`);
     }
   };
+  revisarTexto(cap.nombre, 'capítulo, nombre');
+  const cabe = CARTEL.ancho - CARTEL.margen * 2; // va en un renglón del cartel de fin
+  const anchos = IDIOMAS.map(({ clave: idioma }) => [idioma, Math.round(anchoDeTexto(cap.nombre?.[idioma] ?? '', LETRA.grande))]);
+  problemas.push(...anchos.filter(([, mide]) => mide > cabe).map(([idioma, mide]) => `capítulo, nombre (${idioma}): puede medir ${mide} de ancho, y en el cartel de fin caben ${cabe}`));
   cap.lugares.forEach((lugar) => revisarTexto(lugar.nombre, `${lugar.clave}, nombre`));
   cap.objetos?.forEach((objeto) => revisarTexto(objeto.nombre, `objeto ${objeto.clave}, nombre`));
   cap.cuaderno?.forEach((pagina) => revisarTexto(pagina.nombre, `página ${pagina.clave}, nombre`));
@@ -1080,11 +1136,15 @@ function loQueNuncaSale(cap, bocetos, nodos) {
   const seLlevan = new Set(nodos.flatMap(({ estado }) => llevados(cap, estado)));
   dialogosDeObjetos({ objetos: cap.objetos?.filter(({ clave }) => seLlevan.has(clave)) }).forEach(revisarLineas);
   // Una pieza sí se ve con el capítulo terminado. La del fondo de un lugar, en él; las demás (la de un icono, una vista o
-  // una página), en todos.
+  // una página), en todos. Y la de una vista que solo sale en el final, en el lugar y a la hora de sus pasos.
+  const finales = nodos.filter((nodo) => nodo.final);
+  const enElFinal = (cap.final ?? []).flatMap(({ vista }, i) => finales.map(({ estado }) => ({ vista, estado: irAlPaso(cap, estado, i) })));
   for (const [donde, { requiere }, boceto] of piezasDe(bocetos)) {
     if (!requiere) continue;
     const deUnLugar = cap.lugares.some(({ fondo }) => fondo === boceto);
-    const seVe = nodos.filter(({ estado }) => !deUnLugar || lugarDe(cap, estado.lugar).fondo === boceto);
+    const vistas = (cap.vistas ?? []).filter(({ fondo }) => fondo === boceto).map(({ clave }) => clave);
+    const soloAlFinal = vistas.length > 0 && !abribles(cap).some((cosa) => vistas.includes(cosa.vista));
+    const seVe = soloAlFinal ? enElFinal.filter(({ vista }) => vistas.includes(vista)) : [...nodos, ...enElFinal].filter(({ estado }) => !deUnLugar || lugarDe(cap, estado.lugar).fondo === boceto);
     if (seVe.length > 0 && !seVe.some(({ estado }) => seCumple(cap, estado, requiere))) {
       problemas.push(`${donde}: no se pinta en ninguna partida, porque nunca se cumple su «requiere»`);
     }
@@ -1261,6 +1321,10 @@ grupoConCampos('4d. Las estrellas pintadas son las de los datos, y caben', () =>
     ...estrellasMalPuestas(BOCETOS_1, dibujo, HOJA.dibujo),
   ], 'Hay estrellas mal pintadas:');
   if (BOCETOS_1[dibujo]) assert.ok(mismaFigura(estrellasPintadas(BOCETOS_1[dibujo]), estrellas), 'las estrellas del cuaderno no son las del mapa');
+  // Y en el final, las que se ven desde el timón son esas mismas.
+  const { fondo: elTimon } = vistaDe(CAPITULO_1, 'timon');
+  sinProblemas(estrellasMalPuestas(BOCETOS_1, elTimon, VISTA.dibujo), 'Hay estrellas mal pintadas:');
+  assert.ok(mismaFigura(estrellasPintadas(BOCETOS_1[elTimon]), estrellas), 'las estrellas que se ven desde el timón no son las del mapa');
   // De día no se ve ninguna, y de noche las del cielo van por encima del velo.
   const piezas = (boceto) => BOCETOS_1[boceto]?.piezas.filter((pieza) => pieza.clave === 'estrella') ?? [];
   assert.ok([...piezas(lugar.fondo), ...piezas(fondo)].every(({ requiere }) => requiere?.momento === 'noche'), 'hay estrellas que se ven de día');
@@ -1272,8 +1336,9 @@ grupoConCampos('4d. Las estrellas pintadas son las de los datos, y caben', () =>
 grupoConCampos('5. Reglas', () => {
   // Con todo congelado, una regla que cambie lo que recibe no pasa de aquí.
   const cap = congelar(CAPITULO_1);
-  const inicio = congelar(crearPartida(cap));
-  assert.deepEqual(inicio, { lugar: 'muelle', momento: 'dia', hechas: [], pistas: {} });
+  const nueva = congelar(crearPartida(cap));
+  assert.deepEqual(nueva, { lugar: 'cubierta', momento: 'dia', hechas: [], pistas: {}, entradaContada: false });
+  const inicio = congelar({ ...nueva, lugar: 'muelle' }); // donde está la amarra, que no depende de nada
   assert.deepEqual(metas(cap, inicio), [
     { clave: 'amarra', icono: 'meta-amarra', lista: false },
     { clave: 'vela', icono: 'meta-vela', lista: false },
@@ -1506,12 +1571,12 @@ grupoConCampos('5b. Los objetos: recoger, llevar y usar', () => {
 
 grupoConCampos('5c. El baúl: los banderines, el cuaderno, el candado y el mapa', () => {
   const cap = congelar(CAPITULO_1);
-  const inicio = congelar(crearPartida(cap));
+  const inicio = congelar({ ...crearPartida(cap), lugar: 'muelle' });
   const en = (lugar, ...hechas) => congelar({ ...inicio, lugar, hechas });
   const lasPaginas = (estado) => paginas(cap, estado).map((pagina) => pagina.clave);
 
   // Mirar los banderines: la primera vez se abren de cerca, se cuenta algo y queda la página; después, solo se abren.
-  assert.deepEqual(lasPaginas(inicio), [], 'el cuaderno empieza vacío');
+  assert.deepEqual(lasPaginas(crearPartida(cap)), [], 'el cuaderno empieza vacío');
   const mirar = tocar(cap, inicio, 'banderines');
   congelar(mirar.estado);
   assert.deepEqual([mirar.resultado.tipo, mirar.resultado.accion, mirar.resultado.vista, mirar.resultado.dice.length], ['accion', 'mirar-banderines', 'banderines', 1]);
@@ -1802,6 +1867,46 @@ grupoConCampos('5h. Las pistas: de qué acertijos se piden, y pedirlas', () => {
   }
 });
 
+grupoConCampos('5i. El comienzo y el final', () => {
+  const cap = congelar(CAPITULO_1);
+  const nueva = congelar(crearPartida(cap));
+  // El comienzo se cuenta en una partida nueva, en el lugar donde empieza, y una sola vez. Contarlo no cambia nada más.
+  assert.equal(faltaLaEntrada(cap, nueva), true);
+  const contada = congelar(apuntarEntrada(cap, nueva));
+  assert.deepEqual(contada, { ...nueva, entradaContada: true });
+  assert.equal(faltaLaEntrada(cap, contada), false);
+  assert.equal(faltaLaEntrada(cap, irA(cap, irA(cap, contada, 'muelle'), 'cubierta')), false, 'no vuelve al volver a la cubierta');
+  // En otro lugar todavía no: Lois habla del baúl, que está en la cubierta. De noche, sí.
+  assert.equal(faltaLaEntrada(cap, irA(cap, nueva, 'muelle')), false);
+  assert.equal(faltaLaEntrada(cap, irA(cap, irA(cap, nueva, 'muelle'), 'cubierta')), true);
+  assert.equal(faltaLaEntrada(cap, { ...nueva, momento: 'noche' }), true);
+  // Con algo ya hecho es una partida de antes de que hubiera comienzo: no se cuenta.
+  for (const accion of accionesDe(cap)) assert.equal(faltaLaEntrada(cap, { ...nueva, hechas: [accion] }), false, accion);
+  // Un capítulo sin comienzo empieza directamente.
+  assert.equal(faltaLaEntrada({ ...cap, entrada: undefined }, nueva), false);
+  // Que se haya contado no cambia nada de lo que se puede hacer: en cada estado se puede hacer lo mismo, y pasa lo mismo.
+  const sinEntrada = (pasos) => pasos.map(({ estado, ...paso }) => ({ ...paso, estado: { ...estado, entradaContada: null } }));
+  for (const { estado, final, pasos } of recorrer(cap)) {
+    if (final) continue;
+    const conElla = pasosDesde(cap, congelar({ ...estado, entradaContada: true }));
+    assert.deepEqual(sinEntrada(conElla), sinEntrada(pasos));
+    assert.ok(conElla.every((paso) => paso.estado.entradaContada), 'y no se olvida al jugar');
+  }
+
+  // El final, desde cada partida terminada: cada paso va a su lugar y a su hora, sigue terminada y no se pierde nada de lo hecho.
+  const finales = recorrer(cap).filter((nodo) => nodo.final).map((nodo) => congelar({ ...nodo.estado, pistas: { baul: 1 }, entradaContada: true }));
+  for (const terminada of finales) {
+    let ahora = terminada;
+    cap.final.forEach(({ lugar, momento }, i) => {
+      const estado = congelar(irAlPaso(cap, ahora, i));
+      assert.deepEqual(estado, { ...terminada, lugar, momento }, `paso ${i + 1}`);
+      assert.equal(irAlPaso(cap, estado, i), estado, 'si ya se está ahí, no cambia nada');
+      assert.equal(terminado(cap, estado), true);
+      ahora = estado;
+    });
+  }
+});
+
 // ---------- 6. El recorrido ----------
 
 // Que se pueda terminar no basta: aquí se comprueba que no hay ninguna manera de jugar que deje sin final.
@@ -1822,7 +1927,7 @@ for (const { cap, bocetos } of CAPITULOS) {
 grupoConCampos('7. Guardado', () => {
   const cap = CAPITULO_1;
   const nueva = crearPartida(cap);
-  const avanzada = { ...nueva, lugar: 'cubierta', hechas: ['soltar-amarra', 'recoger-espejo'] };
+  const avanzada = { ...nueva, lugar: 'muelle', hechas: ['soltar-amarra', 'recoger-espejo'], entradaContada: true };
 
   // Ida y vuelta, con la forma que dice el plan.
   const almacen = almacenFalso();
@@ -1843,8 +1948,10 @@ grupoConCampos('7. Guardado', () => {
   // Una partida de la etapa 2, terminada cuando solo había una meta, sigue sirviendo: ahora le falta la vela.
   const deAntes = almacenFalso();
   deAntes.setItem(LLAVE, '{"version":1,"actual":"capitulo-1","capitulos":{"capitulo-1":{"lugar":"muelle","momento":"noche","hechas":["soltar-amarra"],"pistas":{}}}}');
-  assert.deepEqual(cargar(cap, deAntes), { ...nueva, momento: 'noche', hechas: ['soltar-amarra'] });
+  assert.deepEqual(cargar(cap, deAntes), { ...nueva, lugar: 'muelle', momento: 'noche', hechas: ['soltar-amarra'] });
   assert.equal(terminado(cap, cargar(cap, deAntes)), false);
+  // Como ninguna de antes de la etapa 8, no dice si se contó el comienzo. Con algo hecho no se cuenta, ni al llegar a la cubierta.
+  for (const estado of [cargar(cap, deAntes), irA(cap, cargar(cap, deAntes), 'cubierta')]) assert.equal(faltaLaEntrada(cap, estado), false);
   // Y una de la etapa 3, terminada con dos metas: ahora le falta el rumbo, y el cuaderno está vacío.
   deAntes.setItem(LLAVE, '{"version":1,"actual":"capitulo-1","capitulos":{"capitulo-1":{"lugar":"cubierta","momento":"dia","hechas":["soltar-amarra","recoger-espejo","soltar-vela"],"pistas":{}}}}');
   assert.deepEqual(cargar(cap, deAntes), { ...nueva, lugar: 'cubierta', hechas: ['soltar-amarra', 'recoger-espejo', 'soltar-vela'] });
@@ -1861,10 +1968,15 @@ grupoConCampos('7. Guardado', () => {
   assert.deepEqual([recargada.lugar, recargada.momento, paginas(cap, recargada).map((pagina) => pagina.clave)], ['cubierta', 'noche', ['banderines', 'estrellas']]);
   assert.equal(terminado(cap, recargada), false);
   assert.equal(terminado(cap, tocar(cap, recargada, 'estrellas-3').estado), true);
+  // Y una de la etapa 7 en la que no se hizo nada, guardada en el muelle: sigue ahí, y el comienzo se cuenta al llegar a la cubierta.
+  deAntes.setItem(LLAVE, '{"version":1,"actual":"capitulo-1","capitulos":{"capitulo-1":{"lugar":"muelle","momento":"dia","hechas":[],"pistas":{"amarra":1}}}}');
+  const sinHacerNada = cargar(cap, deAntes);
+  assert.deepEqual(sinHacerNada, { ...nueva, lugar: 'muelle', pistas: { amarra: 1 } });
+  assert.deepEqual([sinHacerNada, irA(cap, sinHacerNada, 'cubierta')].map((estado) => faltaLaEntrada(cap, estado)), [false, true]);
   // El mapa y la página tampoco se guardan aparte: salen de lo hecho. De las ruedas no se guarda nada.
   const conMapa = resolver(cap, { ...nueva, lugar: 'cubierta', hechas: ['mirar-banderines'] }, 'abrir-baul', candadosDe(cap)[0].candado.solucion).estado;
   guardar(cap, conMapa, almacen);
-  assert.deepEqual(JSON.parse(almacen.datos.get(LLAVE)).capitulos['capitulo-1'], { lugar: 'cubierta', momento: 'dia', hechas: ['mirar-banderines', 'abrir-baul'], pistas: {} });
+  assert.deepEqual(JSON.parse(almacen.datos.get(LLAVE)).capitulos['capitulo-1'], { lugar: 'cubierta', momento: 'dia', hechas: ['mirar-banderines', 'abrir-baul'], pistas: {}, entradaContada: false });
   assert.deepEqual([llevados(cap, cargar(cap, almacen)), paginas(cap, cargar(cap, almacen)).length], [['mapa'], 1]);
   guardar(cap, avanzada, almacen);
 
@@ -1874,8 +1986,22 @@ grupoConCampos('7. Guardado', () => {
   assert.deepEqual(JSON.parse(almacen.datos.get(LLAVE)), { version: 1, actual: 'capitulo-1', capitulos: { 'capitulo-1': { ...avanzada, pistas: { vela: 1, baul: 2 } } } });
   assert.deepEqual(cargar(cap, almacen), conPistas);
   assert.deepEqual(pistasPedidas(cap, cargar(cap, almacen), 'baul'), cap.acertijos[0].pistas.slice(0, 2));
+  guardar(cap, irA(cap, cargar(cap, almacen), 'cubierta'), almacen);
+  assert.deepEqual([cargar(cap, almacen).lugar, cargar(cap, almacen).pistas], ['cubierta', { vela: 1, baul: 2 }]);
+  guardar(cap, avanzada, almacen);
+
+  // Si ya se contó el comienzo: se guarda, sigue ahí al volver y no se pierde al seguir jugando. Al empezar de nuevo, se cuenta.
+  const conEntrada = apuntarEntrada(cap, nueva);
+  guardar(cap, conEntrada, almacen);
+  assert.deepEqual(JSON.parse(almacen.datos.get(LLAVE)), { version: 1, actual: 'capitulo-1', capitulos: { 'capitulo-1': { ...nueva, entradaContada: true } } });
+  assert.deepEqual(cargar(cap, almacen), conEntrada);
+  assert.equal(faltaLaEntrada(cap, cargar(cap, almacen)), false);
   guardar(cap, irA(cap, cargar(cap, almacen), 'camarote'), almacen);
-  assert.deepEqual(cargar(cap, almacen).pistas, { vela: 1, baul: 2 });
+  assert.equal(cargar(cap, almacen).entradaContada, true);
+  guardar(cap, crearPartida(cap), almacen);
+  assert.equal(faltaLaEntrada(cap, cargar(cap, almacen)), true);
+  // Solo vale un «true» de verdad: cualquier otra cosa se descarta, sin perder lo demás.
+  for (const raro of [false, 'true', 1, null, undefined, {}, []]) assert.deepEqual(limpiar(cap, { ...avanzada, entradaContada: raro }), { ...avanzada, entradaContada: false }, `con ${JSON.stringify(raro)}`);
   guardar(cap, avanzada, almacen);
 
   // Guardar un capítulo no toca lo guardado de otro.
@@ -1920,7 +2046,7 @@ grupoConCampos('7. Guardado', () => {
   }
 
   // Una partida de una versión más nueva no se toca: se juega solo en la memoria y ella queda como estaba.
-  const futura = '{"version":2,"actual":"capitulo-1","capitulos":{"capitulo-1":{"lugar":"cubierta"}},"nuevo":true}';
+  const futura = '{"version":2,"actual":"capitulo-1","capitulos":{"capitulo-1":{"lugar":"camarote"}},"nuevo":true}';
   const conFutura = almacenFalso();
   conFutura.setItem(LLAVE, futura);
   assert.deepEqual(cargar(cap, conFutura), nueva, 'una partida más nueva no se sabe leer: se empieza otra');
@@ -1963,6 +2089,8 @@ function capituloDePrueba() {
   return {
     cap: {
       clave: 'de-prueba',
+      numero: 1,
+      nombre: { ...nombre },
       dibujo: { ancho: 540, alto: 675 },
       empieza: 'a',
       lugares: [
@@ -2093,6 +2221,20 @@ function capituloConClaves() {
   return prueba;
 }
 
+// El mismo, con un comienzo que señala una zona y enciende la meta, y un final de dos pasos: el segundo, en «b», de día y con una
+// vista de cerca que no abre nadie más, donde gira un timón.
+function capituloConFinal() {
+  const prueba = capituloDePrueba();
+  const { cap, bocetos } = prueba;
+  const dice = () => [{ quien: 'lois', es: 'x', en: 'x' }, { es: 'x', en: 'x' }];
+  prueba.declaradas = { arte: [], generadas: [{ clave: 'rueda', archivo: 'rueda.png', juego: 'acertijos' }] };
+  bocetos.cubierta = { piezas: [{ caja: [0, 0, 500, 510], color: 0, requiere: { momento: 'dia' } }, { clave: 'timon', imagen: 'rueda', caja: [100, 100, 200, 200] }] };
+  cap.vistas = [{ clave: 'timon', fondo: 'cubierta' }];
+  cap.entrada = [{ dice: dice() }, { senala: 'una', enciende: ['meta'], dice: dice() }];
+  cap.final = [{ lugar: 'a', momento: 'noche', gesto: 'zarpar', dice: dice() }, { lugar: 'b', momento: 'dia', vista: 'timon', gesto: 'girar-timon', dice: dice() }];
+  return prueba;
+}
+
 grupo('8. El revisor avisa de los errores puestos a propósito', () => {
   const revisar = ({ cap, bocetos, declaradas }) => {
     const campos = problemasDeCampos(cap, bocetos);
@@ -2105,6 +2247,7 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
   assert.deepEqual(revisar(capituloConEstrellas()), []);
   assert.deepEqual(revisar(capituloConImagenes()), []);
   assert.deepEqual(revisar(capituloConClaves()), []);
+  assert.deepEqual(revisar(capituloConFinal()), []);
 
   // Dos zonas en el mismo sitio, según sus condiciones: true si se tienen que tapar.
   const enElMismoSitio = (sol, luna) => {
@@ -2379,6 +2522,51 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     [delante(TODO), 'boceto fondo, pieza 10: la imagen «barco» tapa «argolla», «banderin-punta», «dentro-ancla», el cruce de las cuerdas «larga» y «corta»'],
     [({ bocetos }) => { bocetos.fondo.piezas.push({ imagen: 'mar', caja: TODO }); }, 'boceto fondo, pieza 8: la imagen «mar» es un fondo y va la primera'],
   ];
+  // Y con el que tiene comienzo y final. `alEmpezar` es el segundo paso del comienzo; `enA` y `enB`, los dos del final.
+  const [alEmpezar, enA, enB] = [({ cap }) => cap.entrada[1], ({ cap }) => cap.final[0], ({ cap }) => cap.final[1]];
+  const erroresConFinal = [
+    [({ cap }) => { delete cap.numero; }, 'capítulo: falta «numero»'],
+    [({ cap }) => { cap.numero = '1'; }, 'capítulo: «numero» debe ser un número entero desde 1, y es «1»'],
+    [({ cap }) => { cap.numero = 0; }, 'capítulo: «numero» debe ser un número entero desde 1, y es «0»'],
+    [({ cap }) => { delete cap.nombre; }, 'capítulo: falta «nombre»'],
+    [({ cap }) => { delete cap.nombre.en; }, 'capítulo, nombre: falta el texto en «en»'],
+    [({ cap }) => { cap.nombre.en = 'x'.repeat(25); }, 'capítulo, nombre (en): puede medir 375 de ancho, y en el cartel de fin caben 372'],
+    [({ cap }) => { cap.entrada = { dice: [] }; }, 'capítulo: «entrada» debe ser una lista'],
+    [({ cap }) => { cap.entrada = []; }, 'entrada: está vacía'],
+    [(p) => { alEmpezar(p).enciende = ['meta', 'faro']; }, 'entrada, paso 2: «enciende» nombra la meta «faro», que no existe'],
+    [(p) => { alEmpezar(p).enciende = ['meta', 'meta']; }, 'entrada, paso 2, enciende: la clave «meta» está repetida'],
+    [(p) => { alEmpezar(p).enciende = 'meta'; }, 'entrada, paso 2: «enciende» debe ser una lista'],
+    [(p) => { alEmpezar(p).enciende = []; }, 'entrada, paso 2: «enciende» está vacía'],
+    // Lo que se señala no existe, está en otro lugar o falta a una de las dos horas.
+    [(p) => { alEmpezar(p).senala = 'baul'; }, 'entrada, paso 2: «senala» nombra «baul», que al empezar no se puede tocar en «a» de día ni de noche'],
+    [(p) => { alEmpezar(p).senala = 'cama'; }, 'entrada, paso 2: «senala» nombra «cama», que al empezar no se puede tocar en «a» de día ni de noche'],
+    [(p) => { alEmpezar(p).senala = 'luna'; }, 'entrada, paso 2: «senala» nombra «luna», que al empezar no se puede tocar en «a» de día'],
+    [(p) => { alEmpezar(p).senala = 'sol'; }, 'entrada, paso 2: «senala» nombra «sol», que al empezar no se puede tocar en «a» de noche'],
+    [(p) => { alEmpezar(p).lugar = 'b'; }, 'entrada, paso 2: el campo «lugar» no se conoce'],
+    [(p) => { delete alEmpezar(p).dice; }, 'entrada, paso 2: falta «dice»'],
+    [(p) => { alEmpezar(p).dice = []; }, 'entrada, paso 2: debe ser una lista con al menos una línea'],
+    [(p) => { delete alEmpezar(p).dice[1].en; }, 'entrada, paso 2, línea 2: falta «en»'],
+    [(p) => { alEmpezar(p).dice[0].es = ' '; }, 'entrada, paso 2: falta el texto en «es»'],
+    [(p) => { alEmpezar(p).dice[0].quien = 'loro'; }, 'entrada, paso 2: «loro» no es un personaje'],
+    [(p) => { alEmpezar(p).dice[0].requiere = { momento: 'dia' }; }, 'entrada, paso 2, línea 1: el campo «requiere» no se conoce'],
+    [(p) => { alEmpezar(p).dice[0].en = 'x'.repeat(MAX_LETRAS + 1); }, `entrada, paso 2 (en): tiene ${MAX_LETRAS + 1} letras y el máximo es ${MAX_LETRAS}`],
+    [({ cap }) => { cap.final = []; }, 'final: está vacía'],
+    [(p) => { delete enA(p).lugar; }, 'final, paso 1: falta «lugar»'],
+    [(p) => { enA(p).lugar = 'c'; }, 'final, paso 1: «lugar» nombra «c», que no existe'],
+    [(p) => { delete enA(p).momento; }, 'final, paso 1: falta «momento»'],
+    [(p) => { enA(p).momento = 'tarde'; }, 'final, paso 1: «momento» debe ser dia o noche, y es «tarde»'],
+    [(p) => { enA(p).enciende = ['meta']; }, 'final, paso 1: el campo «enciende» no se conoce'],
+    [(p) => { enB(p).vista = 'timones'; }, 'final, paso 2: «vista» nombra la vista «timones», que no existe'],
+    [(p) => { delete enB(p).vista; delete enB(p).gesto; }, 'vista timon: no la abre ninguna zona ni ningún objeto, ni sale en el final'],
+    [(p) => { enB(p).gesto = 'bailar'; }, 'final, paso 2: «gesto» debe ser girar-timon o zarpar, y es «bailar»'],
+    [(p) => { enB(p).gesto = 'toString'; }, 'final, paso 2: «gesto» debe ser girar-timon o zarpar, y es «toString»'],
+    [(p) => { enA(p).vista = 'timon'; }, 'final, paso 1: el gesto «zarpar» mueve el lugar, y la vista «timon» lo taparía'],
+    [(p) => { enA(p).gesto = 'girar-timon'; }, "final, paso 1: el gesto «girar-timon» mueve la imagen con clave: 'timon', y el dibujo de su vista no la tiene"],
+    [({ bocetos }) => { delete bocetos.cubierta.piezas[1].clave; }, "final, paso 2: el gesto «girar-timon» mueve la imagen con clave: 'timon', y el dibujo de su vista no la tiene"],
+    [(p) => { delete enB(p).dice[1].es; }, 'final, paso 2, línea 2: falta «es»'],
+    [(p) => { enB(p).dice[1].quien = 'capitana'; }, 'final, paso 2: «capitana» no es un personaje'],
+    [(p) => { enB(p).dice[1].es = 'x\nx'; }, 'final, paso 2 (es): no debe llevar saltos de línea a mano'],
+  ];
   const probar = (lista, capitulo) => {
     for (const [estropear, esperado] of lista) {
       const prueba = capitulo();
@@ -2394,6 +2582,7 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
   probar(erroresConEstrellas, capituloConEstrellas);
   probar(erroresConImagenes, capituloConImagenes);
   probar(erroresConClaves, capituloConClaves);
+  probar(erroresConFinal, capituloConFinal);
   // Imágenes que no tapan nada, aunque estén cerca de una clave o en su mismo sitio.
   const sinTapar = {
     'debajo de lo que brilla': tapar([80, 70, 40, 50]),
@@ -2819,6 +3008,16 @@ grupo('8c. El recorrido avisa de lo que nunca sale', () => {
     ['al mirar el mapa, una línea de día en algo que se hace de noche', (lugares, bocetos, cap) => { const [accion] = cap.objetos[0].acciones; accion.dice = [...accion.dice, cuando({ momento: 'dia' })]; }, ['objeto mapa, mirarlo: la línea 2 no se dice en ninguna partida']],
   ];
   for (const [que, cambiar, esperados] of casosConEstrellas) assert.deepEqual(nuncaSale(cambiar, capituloConEstrellas), esperados, que);
+
+  const casosConFinal = [
+    ['con el comienzo y el final, todo sale', () => {}, []],
+    // En «b» de noche no ocurre ningún paso, aunque jugando sí se llegue de noche a «b».
+    ['una pieza de noche en una vista que solo sale en el final, de día', (lugares, bocetos) => { bocetos.cubierta.piezas[0].requiere = { momento: 'noche' }; }, ['boceto cubierta, pieza 1: no se pinta en ninguna partida, porque nunca se cumple su «requiere»']],
+    ['la misma, si además la abre una zona', ([a], bocetos) => { bocetos.cubierta.piezas[0].requiere = { momento: 'noche' }; a.zonas.push({ clave: 'cartel', forma: { elipse: [300, 350, 50, 50] }, vista: 'timon' }); }, []],
+    // Se termina en «a»: que ya esté hecho en «b» solo se ve en el final.
+    ['una pieza de un lugar que solo se ve en el final', ([, b], bocetos) => { b.fondo = 'otro'; bocetos.otro = { piezas: [{ caja: [0, 0, 9, 9], color: 0, requiere: { hecho: ['hacer'] } }] }; }, []],
+  ];
+  for (const [que, cambiar, esperados] of casosConFinal) assert.deepEqual(nuncaSale(cambiar, capituloConFinal), esperados, que);
 });
 
 terminar();

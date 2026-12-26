@@ -65,6 +65,9 @@ export const GENERADAS = [
   { clave: 'cap1-hamaca', archivo: 'cap1-hamaca.png', juego: 'acertijos' },
   { clave: 'cap1-mesa', archivo: 'cap1-mesa.png', juego: 'acertijos' },
   { clave: 'cap1-espejo', archivo: 'cap1-espejo.png', juego: 'acertijos' },
+  // Y las dos cosas que se ven de cerca en su final, hechas igual y también TEMPORALES.
+  { clave: 'cap1-timon', archivo: 'cap1-timon.png', juego: 'acertijos' },
+  { clave: 'cap1-rollo-de-canela', archivo: 'cap1-rollo-de-canela.png', juego: 'acertijos' },
 ];
 
 // Dice si un juego usa alguna imagen generada, para que lo avise en su pantalla de créditos.

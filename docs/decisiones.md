@@ -6,6 +6,19 @@ Cada entrada lleva la fecha, qué se eligió, qué se descartó (si quedó anota
 
 Las entradas del 2026-12-17 al 2026-12-19 se reunieron el 2026-12-25 de lo que ya estaba escrito en el proyecto (comentarios del código, `CLAUDE.md`, las ideas realizadas y el historial de git). Si alguna no fue así, se corrige.
 
+## 2026-12-26 · El final del capítulo 1 se cuenta con narración y dos vistas de cerca, sin animar a los gatos
+
+- **Se eligió:** contarlo tocando para pasar cada frase, sobre la cubierta y sobre dos vistas nuevas (el timón y el reverso del mapa). Lo único que se mueve es el timón, que gira, y el barco, que se mece.
+- **Se descartó:** ver a Lois girar el timón y a Lestat levantarse y soltar la amarra.
+- **Por qué:** no hay dibujos de ellos haciendo cada cosa, y los gatos no se hacen con IA. Con palabras se entiende igual, y cuando ella los dibuje se cambian los datos del final, no la escena.
+- **A cambio:** el momento de Lestat, que se levanta por primera vez en todo el día, se lee pero no se ve. Es el dibujo que más se echa en falta.
+
+## 2026-12-26 · El capítulo 1 empieza en la cubierta
+
+- **Se eligió:** que la partida empiece en la cubierta, donde están Lois y el baúl, y que ella cuente allí qué se busca y qué tres cosas hacen falta. Se cuenta una sola vez por partida.
+- **Se descartó:** empezar en el muelle, como hasta ahora, y contarlo allí o al llegar a la cubierta.
+- **Por qué:** en la primera prueba, quien jugó no supo qué se buscaba ni qué eran las tres metas. Lois habla de «ese baúl»: tiene que verse mientras lo dice. Además, es como estaba pensado en papel.
+
 ## 2026-12-26 · Las pistas se piden con un botón «?», eligiendo el acertijo
 
 - **Se eligió:** un botón en la barra de arriba que enseña los acertijos que se pueden intentar en ese momento. Al elegir uno, un gato da la pista siguiente (son tres, cada una más clara) y queda escrita para releerla. No cuestan nada y no hay que esperar. Se guarda cuántas se pidieron, solo para poder releerlas: ni se le muestra a quien juega ni le resta nada.

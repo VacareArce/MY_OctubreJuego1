@@ -14,11 +14,15 @@ El primer capítulo de «El mapa de la capitana», pensado en papel antes de con
 
 ## Cómo empieza
 
-En la cubierta apareció un baúl que ayer no estaba, con una X en la tapa. Lois está segura de que dentro hay un mapa:
+La partida empieza en la cubierta. Allí apareció un baúl que ayer no estaba, con una X en la tapa. Lois está segura de que dentro hay un mapa:
 
-> **Lois:** ¡Marinera! ¡Hoy zarpamos! ¡Tengo barco, tengo parche y ahora tengo un mapa DE VERDAD! ¡Está en ese baúl! …¡que no se abre!
+> **Lois:** ¡Marinera! ¡Hoy zarpamos! ¡Tengo barco, tengo parche y ahora tengo un mapa DE VERDAD!
+>
+> **Lois:** ¡Está en ese baúl, el de la X! …¡que no se abre!
 >
 > **Lois:** ¡Para zarpar hacen falta tres cosas! ¡La vela suelta! ¡La amarra lista! ¡Y saber a dónde vamos!
+
+Mientras se lee la segunda, un destello señala el baúl. Mientras se lee la tercera, los dibujos de las tres metas se encienden uno tras otro, en el orden en que ella las dice, y vuelven a apagarse. Se cuenta una sola vez por partida: vuelve solo al empezar de nuevo.
 
 Las tres metas se ven siempre en pantalla como tres dibujos (una vela, una cuerda y una estrella) que se encienden cuando cada una está lista. Así la meta no depende de recordar lo que dijo Lois.
 
@@ -134,18 +138,35 @@ Es el acertijo que enseña quién es Lois. También enseña que el día sirve pa
 
 ## Cómo termina
 
-Con la vela, la amarra y el rumbo listos, todo pasa a la vez:
+Con la vela, la amarra y el rumbo listos, todo pasa a la vez. Se cuenta tocando para pasar cada frase, y casi todo con palabras: no hay dibujos de los gatos haciendo cada cosa.
 
-1. Lois gira el timón hacia las estrellas.
-2. Lestat se levanta por primera vez en todo el capítulo y suelta la amarra, sin dudar cuál es.
-3. La vela cae y se hincha. El barco sale de noche.
-4. Amanece. La luz del sol deja ver lo que hay detrás del mapa: el dibujo de un rollo de canela. Es una hoja del recetario de la cocina de casa.
+1. **La cubierta, de noche.** Si la última meta se cumplió de día o en el muelle, se va hasta allí.
 
-> **Lois:** ¡Es la hoja del rollo de canela! ¡La de NUESTRA cocina! ¡¿Quién anda arrancando hojas de mi recetario?!
->
-> **Lestat:** …Qué cosas…
+   > *La noche está despejada. La vela está suelta, la amarra está lista y el mapa ya dijo a dónde ir.*
+   >
+   > **Lois:** ¡TODO LISTO! ¡Tripulación, a sus puestos! ¡ZARPAMOS!
 
-Lestat esconde la pata manchada de tinta. Nadie lo dice.
+2. **El timón, de cerca.** Gira despacio, delante del mar y de las mismas estrellas del mapa.
+
+   > *Lois salta al timón y lo gira hacia las estrellas del mapa.*
+
+3. **Otra vez la cubierta,** que ahora se mece.
+
+   > *Lestat se levanta por primera vez en todo el día… y suelta la amarra. No duda ni un momento de cuál es.*
+   >
+   > *La vela se hincha. El barco se aparta del muelle, despacito, en plena noche.*
+
+4. **Amanece. El reverso del mapa, de cerca:** el mismo papel, con la lunita transparentándose al revés, el dibujo de un rollo de canela y renglones de garabatos, como una receta escrita a mano. Es una hoja del recetario de la cocina de casa.
+
+   > *Amanece en alta mar. Con el sol de frente, al mapa se le transparenta algo por detrás…*
+   >
+   > **Lois:** ¡Es la hoja del rollo de canela! ¡La de NUESTRA cocina! ¡¿Quién anda arrancando hojas de mi recetario?!
+   >
+   > **Lestat:** …Qué cosas…
+
+En esa última vista asoma una pata gris con los dedos manchados de tinta. Es la de Lestat, y nadie lo dice.
+
+Después sale el cartel: «Fin del capítulo 1», «Antes de zarpar», «Continuará…».
 
 ## Por qué cada acertijo pide una idea
 
@@ -221,8 +242,8 @@ Terminó en unos 55 toques y sin fallar ningún acertijo.
 
 | Qué | Lo que pasó | Qué se podría hacer |
 |---|---|---|
-| El comienzo | Nadie dice qué se busca. Vio las cuerdas y supuso que había que seguirlas | Es el comienzo de verdad (etapa 8 del motor) |
-| Las tres metas | No supo qué eran hasta que se encendió la primera | Que Lois las nombre al empezar (etapa 8) |
+| El comienzo | Nadie dice qué se busca. Vio las cuerdas y supuso que había que seguirlas | **Resuelto en la etapa 8 del motor:** la partida empieza en la cubierta y Lois dice qué se busca y dónde está |
+| Las tres metas | No supo qué eran hasta que se encendió la primera | **Resuelto en la etapa 8:** Lois las nombra al empezar, y sus dibujos se encienden mientras lo dice |
 | La amarra | A la primera, y entendida. «Muy fácil» | Mirarlo con una persona |
 | El baúl | A la primera, y entendido: la forma dice qué banderín mirar. Fue el que más le gustó | Nada |
 | Los banderines | Los leyó desde el muelle, sin tocarlos: se ven de sobra. Por eso el cuaderno le salió en blanco cuando ya tenía la pista | Decidir: o el cuaderno los apunta al llegar al muelle, o esa página no hace falta |
@@ -233,12 +254,12 @@ Terminó en unos 55 toques y sin fallar ningún acertijo.
 | Toques que no responden | Al cerrar el mapa la primera vez de noche, el juego no responde durante casi un segundo, mientras la hoja vuela al cuaderno (medido después: 0,87 s). Tocó una estrella del grupo bueno en ese rato y no pasó nada: una persona pensaría que no era ese | Dejar tocar mientras algo vuela, o acortar el vuelo |
 | Textos de dos líneas | Después de recoger el espejo creyó que un toque se había perdido. No se perdió: el texto tenía una segunda línea, y no notó que había cambiado | Que se note cuándo queda texto por leer y cuándo se cierra |
 | El espejo | Desaparece de la bandeja después de usarlo, sin que nadie lo diga | Una frase, o dejarlo en la bandeja |
-| La X del baúl y el camino del mapa | No supo qué significaban. No le hicieron falta | La X se explica en el comienzo (etapa 8) |
+| La X del baúl y el camino del mapa | No supo qué significaban. No le hicieron falta | **La X, resuelta en la etapa 8:** Lois dice que el mapa está en ese baúl, «el de la X», y un destello lo señala. El camino del mapa sigue igual |
 | La cuerda deshecha | Con la vela suelta, lo que queda en lo alto del mástil parece un garabato | Redibujarla |
-| El final | Llega de golpe, justo al fijar el rumbo | Es el final de verdad (etapa 8) |
+| El final | Llega de golpe, justo al fijar el rumbo | **Resuelto en la etapa 8:** se cuenta en cuatro pasos, hasta el reverso del mapa, y después sale el cartel |
 | El estilo | Lestat es una figura plana sobre un fondo pintado, y Lois, una ficha redonda | Se resuelve con los dibujos de ella |
 
-Nada de esto se cambió todavía: es la lista para decidir.
+Lo que no dice «resuelto» no se cambió todavía: es la lista para decidir.
 
 ### Cómo hacerla con una persona
 

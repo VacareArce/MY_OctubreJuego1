@@ -75,6 +75,9 @@ const RESPLANDOR = [0x2b386c, 0x3d4c86]; // el de una estrella, de fuera hacia d
 const RAYA_DEL_CIELO = 0x6f80c2; // la que une las estrellas de un grupo: se ve, pero menos que ellas
 const TINTA_QUE_BRILLA = 0xd2fff1; // la del mapa: pálida por dentro y, alrededor, cada vez más oscura
 const BRILLO_DE_TINTA = [0x3d5c8c, 0x55a5ab];
+const PISO_DE_NOCHE = 0x5f4436; // lo que rodea al timón, a oscuras
+const TRANSPARENTADO = 0xefdcb0; // la lunita del mapa, vista por detrás del papel
+const MANCHA = 0x2e3263; // la tinta en la pata de Lestat
 
 // La caja de una imagen que ocupa todo el dibujo de un lugar: los fondos. Con ellos, el horizonte queda en y = 130 en el muelle
 // y en 330 en la cubierta, y el piso empieza en 246, en 448 y, en el camarote, en 520.
@@ -140,6 +143,31 @@ const LUNITA_DEL_MAPA = lunita(405, 100, 30);
 // El primer tramo del viaje: sale del puerto, abajo a la derecha, y acaba al pie de las estrellas.
 const PUERTO = [400, 410];
 const RUTA = [[374, 420], [316, 432], [256, 420], [214, 376], [244, 324], [304, 298], [318, 258], [276, 236], [224, 254]];
+
+// Un renglón de garabatos, como escrito a mano deprisa: «palabras» que son solo una rayita ondulada, para que no se lea nada en
+// ningún idioma. Empieza en (x, y); `largos` es lo que mide cada palabra.
+const ONDA = { paso: 6, alto: [5, 3, 6, 4], hueco: 13 }; // lo que avanza cada subida o bajada, cuánto sube o baja y lo que separa dos palabras
+const renglon = (x, y, largos, grosor = 2.5) =>
+  largos.map((largo, i) => {
+    const desde = x + largos.slice(0, i).reduce((suma, otro) => suma + otro + ONDA.hueco, 0);
+    const puntos = Array.from({ length: Math.round(largo / ONDA.paso) + 1 }, (_, n) => [desde + n * ONDA.paso, y + ONDA.alto[(n + i) % 4] * (n % 2 === 0 ? 1 : -1)]);
+    return { linea: curva(puntos), borde: TINTA, grosor };
+  });
+// Un ingrediente de la receta: un punto y su renglón.
+const ingrediente = (x, y, largos) => [{ elipse: [x, y, 3.5, 3.5], color: TINTA }, ...renglon(x + 13, y, largos)];
+
+// La pata de Lestat, que asoma por el borde derecho de la vista: el brazo, que ahí se corta, la mano y tres dedos, dos de ellos
+// manchados de tinta. Debajo de cada parte va otra igual, un poco más grande y oscura: lo que sobresale es el contorno.
+const BRAZO = [curva([[424, 336], [464, 341], [VISTA.dibujo.ancho, 358]]), curva([[424, 394], [462, 406], [VISTA.dibujo.ancho, 432]])]; // el borde de arriba y el de abajo
+const MANO_Y_DEDOS = [[420, 365, 34, 30], [391, 344, 15, 13], [381, 365, 15, 13], [391, 386, 15, 13]];
+const pataManchada = [
+  ...BRAZO.map((linea) => ({ linea, borde: COLORES.cafe, grosor: 8 })),
+  ...MANO_Y_DEDOS.map(([x, y, rx, ry]) => ({ elipse: [x, y, rx + 4, ry + 4], color: COLORES.cafe })),
+  { puntos: [...BRAZO[0], ...[...BRAZO[1]].reverse()], color: GRIS },
+  ...MANO_Y_DEDOS.map((elipse) => ({ elipse, color: GRIS })),
+  ...[[388, 343, 11, 10], [377, 364, 10, 10], [394, 354, 10, 9], [404, 345, 5, 4]].map((elipse) => ({ elipse, color: MANCHA })),
+  ...[[[376, 354], [398, 356]], [[376, 376], [398, 375]]].map((linea) => ({ linea, borde: COLORES.cafe })), // entre los dedos
+];
 
 // La orilla de delante de la hamaca, medida sobre su imagen, de izquierda a derecha. Lo que está dentro se ve solo por encima
 // de ella: `enLaHamaca` corta un contorno por ahí, para que la tela tape el resto.
@@ -381,6 +409,38 @@ export const BOCETOS_1 = {
         ...[[18, BRILLO_DE_TINTA[0]], [14, BRILLO_DE_TINTA[1]], [9, TINTA_QUE_BRILLA]].map(([radio, color]) => ({ elipse: [...PUERTO, radio, radio], color })),
         ...grupoDeEstrellas(EN_EL_MAPA, 18, { raya: BRILLO_DE_TINTA[1], grosor: 4, halos: [0x36497f, BRILLO_DE_TINTA[0]], tinta: TINTA_QUE_BRILLA }),
       ]),
+    ],
+  },
+
+  // El timón, de cerca, en el final: el cielo de noche con el mismo grupo de estrellas del mapa, el mar y, delante, el timón en su
+  // soporte. La pieza lleva `clave`: así la encuentra el gesto que la hace girar (FinCapitulo.js).
+  'vista-timon': {
+    piezas: [
+      { caja: [0, 0, VISTA.dibujo.ancho, VISTA.dibujo.alto], color: NOCHE },
+      ...[[38, 52], [96, 150], [142, 34], [62, 232], [394, 40], [458, 118], [360, 170], [432, 214]].map(([x, y]) => ({ elipse: [x, y, 2, 2], color: RAYA_DEL_CIELO })),
+      { caja: [0, 286, VISTA.dibujo.ancho, 170], color: MAR_DE_NOCHE },
+      ...[[30, 316, 40], [404, 308, 52], [66, 366, 34], [420, 372, 44], [18, 414, 48]].map(([x, y, largo]) => ({ linea: [[x, y], [x + largo, y]], borde: HALO })),
+      ...grupoDeEstrellas({ figura: EN_EL_MAPA.figura, x: VISTA.dibujo.ancho / 2, y: 98, e: 1.05 }, 15, { raya: RAYA_DEL_CIELO, grosor: 3, halos: RESPLANDOR, tinta: LUNA }),
+      { caja: [0, 440, VISTA.dibujo.ancho, 70], color: PISO_DE_NOCHE },
+      ...[440, 475].map((y) => ({ linea: [[0, y], [VISTA.dibujo.ancho, y]], borde: BAUL_POR_DENTRO, grosor: 4 })),
+      { puntos: [[232, 330], [268, 330], [282, 470], [218, 470]], color: BAUL, borde: BAUL_POR_DENTRO, grosor: 4 },
+      { clave: 'timon', imagen: 'cap1-timon', caja: [120, 198, 260, 260] },
+    ],
+  },
+
+  // El mapa visto por detrás, en el final: el mismo papel, de día, con la lunita transparentándose al revés. Es una receta: un
+  // rollo de canela y renglones de garabatos. Por el borde asoma una pata gris manchada de tinta, que nadie nombra.
+  'vista-reverso': {
+    piezas: [
+      ...papelDelMapa(0xc79566, PERGAMINO, ROLLO),
+      { puntos: LUNITA_DEL_MAPA.map(([x, y]) => [VISTA.dibujo.ancho - x, y]), color: TRANSPARENTADO },
+      ...renglon(168, 82, [54, 36, 60], 4), // el título
+      ...[[158, [48]], [188, [30]], [218, [54]], [248, [36]], [278, [48]]].flatMap(([y, largos]) => ingrediente(58, y, largos)),
+      ...[[158, [30]], [188, [48]], [218, [36]], [248, [54]], [278, [30]]].flatMap(([y, largos]) => ingrediente(372, y, largos)),
+      { imagen: 'cap1-rollo-de-canela', caja: [150, 112, 200, 200] },
+      ...[[340, [60, 36, 72, 48]], [370, [42, 78, 54, 30]], [400, [72, 30, 48, 60]], [430, [48, 66]]].flatMap(([y, largos]) => renglon(58, y, largos)),
+      ...[[352, 352, 4], [340, 366, 2.5], [356, 384, 2.5]].map(([x, y, radio]) => ({ elipse: [x, y, radio, radio], color: MANCHA })), // gotas, en el papel
+      ...pataManchada,
     ],
   },
 
