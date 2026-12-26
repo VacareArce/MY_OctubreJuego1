@@ -27,14 +27,17 @@
 //   borde  = color del borde o de la línea; grosor = su ancho (3 si no se dice);
 //   clave  = (opcional) un nombre, para que el revisor la encuentre. No cambia cómo se ve;
 //   requiere = (opcional) condición para que se pinte, con los mismos campos que en capitulo-1.js, menos `usando`.
-//              Sin ella, se pinta siempre. Así algo se ve solo de noche: `requiere: { momento: 'noche' }`.
+//              Sin ella, se pinta siempre. Así algo se ve solo de noche: `requiere: { momento: 'noche' }`;
+//   brilla = (opcional) true si se pinta también por encima del velo de la noche.
 //
-// De noche, todo el dibujo se ve a través de un velo azul (Acertijos.js): una pieza que solo sale de noche
-// también queda detrás de él, así que su color se elige más vivo de lo que se quiere ver.
+// De noche, todo el dibujo de un lugar se ve a través de un velo azul (Acertijos.js): una pieza que solo sale de noche
+// también queda detrás de él, así que su color se elige más vivo de lo que se quiere ver. La que lleva `brilla` se ve con
+// su color de verdad, y por delante de todo lo demás del dibujo: va donde no haya nada que la tape. Las vistas de cerca y
+// las páginas del cuaderno no llevan velo: ahí no hace falta, y su noche se pinta entera.
 import { COLORES } from '../../../comun/config.js';
 import { curva } from '../cuerdas.js';
 import { HOJA, puntoDeRueda, RUEDA, VISTA } from '../letreros.js';
-import { BANDERINES, TAPA_DEL_BAUL } from './capitulo-1.js';
+import { BANDERINES, EN_EL_CIELO, EN_EL_MAPA, estrellasDe, TAPA_DEL_BAUL } from './capitulo-1.js';
 
 // Los colores que no están en la paleta del juego.
 const CIELO = 0xfbe9c6;
@@ -57,6 +60,14 @@ const LAPIZ = 0x6f675f; // lo que ella dibuja en el cuaderno
 const BAUL = 0x9a6236;
 const BAUL_POR_DENTRO = 0x4f2f1b;
 const PERGAMINO = 0xfdf0cf;
+const ROLLO = 0xf0d9a4; // lo enrollado del mapa, arriba y abajo
+const PERGAMINO_DE_NOCHE = 0x2f3b6c;
+const ROLLO_DE_NOCHE = 0x273159;
+const MESA_DE_NOCHE = 0x1a2140;
+const RESPLANDOR = [0x2b386c, 0x3d4c86]; // el de una estrella, de fuera hacia dentro, sobre el cielo de noche
+const RAYA_DEL_CIELO = 0x6f80c2; // la que une las estrellas de un grupo: se ve, pero menos que ellas
+const TINTA_QUE_BRILLA = 0xd2fff1; // la del mapa: pálida por dentro y, alrededor, cada vez más oscura
+const BRILLO_DE_TINTA = [0x3d5c8c, 0x55a5ab];
 
 // Las rayas entre las tablas: una línea horizontal cada tanto, de lado a lado.
 const tablas = (alturas) => alturas.map((y) => ({ linea: [[0, y], [540, y]], borde: JUNTA, grosor: 2 }));
@@ -93,6 +104,53 @@ const trozo = (x, y, radio, desde, hasta) =>
     const angulo = ((desde + ((hasta - desde) * i) / 24) * Math.PI) / 180;
     return [x + Math.cos(angulo) * radio, y + Math.sin(angulo) * radio];
   });
+
+// Una estrella de cinco puntas con el centro en (x, y): `fuera` es lo que miden sus puntas, y `dentro`, sus huecos.
+const cincoPuntas = (x, y, fuera, dentro) => Array.from({ length: 10 }, (_, i) => trozo(x, y, i % 2 === 0 ? fuera : dentro, 36 * i - 90, 36 * i - 90)[0]);
+
+// Un grupo de estrellas (como los de EN_EL_CIELO), con la raya que las une en el orden de su lista. En unas figuras la raya
+// se cierra: VUELVE_A dice en qué estrella (la primera es la 0). Los colores: `raya`; `halos`, los del resplandor, de fuera
+// hacia dentro (sin ellos, no se pinta); y `tinta`, el de las estrellas. Cada estrella lleva `clave: 'estrella'`: con eso el
+// revisor comprueba dónde están.
+const VUELVE_A = { triangulo: 0, cazo: 3 };
+const grupoDeEstrellas = (grupo, radio, { raya, grosor = 2, halos = [], tinta }) => {
+  const puntos = estrellasDe(grupo);
+  const vuelta = puntos[VUELVE_A[grupo.figura]];
+  return [
+    ...halos.flatMap((color, i) => puntos.map(([x, y]) => ({ elipse: [x, y, radio * (1.6 - 0.35 * i), radio * (1.6 - 0.35 * i)], color }))),
+    { linea: vuelta ? [...puntos, vuelta] : puntos, borde: raya, grosor },
+    ...puntos.map(([x, y]) => ({ clave: 'estrella', puntos: cincoPuntas(x, y, radio, radio * 0.46), color: tinta })),
+  ];
+};
+
+// Una lunita en cuarto creciente, con el centro en (x, y) y radio `r`: lo que queda de un círculo al morderlo otro.
+const lunita = (x, y, r) => {
+  const [mordida, giro, lejos] = [0.88 * r, -30, 0.5 * r]; // lo que mide el que muerde, hacia dónde queda (en grados) y a qué distancia
+  const [fuera, dentro] = [(lejos ** 2 + r ** 2 - mordida ** 2) / (2 * lejos * r), (r ** 2 - lejos ** 2 - mordida ** 2) / (2 * lejos * mordida)].map((coseno) => (Math.acos(coseno) * 180) / Math.PI);
+  const [centroX, centroY] = trozo(x, y, lejos, giro, giro)[0];
+  return [...trozo(x, y, r, giro + fuera, giro + 360 - fuera), ...trozo(centroX, centroY, mordida, giro + 360 - dentro, giro + dentro)];
+};
+
+// Una línea a rayitas que pasa por esos puntos: rayitas de cinco pasos de la curva, con tres de hueco.
+const aRayitas = (puntos) => {
+  const camino = curva(puntos);
+  return Array.from({ length: Math.ceil(camino.length / 8) }, (_, i) => camino.slice(i * 8, i * 8 + 6)).filter((rayita) => rayita.length > 1);
+};
+
+// Una línea de tinta que brilla: los trazos anchos y oscuros por debajo, y el fino y claro encima.
+const conBrillo = (lineas) => [[BRILLO_DE_TINTA[0], 17], [BRILLO_DE_TINTA[1], 9], [TINTA_QUE_BRILLA, 4]].flatMap(([borde, grosor]) => lineas.map((linea) => ({ linea, borde, grosor })));
+
+// El mapa, de cerca: el papel, que mide de 34 a 466 de ancho, enrollado por arriba y por abajo, y la mesa que hay detrás. Lleva
+// `clave: 'papel'`: con eso el revisor comprueba que las estrellas caben en él.
+const papelDelMapa = (mesa, papel, rollo) => [
+  { caja: [0, 0, VISTA.dibujo.ancho, VISTA.dibujo.alto], color: mesa },
+  { clave: 'papel', puntos: [[34, 24], [466, 24], [461, 150], [467, 262], [462, 380], [466, 486], [34, 486], [39, 370], [33, 250], [38, 140]], color: papel, borde: COLORES.cafe, grosor: 4 },
+  ...[8, 466].map((y) => ({ caja: [20, y, 460, 34], color: rollo, borde: COLORES.cafe, grosor: 4 })),
+];
+const LUNITA_DEL_MAPA = lunita(405, 100, 30);
+// El primer tramo del viaje: sale del puerto, abajo a la derecha, y acaba al pie de las estrellas.
+const PUERTO = [400, 410];
+const RUTA = [[374, 420], [316, 432], [256, 420], [214, 376], [244, 324], [304, 298], [318, 258], [276, 236], [224, 254]];
 
 // La hamaca: el borde de atrás y el de adelante, que cuelgan de los mismos dos nudos.
 const NUDOS = [[134, 336], [524, 336]];
@@ -205,6 +263,7 @@ export const BOCETOS_1 = {
     piezas: [
       { caja: [0, 0, 540, 130], color: CIELO },
       { caja: [0, 130, 540, 120], color: MAR },
+      ...deNoche([{ caja: [0, 0, 540, 130], color: NOCHE }, { caja: [0, 130, 540, 120], color: MAR_DE_NOCHE }]),
       { linea: [[250, 160], [280, 154], [310, 160], [340, 154]], borde: OLA },
       { linea: [[480, 172], [505, 166], [530, 172]], borde: OLA },
       // Las tablas del muelle.
@@ -249,6 +308,11 @@ export const BOCETOS_1 = {
     piezas: [
       { caja: [0, 0, 540, 330], color: CIELO },
       { caja: [0, 330, 540, 120], color: MAR },
+      ...deNoche([
+        { caja: [0, 0, 540, 330], color: NOCHE },
+        { caja: [0, 330, 540, 120], color: MAR_DE_NOCHE },
+        ...EN_EL_CIELO.flatMap((grupo) => grupoDeEstrellas(grupo, 13, { raya: RAYA_DEL_CIELO, halos: RESPLANDOR, tinta: LUNA })).map((pieza) => ({ ...pieza, brilla: true })),
+      ]),
       { linea: [[40, 362], [75, 355], [110, 362], [145, 355]], borde: OLA },
       { linea: [[390, 372], [425, 365], [460, 372], [495, 365]], borde: OLA },
       // La baranda.
@@ -304,10 +368,11 @@ export const BOCETOS_1 = {
         { linea: [[278, 124], [291, 144]], borde: SOGA, grosor: 4 },
         { elipse: [246, 112, 19, 13], color: SOGA, borde: COLORES.cafe },
         { elipse: [294, 112, 19, 13], color: SOGA, borde: COLORES.cafe },
-        { elipse: [246, 112, 9, 5], color: CIELO, borde: COLORES.cafe, grosor: 2 },
-        { elipse: [294, 112, 9, 5], color: CIELO, borde: COLORES.cafe, grosor: 2 },
+        ...[246, 294].map((x) => ({ elipse: [x, 112, 9, 5], color: CIELO, borde: COLORES.cafe, grosor: 2 })),
         { elipse: [...NUDO, 14, 13], color: SOGA, borde: COLORES.cafe },
       ]),
+      // (de noche, por dentro de los lazos también se ve el cielo oscuro)
+      ...cuando({ momento: 'noche', sinHacer: ['soltar-vela'] }, [246, 294].map((x) => ({ elipse: [x, 112, 8, 4], color: NOCHE }))),
       // La vela suelta, y la cuerda deshecha que queda colgando del mástil.
       ...cuando({ hecho: ['soltar-vela'] }, [
         { puntos: VELA_SUELTA, color: COLORES.crema, borde: COLORES.cafe },
@@ -379,10 +444,11 @@ export const BOCETOS_1 = {
     ],
   },
 
-  // Los banderines, de cerca: los mismos cuatro, en dos cuerdas.
+  // Los banderines, de cerca: los mismos cuatro, en dos cuerdas. El cielo es el de la hora que sea.
   'vista-banderines': {
     piezas: [
       { caja: [0, 0, VISTA.dibujo.ancho, VISTA.dibujo.alto], color: CIELO },
+      ...deNoche([{ caja: [0, 0, VISTA.dibujo.ancho, VISTA.dibujo.alto], color: NOCHE }]),
       ...[30, 268].map((y) => ({ linea: curva([[0, y - 6], [VISTA.dibujo.ancho / 2, y + 2], [VISTA.dibujo.ancho, y - 6]]), borde: COLORES.cafe, grosor: 6 })),
       ...BANDERINES.flatMap((uno, i) => banderin(uno, i % 2 === 0 ? 132 : 368, i < 2 ? 30 : 268, 178, { tela: TELAS[i], grosor: 5 })),
     ],
@@ -394,6 +460,28 @@ export const BOCETOS_1 = {
       { linea: curva([[0, 50], [115, 56], [230, 54], [345, 56], [HOJA.dibujo.ancho, 49]]), borde: LAPIZ, grosor: 3 },
       ...BANDERINES.flatMap((uno, i) => banderin(uno, 57 + 115 * i, 55, 106, { tela: 0xffffff, borde: LAPIZ, tinta: LAPIZ })),
     ],
+  },
+
+  // El mapa, de cerca. De día está en blanco, salvo la lunita. De noche se ve la tinta: el camino, desde el puerto (un
+  // redondel) hasta las estrellas, y la lunita también brilla.
+  'vista-mapa': {
+    piezas: [
+      ...papelDelMapa(0xc79566, PERGAMINO, ROLLO),
+      { puntos: LUNITA_DEL_MAPA, color: COLORES.cafe },
+      ...deNoche([
+        ...papelDelMapa(MESA_DE_NOCHE, PERGAMINO_DE_NOCHE, ROLLO_DE_NOCHE),
+        ...[44, 36].map((radio, i) => ({ elipse: [402, 102, radio, radio], color: [0x384779, 0x46558f][i] })),
+        { puntos: LUNITA_DEL_MAPA, color: LUNA },
+        ...conBrillo(aRayitas(RUTA)),
+        ...[[18, BRILLO_DE_TINTA[0]], [14, BRILLO_DE_TINTA[1]], [9, TINTA_QUE_BRILLA]].map(([radio, color]) => ({ elipse: [...PUERTO, radio, radio], color })),
+        ...grupoDeEstrellas(EN_EL_MAPA, 18, { raya: BRILLO_DE_TINTA[1], grosor: 4, halos: [0x36497f, BRILLO_DE_TINTA[0]], tinta: TINTA_QUE_BRILLA }),
+      ]),
+    ],
+  },
+
+  // Lo que ella copia en el cuaderno: el mismo grupo, al derecho y a lápiz.
+  'cuaderno-estrellas': {
+    piezas: grupoDeEstrellas({ ...EN_EL_MAPA, x: HOJA.dibujo.ancho / 2, y: HOJA.dibujo.alto / 2 }, 16, { raya: LAPIZ, grosor: 3, tinta: LAPIZ }),
   },
 
   // El baúl, de cerca: la tapa, con su X y sus tres banderines pintados, y el frente, donde cuelga el candado
@@ -430,7 +518,7 @@ export const BOCETOS_1 = {
   // La meta del rumbo: una estrella.
   'meta-rumbo': {
     piezas: [
-      { puntos: Array.from({ length: 10 }, (_, i) => trozo(0, 1, i % 2 === 0 ? 17 : 7.5, 36 * i - 90, 36 * i - 90)[0]), color: 0xffffff, borde: COLORES.cafe, grosor: 2 },
+      { puntos: cincoPuntas(0, 1, 17, 7.5), color: 0xffffff, borde: COLORES.cafe, grosor: 2 },
     ],
   },
 
@@ -443,7 +531,7 @@ export const BOCETOS_1 = {
       { caja: [-14, -14, 28, 28], color: PERGAMINO, borde: COLORES.cafe, grosor: 2 },
       { elipse: [6, -5, 5, 5], color: COLORES.cafe },
       { elipse: [8.5, -6.5, 4.5, 4.5], color: PERGAMINO },
-      ...[-19, 12].map((y) => ({ caja: [-17, y, 34, 7], color: 0xf0d9a4, borde: COLORES.cafe, grosor: 2 })),
+      ...[-19, 12].map((y) => ({ caja: [-17, y, 34, 7], color: ROLLO, borde: COLORES.cafe, grosor: 2 })),
     ],
   },
 };

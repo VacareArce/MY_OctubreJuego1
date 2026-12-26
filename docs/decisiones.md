@@ -6,6 +6,18 @@ Cada entrada lleva la fecha, qué se eligió, qué se descartó (si quedó anota
 
 Las entradas del 2026-12-17 al 2026-12-19 se reunieron el 2026-12-25 de lo que ya estaba escrito en el proyecto (comentarios del código, `CLAUDE.md`, las ideas realizadas y el historial de git). Si alguna no fue así, se corrige.
 
+## 2026-12-26 · En los acertijos, un objeto se selecciona o se abre, pero no las dos cosas
+
+- **Se eligió:** que tocar el mapa en la bandeja lo abra de cerca, y que no se pueda seleccionar ni usar en ningún sitio. Lo dice el dato: el objeto que lleva `vista` se abre.
+- **Se descartó:** seleccionarlo primero y abrirlo con un segundo toque o con un botón, y que un mismo objeto hiciera las dos cosas.
+- **Por qué:** un toque hace una sola cosa, y el mapa no se usa en ningún sitio: se mira. A cambio, un objeto que haya que leer y también usar pediría pensar otra manera.
+
+## 2026-12-26 · El rumbo no se puede acertar sin haber visto la tinta del mapa
+
+- **Se eligió:** que las estrellas se vean y se toquen desde la primera noche, pero que Lois diga que no sabe a cuáles ir, toque la que toque, hasta haber visto el mapa de noche.
+- **Se descartó:** permitirlo, como con el candado del baúl, y no enseñar las estrellas hasta entonces.
+- **Por qué:** el candado tiene 64 combinaciones y aquí hay tres grupos: se acertaría a la primera por suerte, sin abrir el mapa. Y ver las estrellas antes ayuda a reconocerlas después en el papel.
+
 ## 2026-12-25 · Un candado se puede abrir probando, sin haber visto la clave
 
 - **Se eligió:** que el candado del baúl se abra con la combinación buena aunque no se hayan mirado los banderines, y que equivocarse no cueste nada.

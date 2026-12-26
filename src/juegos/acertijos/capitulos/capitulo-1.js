@@ -1,9 +1,9 @@
 // Los datos del capítulo 1 de la aventura de acertijos, «Antes de zarpar»: sus lugares, sus objetos, lo que se toca y sus metas.
 //
 // El capítulo completo está pensado en papel en docs/capitulos/capitulo-1.md. Aquí solo está lo de las
-// etapas 1 a 4 del plan (docs/motor-de-acertijos.md): los tres lugares, el acertijo de la amarra, la
-// hamaca, que cambia el día por la noche, el acertijo de la vela, con el espejo y Lois, y el del baúl, con los
-// banderines, el cuaderno y el candado.
+// etapas 1 a 5 del plan (docs/motor-de-acertijos.md): los tres lugares, la hamaca, que cambia el día por la noche,
+// y los cinco acertijos: la amarra; la vela, con el espejo y Lois; el baúl, con los banderines, el cuaderno y el
+// candado; la tinta de noche, en el mapa; y el rumbo, con las estrellas.
 //
 // Todas las coordenadas se miden sobre el dibujo del capítulo, no sobre la pantalla: `dibujo` dice cuánto
 // mide, y encaje.js las pasa a la pantalla. Una vez publicado el capítulo, sus claves no se renombran:
@@ -23,21 +23,29 @@
 //               listaCon = clave de la acción que la deja lista.
 //
 // Un objeto se consigue con una acción que lo `da` y se lleva mientras quede sin hacer alguna acción que lo pida:
-// cuando ya no sirve para nada, sale solo de la bandeja. Para usarlo se toca en la bandeja, queda seleccionado, y
-// después se toca dónde. Cada objeto tiene:
+// cuando ya no sirve para nada, sale solo de la bandeja. Hay dos clases: el que se usa en un sitio (se toca en la
+// bandeja, queda seleccionado, y después se toca dónde) y el que se mira de cerca (al tocarlo en la bandeja se abre). El
+// que lleva `vista` es de los segundos: no se selecciona nunca. Cada objeto tiene:
 //   clave     = nombre corto del objeto.
 //   nombre    = cómo se llama, con su artículo y en minúscula, porque va dentro de una frase: «Usando el espejo».
 //   icono     = su dibujo en la bandeja: una imagen del juego con ese nombre o, si no existe, un boceto.
-//   siNoSirve = lo que se cuenta al usarlo donde no hace nada. En cada sitio y a cada hora tiene que quedar una línea.
+//   siNoSirve = (solo el que se usa) lo que se cuenta al usarlo donde no hace nada. En cada sitio y a cada hora tiene
+//               que quedar una línea.
+//   vista     = (solo el que se mira) clave de la vista que se abre al tocarlo.
+//   acciones  = (opcional, solo el que se mira) lo que se hace una sola vez al abrirlo, como las acciones de una zona,
+//               pero sin `candado`. Si no toca hacer ninguna, se abre y no se cuenta nada.
 //   seQueda   = (opcional) true si no sale nunca de la bandeja, aunque ninguna acción lo pida.
 //
-// Una vista es un dibujo que se abre de cerca al tocar la zona que la nombra. Cada una tiene:
+// Una vista es un dibujo que se abre de cerca al tocar la zona, o el objeto de la bandeja, que la nombra. Si cambia con la
+// hora, sus piezas llevan `requiere`, como las de un lugar. Cada una tiene:
 //   clave = nombre corto de la vista.
 //   fondo = su dibujo: una imagen del juego con ese nombre o, si no existe, un boceto. Mide lo que dice VISTA.dibujo
 //           (letreros.js), y sus coordenadas se cuentan desde su esquina.
 //   banderines = (opcional) los banderines que se ven en ella, de izquierda a derecha: [{ forma, dibujo }, …]. De aquí
 //           sale la clave de un candado, y el revisor lo comprueba. `forma` es la del banderín (las que se saben pintar
 //           están en capitulo-1-bocetos.js) y `dibujo`, lo que lleva dentro: una imagen o un boceto, como en las ruedas.
+//   estrellas = (opcional) las estrellas que se ven en ella: [[x, y], …]. Tienen que ser las del grupo `bueno` del cielo,
+//           con la misma forma y al derecho, aunque midan otra cosa. El revisor lo comprueba.
 //
 // Una página del cuaderno aparece cuando se hace la acción que la `dibuja`, y se queda. Cada una tiene:
 //   clave  = nombre corto de la página.
@@ -99,9 +107,12 @@
 //   clave     = nombre corto del grupo.
 //   elegir    = true.
 //   opciones  = las zonas, cada una con su clave y su forma. Una lleva `buena: true`;
-//               cada una de las demás, `responde`: lo que se cuenta al equivocarse.
+//               cada una de las demás, `responde`: lo que se cuenta al equivocarse. Si son grupos de estrellas, cada
+//               una lleva además `estrellas`: dónde está cada una, en el dibujo del lugar ([[x, y], …]).
 //   alAcertar = la acción que queda hecha al tocar la buena: su clave, lo que se dice (`dice`) y, si hacen falta, `da`,
-//               `dibuja` y `opcional`, como en las acciones de una zona.
+//               `dibuja` y `opcional`, como en las acciones de una zona. Con `requiere`, el grupo se ve y se toca, pero
+//               todavía no se puede elegir: hasta que se cumpla, cualquiera responde con `todaviaNo`.
+//   todaviaNo = (solo si `alAcertar` lleva `requiere`) lo que se cuenta mientras no se puede elegir.
 //   mirar     = (opcional) lo que se cuenta al tocar cualquiera cuando ya se acertó.
 //   requiere  = (opcional) condición para que el grupo exista (ver abajo).
 //   persigue  = (opcional) clave de un gato del lugar: se elige a dónde va una manchita de luz, y ese gato salta detrás.
@@ -129,6 +140,28 @@ export const BANDERINES = [
 
 // Las formas de los banderines pintados en la tapa del baúl, de izquierda a derecha.
 export const TAPA_DEL_BAUL = ['triangulo', 'cuadrado', 'golondrina'];
+
+// Las figuras que forman las estrellas. Cada una es una lista de puntos contados desde su centro, en el orden en que los une
+// la raya (capitulo-1-bocetos.js). Se distinguen por cuántas estrellas tienen y por su forma, nunca por el color.
+const FIGURAS = {
+  triangulo: [[-1, -62], [20, 0], [43, 60], [1, 56], [-41, 50], [-20, -8]], // seis: las tres puntas y una en medio de cada lado
+  zigzag: [[-44, -18], [-22, 24], [0, -12], [22, 26], [44, -24]], // cinco, en zigzag
+  cazo: [[43, -64], [31, -34], [16, -6], [6, 22], [-38, 17], [-33, 55], [9, 64]], // siete: el mango y, desde la cuarta, la olla
+};
+
+// Los tres grupos del cielo de la cubierta, y el que enseña el mapa: qué figura es, dónde va su centro (x, y) y cuántas veces
+// más grande que en la lista de arriba (`e`). Son la única lista: con ella se pintan los del cielo, el del mapa y el del
+// cuaderno (capitulo-1-bocetos.js), y con ella comprueba el revisor que el del mapa es el bueno.
+// Los del cielo quedan por encima de la hoja del cuaderno abierto (HOJA, en letreros.js): así se comparan sin memorizar.
+export const EN_EL_CIELO = [
+  { figura: 'triangulo', x: 63, y: 160 },
+  { figura: 'zigzag', x: 370, y: 102 }, // deja sitio, a su izquierda, al nudo de la vela
+  { figura: 'cazo', x: 476, y: 168 },
+];
+export const EN_EL_MAPA = { figura: 'cazo', x: 172, y: 168, e: 1.5 };
+
+// Dónde queda cada estrella de un grupo.
+export const estrellasDe = ({ figura, x, y, e = 1 }) => FIGURAS[figura].map(([dx, dy]) => [x + dx * e, y + dy * e]);
 
 export const CAPITULO_1 = {
   clave: 'capitulo-1',
@@ -164,23 +197,39 @@ export const CAPITULO_1 = {
       ],
     },
     {
-      // Lo que esconde sale en la etapa 5: hoy solo se dice que está en blanco, y lo de la lunita.
+      // Se mira de cerca. De día está en blanco, salvo una lunita en una esquina, que es la pista: hay que mirarlo de
+      // noche. Entonces brilla la tinta, y ella copia las estrellas en el cuaderno. De día se abre sin decir nada: que
+      // hay una luna tiene que verlo quien juega.
       clave: 'mapa',
       nombre: { es: 'el mapa', en: 'the map' },
       icono: 'objeto-mapa',
       seQueda: true,
-      siNoSirve: [
+      vista: 'mapa',
+      acciones: [
         {
-          es: 'El mapa está en blanco, salvo por una lunita dibujada en una esquina.',
-          en: 'The map is blank, except for a tiny moon drawn in one corner.',
+          clave: 'ver-tinta',
+          requiere: { momento: 'noche' },
+          dibuja: 'estrellas',
+          dice: [
+            {
+              es: 'En la oscuridad, la tinta brilla: un camino y, al final, unas estrellas. Quedan dibujadas en el cuaderno.',
+              en: 'In the dark, the ink glows: a path and, at the end of it, some stars. Into the notebook they go.',
+            },
+          ],
         },
       ],
     },
   ],
 
-  vistas: [{ clave: 'banderines', fondo: 'vista-banderines', banderines: BANDERINES }],
+  vistas: [
+    { clave: 'banderines', fondo: 'vista-banderines', banderines: BANDERINES },
+    { clave: 'mapa', fondo: 'vista-mapa', estrellas: estrellasDe(EN_EL_MAPA) },
+  ],
 
-  cuaderno: [{ clave: 'banderines', nombre: { es: 'Los banderines del muelle', en: 'The pennants on the dock' }, dibujo: 'cuaderno-banderines' }],
+  cuaderno: [
+    { clave: 'banderines', nombre: { es: 'Los banderines del muelle', en: 'The pennants on the dock' }, dibujo: 'cuaderno-banderines' },
+    { clave: 'estrellas', nombre: { es: 'Las estrellas del mapa', en: 'The stars on the map' }, dibujo: 'cuaderno-estrellas' },
+  ],
 
   lugares: [
     {
@@ -343,6 +392,66 @@ export const CAPITULO_1 = {
           ],
         },
         {
+          // El rumbo: de noche hay tres grupos de estrellas, y uno es el que dibuja el mapa. Se tocan desde el principio,
+          // pero hasta no haber visto la tinta Lois no sabe a cuáles ir.
+          clave: 'estrellas',
+          elegir: true,
+          requiere: { momento: 'noche' },
+          todaviaNo: [
+            {
+              quien: 'lois',
+              es: '¡Tres grupos de estrellas! ¡Tres! ¿Y a cuál vamos? ¡Ni idea! ¡Pero qué ganas de ir!',
+              en: "Three bunches of stars! Three! And which one do we sail to? No idea! But I can't wait to go!",
+            },
+          ],
+          opciones: [
+            {
+              clave: 'estrellas-1',
+              forma: { puntos: [[4, 84], [122, 84], [122, 240], [4, 240]] },
+              estrellas: estrellasDe(EN_EL_CIELO[0]),
+              responde: [
+                {
+                  quien: 'lois',
+                  es: '¡A toda vela hacia...! ¡Mmm! ¡No, no! ¡Ese no es el del mapa!',
+                  en: "Full sail toward...! Hmm! No, no! That's not the one on the map!",
+                },
+              ],
+            },
+            {
+              clave: 'estrellas-2',
+              forma: { puntos: [[310, 60], [426, 60], [426, 142], [310, 142]] },
+              estrellas: estrellasDe(EN_EL_CIELO[1]),
+              responde: [
+                {
+                  quien: 'lois',
+                  es: '¡Mmm! ¡Ese no es el del mapa! ¡Y yo que ya tenía una pata en el timón!',
+                  en: "Hmm! That's not the one on the map! And I already had a paw on the wheel!",
+                },
+              ],
+            },
+            { clave: 'estrellas-3', forma: { puntos: [[426, 88], [538, 88], [538, 248], [426, 248]] }, estrellas: estrellasDe(EN_EL_CIELO[2]), buena: true },
+          ],
+          alAcertar: {
+            clave: 'fijar-rumbo',
+            requiere: { hecho: ['ver-tinta'] },
+            dice: [
+              { quien: 'lois', es: '¡ESE! ¡ESE ES! ¡Igualito al del mapa! ¡Lo encontramos!', en: "THAT ONE! THAT'S IT! Just like the one on the map! We found it!" },
+              {
+                quien: 'lois',
+                es: '¡Al timón! ¡Gira, gira, gira...! ¡Uy, me pasé! ¡Un poquito para acá! ¡Rumbo listo!',
+                en: 'To the wheel! Turn, turn, turn...! Oops, too far! A tiny bit back! Course ready!',
+              },
+            ],
+          },
+          mirar: [
+            {
+              quien: 'lois',
+              es: '¡Ya tenemos rumbo! ¡Que nadie toque el timón! ...¡Bueno, yo sí! ¡Un poquito!',
+              en: "We have our course! Nobody touch the wheel! ...Well, I can! Just a little!",
+            },
+          ],
+        },
+        {
           // La vela y el nudo que la sujeta, donde ella no llega.
           clave: 'vela',
           forma: { elipse: [270, 172, 150, 94] },
@@ -473,7 +582,6 @@ export const CAPITULO_1 = {
   metas: [
     { clave: 'amarra', icono: 'meta-amarra', listaCon: 'soltar-amarra' },
     { clave: 'vela', icono: 'meta-vela', listaCon: 'soltar-vela' },
-    // Provisional: en la etapa 5 el rumbo se fija en las estrellas, y abrir el baúl deja de bastar.
-    { clave: 'rumbo', icono: 'meta-rumbo', listaCon: 'abrir-baul' },
+    { clave: 'rumbo', icono: 'meta-rumbo', listaCon: 'fijar-rumbo' },
   ],
 };
