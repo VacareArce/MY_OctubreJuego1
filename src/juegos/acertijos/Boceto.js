@@ -72,12 +72,16 @@ function lienzoDe(dibujo) {
 
 // Pone una imagen encima de lo que ya hay en `dibujo`, dentro de su `caja`. Si su archivo no bajó, no se pone nada: sin mirarlo
 // antes, Phaser pondría un cuadro verde.
-function ponerImagen(dibujo, { imagen: clave, caja, ancla }) {
+//
+// Si la pieza lleva `clave`, la imagen se queda con ese nombre: quien tiene el dibujo la encuentra con getByName para moverla. Se
+// coloca por su centro, que es alrededor de lo que gira.
+function ponerImagen(dibujo, { clave: nombre, imagen: clave, caja, ancla }) {
   const { textures, add } = dibujo.scene;
   if (!textures.exists(clave)) return;
-  const imagen = add.image(0, 0, clave).setOrigin(0);
+  const imagen = add.image(0, 0, clave);
   const { x, y, escala } = caberEnCaja(caja, imagen, ancla);
-  dibujo.add(imagen.setPosition(x, y).setScale(escala));
+  imagen.setPosition(x + (imagen.width * escala) / 2, y + (imagen.height * escala) / 2).setScale(escala);
+  dibujo.add(nombre ? imagen.setName(nombre) : imagen);
 }
 
 // Pone unas piezas en `dibujo`, en el orden de la lista: cada una queda encima de las anteriores.

@@ -42,9 +42,11 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
     - `Bandeja.js` — La bandeja de los acertijos: lo que se lleva, en casillas, y cuál de esos objetos está seleccionado para usarlo.
     - `Boceto.js` — Pinta los dibujos de un capítulo, pieza por pieza y en orden: cada pieza es una forma hecha con código o una imagen.
     - `Candado.js` — El candado de ruedas, de cerca: cada rueda enseña un dibujo y pasa al siguiente al tocarla, y un botón prueba a abrirlo.
+    - `Comienzo.js` — El comienzo de un capítulo de los acertijos: lo que se señala en el dibujo y las metas que se encienden mientras un gato lo cuenta.
     - `Cuaderno.js` — El cuaderno de los acertijos: el botón que lo abre, siempre a la vista en la barra de arriba, y la hoja con lo que ella ha dibujado.
     - `cuerdas.js` — Las cuerdas de un boceto: calcula su curva, dónde se cruzan y el tramo que se repinta en cada cruce.
     - `encaje.js` — El encaje: pasa las coordenadas del dibujo de un capítulo a la pantalla y al revés, y calcula cómo cabe una imagen en su caja.
+    - `FinCapitulo.js` — El final de un capítulo de los acertijos: lo que se mueve en cada uno de sus pasos y el cartel de fin.
     - `guardado.js` — El guardado de los acertijos en el navegador (localStorage): siempre devuelve una partida válida al cargar.
     - `letreros.js` — Los letreros de las salidas, los botones de arriba, la bandeja y las vistas de cerca de los acertijos: dónde van y qué parte de la pantalla responde por ellos.
     - `movimiento.js` — Mueve una cosa de un punto a otro en un arco: lo usan los objetos que vuelan a la bandeja y el gato que salta.
@@ -54,7 +56,7 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
     - `Vista.js` — Una vista de cerca: un papel grande por encima del lugar, con su dibujo y una fila de botones.
     - **capitulos/**
       - `capitulo-1-bocetos.js` — Los bocetos del capítulo 1: sus dibujos, escritos como listas de piezas, que son formas sencillas o imágenes.
-      - `capitulo-1.js` — Los datos del capítulo 1 de la aventura de acertijos, «Antes de zarpar»: sus lugares, sus objetos, lo que se toca, sus metas y sus pistas.
+      - `capitulo-1.js` — Los datos del capítulo 1 de la aventura de acertijos, «Antes de zarpar»: cómo empieza y cómo termina, sus lugares, sus objetos, lo que se toca, sus metas y sus pistas.
   - **aventura/**
     - `Aventura.js` — Escena de la campaña: la aventura de los encargos, que dibuja lo que dice el estado guardado.
     - `dialogo.js` — Diálogos de la aventura: una caja de papel con el retrato y el nombre de quien habla, y su texto, que avanza al tocar.

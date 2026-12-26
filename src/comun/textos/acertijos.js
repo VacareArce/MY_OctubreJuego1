@@ -33,11 +33,8 @@ export const ACERTIJOS = {
   'acertijos.pistas.ultima': { es: 'La última pista', en: 'The last hint' },
   // Aviso al pie del cartel de pausa mientras haya dibujos temporales hechos con IA (ver src/comun/generadas.js).
   'acertijos.pausa.ia': { es: 'Dibujos temporales, hechos con IA', en: 'Temporary drawings, made with AI' },
-  // El cartel de final. Es provisional: el final de verdad llega en la etapa 8 (docs/motor-de-acertijos.md).
-  'acertijos.fin.titulo': { es: '¡Todo listo!', en: 'All set!' },
-  'acertijos.fin.texto': {
-    es: 'Hasta aquí llega el capítulo por ahora. Lo que falta está en camino.',
-    en: 'This is as far as the chapter goes for now. The rest is on its way.',
-  },
-  'acertijos.fin.reiniciar': { es: 'Empezar de nuevo', en: 'Start over' },
+  // El cartel de fin de un capítulo. En medio va el nombre del capítulo, que está en sus datos ({n} = su número).
+  'acertijos.fin.titulo': { es: 'Fin del capítulo {n}', en: 'End of chapter {n}' },
+  'acertijos.fin.continua': { es: 'Continuará...', en: 'To be continued...' },
+  'acertijos.fin.reiniciar': { es: 'Volver a empezar', en: 'Start over' },
 };

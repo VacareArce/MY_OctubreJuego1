@@ -41,24 +41,28 @@ Tampoco se renombran las claves de lugares, zonas, objetos, acciones y acertijos
 | `src/juegos/acertijos/Bandeja.js` | La bandeja: lo que se lleva y qué objeto está seleccionado (el que se mira de cerca se abre) | 3 y 5 |
 | `src/juegos/acertijos/Persecucion.js` | La manchita de luz y el gato que salta detrás: el movimiento | 3 |
 | `src/juegos/acertijos/movimiento.js` | Mover una cosa en un arco (el salto del gato, el vuelo de un objeto a la bandeja) | 3 |
-| `src/juegos/acertijos/Vista.js` | Una vista de cerca: el papel grande, su dibujo y sus botones. De ella salen el candado, el cuaderno y la hoja de las pistas | 4 y 7 |
+| `src/juegos/acertijos/Vista.js` | Una vista de cerca: el papel grande, su dibujo y sus botones. De ella salen el candado, el cuaderno y la hoja de las pistas. El final la usa sin botones | 4, 7 y 8 |
 | `src/juegos/acertijos/Candado.js` | El candado de ruedas, de cerca | 4 |
 | `src/juegos/acertijos/Cuaderno.js` | El botón del cuaderno y la hoja con lo dibujado | 4 |
 | `src/juegos/acertijos/Pistas.js` | El botón «?» y la hoja donde se piden las pistas y se vuelven a leer | 7 |
 | `src/comun/formas.js` | Dice si un toque cae dentro de una forma. Sale de `aventura/reglas.js` | 1 |
 | `src/comun/imagenes.js` | Qué imágenes se bajan al arrancar el juego y cuáles al entrar en los acertijos | 6 |
 | `src/comun/textos/acertijos.js` | Los textos de interfaz | 1 |
-| `herramientas/revisar_acertijos.mjs` | El revisor; es un paso más de `npm run comprobar` | 1 a 7 |
-| `FinCapitulo.js` | El final | 8 |
+| `src/juegos/acertijos/Comienzo.js` | Lo que se mueve mientras se cuenta el comienzo: el destello que señala algo y las metas que se encienden | 8 |
+| `src/juegos/acertijos/FinCapitulo.js` | Lo que se mueve en cada paso del final (los gestos) y el cartel de fin. No importa Phaser: el revisor lee de aquí qué gestos hay | 8 |
+| `herramientas/revisar_acertijos.mjs` | El revisor; es un paso más de `npm run comprobar` | 1 a 8 |
 
 De la campaña se aprovechan tal cual `aventura/dialogo.js` y `aventura/personajes.js`. Mover la función de las formas a `src/comun/formas.js` es lo único que cambia en la campaña.
 
 ## Cómo se escribe un capítulo
 
-Un capítulo tiene: `clave`, `dibujo` (el tamaño del sistema de coordenadas), `empieza` (el lugar inicial), `entrada` (el diálogo del principio), `lugares`, `objetos`, `vistas`, `cuaderno`, `metas` y `acertijos`.
+Un capítulo tiene: `clave`, `numero` y `nombre` (se leen en el cartel de fin), `dibujo` (el tamaño del sistema de coordenadas), `empieza` (el lugar inicial), `entrada` (lo que se cuenta al empezar), `final` (lo que se cuenta al terminar), `lugares`, `objetos`, `vistas`, `cuaderno`, `metas` y `acertijos`.
 
 **Las coordenadas se miden sobre el dibujo, no sobre la pantalla.** El capítulo dice cuánto mide su dibujo (hoy, 540 × 675) y una sola función lo pasa a la pantalla. Si los dibujos nuevos acaban siendo más altos, cambian ese tamaño y esa función, no las zonas.
 
+- **Entrada:** una lista de pasos que se cuentan en orden, una sola vez por partida, en el lugar donde `empieza`. Cada uno lleva `dice` (sus líneas) y, si hace falta, `senala` (una zona de ese lugar, que un destello marca mientras se lee) y `enciende` (las metas que se encienden, una tras otra, mientras se lee).
+- **Final:** otra lista de pasos, que se cuentan cuando todas las metas están listas. Cada uno dice en qué `lugar` ocurre y en qué `momento` (si no se está ya ahí, se va con un fundido), y lo que se `dice`. Puede llevar además una `vista` que se abre de cerca y un `gesto`, algo que se mueve mientras se lee. Los gestos están programados en `FinCapitulo.js`: `'girar-timon'` (gira la pieza `timon` de su vista) y `'zarpar'` (el lugar se mece). Después sale el cartel de fin.
+- **Las líneas de la entrada y del final** son como las demás (sin `quien`, es narración), pero no llevan `requiere`: se dicen siempre todas.
 - **Lugar:** `nombre`, `fondo`, `salidas`, `zonas` y `gatos`.
 - **Dibujo:** el `fondo` de un lugar, el `icono` de una meta y los demás dibujos son el nombre de un **boceto** (`capitulo-1-bocetos.js`): una lista de `piezas` que se pintan en orden. Cada pieza es una de estas dos cosas, y las dos pueden llevar `requiere` (si se pinta), `brilla` (si se ve por encima del velo de la noche) y `clave`:
   - **Una forma:** `caja`, `elipse`, `puntos` o `linea`, con su `color`, su `borde` y su `grosor`.
@@ -70,7 +74,7 @@ Un capítulo tiene: `clave`, `dibujo` (el tamaño del sistema de coordenadas), `
   - `mirar`: lo que se dice cuando no queda nada por hacer.
 - **Elegir una:** un grupo de zonas grandes (los postes, las estrellas, a dónde apuntar la luz). Una es la `buena`; cada una de las otras tiene lo que `responde` al equivocarse. Tocar una ya es intentarlo. Si `alAcertar` lleva `requiere`, hasta que se cumpla cualquiera responde con `todaviaNo`. Si son grupos de estrellas, cada opción dice dónde está cada una (`estrellas`).
 - **Candado:** `fondo` (lo que se ve detrás, con la tapa), `tapa` (las formas de los banderines pintados en ella), `dibujos` (los que enseña cada rueda), `solucion` (el de cada rueda, de izquierda a derecha) y `siFalla` (lo que se dice al probar otra cosa).
-- **Vista:** `clave`, `fondo` y, si en ella cuelgan banderines, `banderines`: la `forma` y el `dibujo` de cada uno. De ahí sale la clave del candado. Si enseña estrellas que hay que buscar en el cielo, `estrellas`: dónde está cada una. Lo que cambia con la hora son las piezas de su dibujo, con `requiere`.
+- **Vista:** `clave`, `fondo` y, si en ella cuelgan banderines, `banderines`: la `forma` y el `dibujo` de cada uno. De ahí sale la clave del candado. Si enseña estrellas que hay que buscar en el cielo, `estrellas`: dónde está cada una. Lo que cambia con la hora son las piezas de su dibujo, con `requiere`. La abre una zona, un objeto o un paso del final.
 - **Página del cuaderno:** `clave`, `nombre` y `dibujo`.
 - **Objeto:** `clave`, `nombre`, `icono` y, según de qué clase sea:
   - **El que se usa en un sitio** lleva `siNoSirve` (lo que se dice al usarlo donde no hace nada). Se toca en la bandeja, queda seleccionado, y después se toca dónde. No se arrastra.
@@ -101,7 +105,7 @@ Ejemplo, con los sitios y los dibujos inventados (el papel no los trae):
 { clave: 'amarra', icono: 'meta-amarra', listaCon: 'soltar-amarra' },
 ```
 
-**Lo que no cabe en datos** y se programa una vez: el candado de ruedas (sirve para otros capítulos), el final animado y gestos sueltos, como la cesta que se ladea.
+**Lo que no cabe en datos** y se programa una vez: el candado de ruedas (sirve para otros capítulos) y gestos sueltos, como los del final o el gato que salta tras la luz.
 
 ## Las reglas
 
@@ -114,7 +118,10 @@ En `reglas.js`, sin Phaser. Reciben primero el capítulo y **nunca cambian lo qu
 | `llevados`, `paginas`, `metas`, `terminado` | Lo que se lleva, el cuaderno, qué metas están listas y si lo están todas |
 | `accionesDeObjeto(cap, objeto)` | Las acciones que lo dan y las que lo piden |
 | `zonaEn(cap, estado, x, y, usando)` | La zona que hay ahí, o nada |
+| `faltaLaEntrada(cap, estado)` | Si ahora hay que contar el comienzo: no se contó, no hay nada hecho y se está donde empieza el capítulo |
+| `apuntarEntrada(cap, estado)` | El estado con el comienzo ya contado |
 | `irA(cap, estado, destino)` | El estado nuevo |
+| `irAlPaso(cap, estado, cual)` | El estado en el lugar y a la hora de un paso del final, aunque no haya salida hacia allí. El mismo, si ya se está |
 | `tocar(cap, estado, clave, usando)` | `{ estado, resultado }`: qué pasó, qué se dice y si se abre una vista |
 | `abrirObjeto(cap, estado, objeto)` | Lo mismo, al tocar en la bandeja un objeto que se mira de cerca |
 | `resolver(cap, estado, accion, respuesta)` | Lo mismo, y si se acertó. Es para el candado; `respuesta` es la lista de lo que enseñan sus ruedas |
@@ -126,13 +133,17 @@ En `reglas.js`, sin Phaser. Reciben primero el capítulo y **nunca cambian lo qu
 
 La escena está siempre en un modo: explorando, con un objeto seleccionado, en un diálogo, en una vista de cerca, en el candado, en el cuaderno, en las pistas o en el final. Solo responde lo que es de ese modo, y durante un cambio de lugar no responde nada. Así un toque no atraviesa un cartel ni cae en medio de una animación.
 
+El comienzo y el final no son un modo aparte: se cuentan con diálogos (`dialogo`), y entre uno y otro la pantalla está `animando`. `final` es el cartel de fin.
+
 ## El guardado
 
 - **Llave:** `dias-de-gatos.acertijos`.
-- **Forma:** `{ version: 1, actual: 'capitulo-1', capitulos: { 'capitulo-1': { lugar, momento, hechas, pistas } } }`.
+- **Forma:** `{ version: 1, actual: 'capitulo-1', capitulos: { 'capitulo-1': { lugar, momento, hechas, pistas, entradaContada } } }`.
 - **Se guarda lo que se hizo, no lo que resulta.** El inventario, el cuaderno y las metas se calculan a partir de `hechas`: así no pueden contradecirse.
 - **`pistas` es `{ clave del acertijo: cuántas se han pedido }`.** Va aparte porque no sale de lo hecho, y se guarda al pedir cada una, antes de que hable el gato. Al cargar se quedan las de los acertijos que existen, si es un número entero de 0 a las que tiene; lo demás se descarta.
-- **No se guarda** lo que es solo de la pantalla: el objeto seleccionado, la vista abierta o la posición de las ruedas.
+- **`entradaContada` dice si ya se contó el comienzo.** Es `true` o `false`, y va aparte de `hechas` a propósito: no es algo que haga quien juega, y como acción más ensuciaría el recorrido del revisor. Se apunta al cerrar su última línea: si se recarga a mitad, se cuenta otra vez, porque perderse lo que hay que hacer sería peor que leerlo dos veces. Al cargar solo vale un `true`; cualquier otra cosa se queda en `false`.
+- **Una partida de antes de la etapa 8 no trae ese dato, y sirve igual:** se queda en `false`, y por eso `version` no sube. Que no se le cuente el comienzo a quien ya había empezado lo dice la regla (`faltaLaEntrada`): con algo hecho, no se cuenta nunca. Si no había hecho nada, se cuenta al llegar a la cubierta.
+- **No se guarda** lo que es solo de la pantalla: el objeto seleccionado, la vista abierta, la posición de las ruedas o por dónde va el final.
 - **Si los datos cambian después de publicar:** al cargar se quitan las acciones que ya no existan y, si el lugar ya no existe, se vuelve al inicial. No se «repite» la partida. Un cambio que rompa partidas guardadas sube `version` y lleva su función que convierte las viejas; antes de convertir se guarda una copia.
 - **Una partida de una versión más nueva no se toca nunca.** Si la `version` guardada es mayor que la que conoce el código, no se escribe en el almacén: se juega una partida que solo dura mientras la página esté abierta, y la más nueva queda como estaba. Hace falta porque las versiones antiguas del juego se siguen abriendo en la misma dirección web y comparten lo guardado, y su código ya no se puede corregir. Se mira en cada guardado, por si la partida más nueva la escribió otra pestaña.
 
@@ -141,6 +152,7 @@ La escena está siempre en un modo: explorando, con un objeto seleccionado, en u
 `herramientas/revisar_acertijos.mjs`. Usa las mismas reglas que el juego, no una copia.
 
 - **Los datos:** que no falte ningún campo, que toda clave nombrada exista, los textos en los dos idiomas, las formas dentro del dibujo y del tamaño mínimo de toque, una sola opción buena y una respuesta para cada error y que no haya dos acciones a la vez sin orden. De cada acertijo, que tenga justo tres pistas, dichas por un gato que existe, y que la acción que lo resuelve exista y no sea la de otro; y de cada meta, que la deje lista la acción de un acertijo. De cada objeto, que alguna acción lo dé y que alguna lo pida. De cada imagen, que esté declarada con `juego: 'acertijos'`, que no caiga fuera del dibujo y que la use algún dibujo (o, si es de mayedecolores, algún gato). Un JPG, que no tiene transparencia, llena todo el dibujo y va el primero.
+- **El comienzo y el final:** cada línea, en los dos idiomas y dicha por un gato que existe, o por nadie. Las metas que enciende la entrada existen, y lo que señala se puede tocar donde empieza la partida, de día y de noche (una partida vieja sin nada hecho pudo quedarse de noche). Cada paso del final nombra un lugar, una hora, una vista y un gesto que existen. Si el gesto mueve una pieza, el dibujo de su vista la tiene; si mueve el lugar, no hay una vista que lo tape. El nombre del capítulo cabe en un renglón del cartel de fin. Las estrellas que se ven desde el timón son las del mapa. Y desde cualquier partida terminada se recorren todos los pasos sin perder nada de lo hecho.
 - **Lo que tapa una imagen:** avisa si la caja de una cubre el centro de una pieza que es clave de un acertijo (la argolla, un banderín o su dibujo, una estrella) o una cuerda, y se pinta después que ella. Las puntas de las cuerdas no cuentan: los postes van por delante a propósito.
 - **Lo que queda debajo:** que el centro de una zona no caiga bajo otra zona, bajo el botón de pausa, bajo el del cuaderno, bajo el de las pistas, bajo la bandeja ni bajo el letrero de una salida, y que nada de eso esté tan junto que se pise. Tampoco el nombre del lugar, en el centro de la barra, puede llegar al botón de las pistas. Usa las mismas medidas que la escena (`letreros.js`). El ancho de un letrero depende del texto y Node no sabe medirlo: lo calcula por lo alto, con el nombre más largo de los dos idiomas, así que puede avisar de uno que solo pasa rozando.
 - **La hoja de las pistas:** que las tres de cada acertijo quepan escritas a la vez, en los dos idiomas (también calculado por lo alto), que su nombre quepa en un renglón, en el título y en su botón, y que quepa un botón por cada acertijo del capítulo. La última pista de la amarra cuenta con palabras los cruces de la cuerda del barco: avisa si la frase y los cruces no dicen lo mismo.
@@ -150,9 +162,10 @@ La escena está siempre en un modo: explorando, con un objeto seleccionado, en u
   - **que toda acción se pueda hacer** en alguna partida, y **que haga falta:** sin ella no hay final. Las que no hacen falta a propósito llevan `opcional: true`; si no, es que a otra se le olvidó pedirla. La marca en una que sí hace falta también es un aviso;
   - **que los objetos cuadren:** cada uno se llega a llevar en alguna partida, ninguno se queda en la bandeja para siempre (desde cualquier punto se puede acabar de usar), menos los que llevan `seQueda`, y nunca se llevan más de los que caben (cuatro);
   - **que nada se quede mudo:** al tocar algo que habla, o al usar un objeto donde no sirve, siempre queda al menos una línea que decir a esa hora;
-  - **que nada sobre:** toda zona existe, toda línea se dice y toda pieza de un boceto se pinta en alguna partida.
+  - **que nada sobre:** toda zona existe, toda línea se dice y toda pieza de un boceto se pinta en alguna partida. Las de una vista que solo sale en el final se miran en el lugar y a la hora de su paso.
+  - **que contar el comienzo no cambie nada:** en cada estado, ya contado, se puede hacer lo mismo y pasa lo mismo.
 - **De qué se pide una pista:** mientras no se termine siempre hay algún acertijo abierto; todos llegan a ofrecerse en alguna partida; y el que se ofrece se puede intentar de verdad: desde ahí se llega a su acción sin resolver antes otro (recoger algo o mirar una cosa sí puede ir antes). Y al revés, el que ya se puede resolver se ofrece: si no, quien se atascara ahí no podría pedir una pista. Y pedirlas no cambia nada: en cada estado, con todas pedidas, se puede hacer lo mismo y pasa lo mismo.
-- **El guardado:** guardar y cargar devuelve la misma partida, con las pistas que se pidieron; una partida con claves desconocidas no rompe nada; una de una versión más nueva queda intacta, igual que la partida de la campaña.
+- **El guardado:** guardar y cargar devuelve la misma partida, con las pistas que se pidieron y si ya se contó el comienzo; las de etapas anteriores se cargan bien; una partida con claves desconocidas no rompe nada; una de una versión más nueva queda intacta, igual que la partida de la campaña.
 - **El propio revisor:** con un capítulo pequeño de prueba y un error puesto a propósito cada vez, comprueba que avisa. Una comprobación nueva de los datos lleva su error en esa lista (grupo 8).
 - **El candado:** prueba todas las combinaciones con las reglas del juego: solo una abre y las demás no cambian nada. Las cuenta por posiciones de las ruedas, así que un dibujo repetido en una rueda se nota.
 - **La clave del candado:** la `solucion` es, rueda por rueda, el dibujo del banderín que tiene la forma pintada en la tapa. Las formas de la tapa existen entre los banderines y no se repiten; los banderines no repiten forma ni dibujo, y todos sus dibujos están en las ruedas. Comprueba también que los banderines pintados en el muelle, en la vista, en el cuaderno y en la tapa son los de los datos, cada uno con su dibujo dentro (en la tapa, lisos).
@@ -177,7 +190,7 @@ Todas terminan con `npm run docs`, `npm run comprobar` y una partida entera a ma
 | 5 · El mapa y el rumbo | La vista del mapa y las estrellas: los cinco acertijos | Estrellas con código | Hecha el 2026-12-26. Falta probarla en un teléfono |
 | 6 · Arte temporal | Lo mismo, con imágenes hechas con IA. Lo juega alguien que no sepa las respuestas | Imágenes con IA | Hecha el 2026-12-26. La jugó a ciegas un agente de IA: falta una persona, y un teléfono |
 | 7 · Las pistas | Pedirlas y releerlas | Ninguno | Hecha el 2026-12-26. Falta probarla en un teléfono |
-| 8 · Comienzo y final | La historia completa del capítulo | El reverso del mapa | |
+| 8 · Comienzo y final | La historia completa del capítulo | El reverso del mapa | Hecha el 2026-12-26. Falta probarla en un teléfono |
 | 9 · El menú | Entrar desde la portada; la campaña pasa a ser «La primera aventura» | Una miniatura | |
 
 La etapa 6 va antes de pulir las pistas y el final porque ver jugar a alguien puede cambiar los acertijos.
@@ -194,7 +207,7 @@ Lo que el plan no decía o decía de otra manera:
 - **`mirar` en un grupo «elegir una»** es lo que se dice al tocar cualquiera de sus opciones cuando ya se acertó. Sin él, no pasa nada.
 - **`pistas`** es `{ clave del acertijo: cuántas se han pedido }`. Hasta la etapa 7 está vacío, y al cargar se descarta lo que traiga: esa etapa tiene que enseñarle a `limpiar`, en `guardado.js`, a conservarlo. (La etapa 7 lo hizo, sin cambiar la forma de lo guardado.)
 - **Los campos que todavía no se usan** (`entrada`, `objetos`, `vistas`, `cuaderno`, `acertijos`, `gatos`, `acciones`) no están en los datos, y el revisor los rechaza como desconocidos. Cada etapa añade los suyos a la lista `CAMPOS` del revisor.
-- **Una partida terminada** muestra el final otra vez al volver a abrirla. El cartel provisional tiene además «Empezar de nuevo».
+- **Una partida terminada** muestra el final otra vez al volver a abrirla. El cartel provisional tiene además «Empezar de nuevo». (Desde la etapa 8 se abre directamente en el cartel de fin.)
 - **Hay un modo más, la pausa,** aparte de los que nombra «un solo modo».
 - **El revisor sí comprueba el poste bueno, mientras las cuerdas se pinten con código:** las sigue y avisa si la del barco no empieza en su argolla (la pieza con `clave: 'argolla'`) o no llega a la opción `buena`. Si algún día vinieran pintadas en una imagen, fallaría a propósito: eso habría que mirarlo jugando.
 
@@ -290,10 +303,25 @@ Lo que el plan no decía o decía de otra manera:
 - **En los datos, los puntos suspensivos se escriben con tres puntos,** como en los demás diálogos, aunque el papel lleve «…».
 - **Lo que se lee cuando no queda ningún acertijo no se ve todavía jugando:** en el capítulo 1, tenerlos todos resueltos es haber terminado, y entonces sale el cartel de final.
 
+### Etapa 8
+
+- **La partida empieza en la cubierta,** donde están Lois y el baúl. El camino más corto hasta el final sigue siendo de doce pasos, pero ahora acaba en el muelle, con la amarra.
+- **El comienzo son tres pasos:** Lois saluda, dice que el mapa está en el baúl (un destello lo señala) y nombra las tres cosas que hacen falta (sus metas se encienden una tras otra). Su primera frase iba a ser una sola, pero pasaba del largo máximo: se partió justo donde señala el baúl.
+- **Lo que se enciende y lo que se señala se repite** mientras no se pase de línea: quien lee despacio mira después. Al pasar, las metas quedan apagadas.
+- **El diálogo del comienzo va arriba,** debajo de las metas: abajo taparía el baúl.
+- **El final son cuatro pasos:** la cubierta de noche, el timón de cerca, la cubierta que se mece y, al amanecer, el reverso del mapa. Dos se cuentan sobre la cubierta y dos sobre una vista nueva.
+- **Cada línea del comienzo y del final es un diálogo aparte,** con una capa invisible encima que se queda con los toques durante `ESPERA_DE_VISTA`. Así un doble toque no se salta una frase, y no hizo falta tocar el diálogo de la campaña. El resto de los diálogos de la aventura sigue como estaba.
+- **En el final desaparecen la barra, los letreros, el nombre del lugar y la bandeja.** No responden, y un letrero hacia el muelle no tendría sentido con el barco ya lejos. Quedan las tres metas, encendidas.
+- **Durante el final no se puede abrir la pausa,** como en cualquier diálogo. Nadie se queda sin salida: son ocho toques, y el cartel de fin tiene «Salir al menú».
+- **Por dónde va el final (`pasoDelFinal`) vive en la escena,** no en lo guardado: dura cuando la escena empieza otra vez al cambiar de hora, y se pierde al recargar. Entonces, con todas las metas listas, sale directamente el cartel.
+- **El cartel de fin** lleva el número y el nombre del capítulo, que son datos. Sus botones tardan casi un segundo en responder, porque llega detrás de una fila de toques.
+- **Una pieza con imagen que lleva `clave` se puede mover:** su imagen se queda con ese nombre (`getByName`) y se coloca por su centro. El timón es la primera.
+- **La lunita del mapa se ve en su reverso,** al revés y muy clara: dice que es el mismo papel sin escribir nada.
+- **La pata de Lestat** lleva dos dedos manchados. La mancha no puede quedar suelta en medio de la pata: se leía como un ojo, y la pata, como la cabeza de otro animal.
+
 ## Por decidir
 
 - **La forma de la pantalla.** Hoy el juego mide 540 × 675 en todas partes. Con dibujos más altos cambiarían también los carteles y los diálogos. La etapa 6 siguió en 540 × 675, porque sus imágenes son temporales y no comprometen los dibujos definitivos. Sigue por decidir, con ella, antes de pedirle los lugares; conviene probar pronto la pantalla alta en un teléfono.
-- **El final, de noche.** El barco sale de noche, pero la última meta puede ser la vela, que se hace de día. La propuesta: que el final empiece anocheciendo en la cubierta.
 - **Avisar cuando la partida no se está guardando.** Pasa si el navegador no deja guardar o si hay una partida de una versión más nueva: se juega, pero al recargar se empieza de nuevo y hoy nadie lo dice. Hay que decidirlo antes de publicar.
 - **La música de esta aventura.** La escena todavía no pide ninguna.
 
@@ -317,14 +345,13 @@ De la etapa 3:
 
 De la etapa 4:
 
-- Nadie habla todavía del baúl antes de abrirlo: que Lois lo señale es parte del comienzo (etapa 8).
 - El cuaderno enseña una página cada vez, empezando por la última que se dibujó. Con más de dos, «Otra hoja» puede hacerse largo.
 
 De la etapa 5:
 
 - Con una imagen de la cubierta, las zonas y los puntos de `estrellas` siguen valiendo mientras las estrellas se pinten con código encima de ella. Si vienen dibujadas en otra (una pieza con `imagen` y `brilla`), se miden otra vez.
 - Si un capítulo tiene dos cielos distintos, el revisor compara todas las vistas con todos los grupos: habría que escribir qué mapa es de cuál.
-- No hay un timón dibujado en la cubierta: Lois dice que lo gira. Dibujarlo es parte del final (etapa 8).
+- No hay un timón dibujado en la cubierta: Lois dice que lo gira. Desde la etapa 8 se ve de cerca en el final, pero en la cubierta sigue sin estar.
 
 De la etapa 6:
 
@@ -338,6 +365,12 @@ De la etapa 7:
 
 - En la barra de arriba ya no cabe otro botón, y el nombre de un lugar no puede pasar de unas doce letras: el revisor avisa.
 
+De la etapa 8:
+
+- La última meta se guarda antes de que hable el gato, como cualquier acción. Si se recarga justo ahí, se vuelve a abrir en el cartel de fin, sin haber visto el final. Para volver a verlo hay que empezar el capítulo de nuevo.
+- «Volver a empezar» borra la partida terminada sin preguntar.
+- Los dos gestos son para este capítulo: otro que quiera los suyos los añade a `GESTOS`, en `FinCapitulo.js`, y el revisor los conoce solo.
+
 ## Lo que no está verificado
 
 - Si se entiende sin ayuda que la forma pintada en la tapa dice qué banderín mirar. Es la idea del acertijo, y solo se sabe viéndolo jugar.
@@ -346,6 +379,7 @@ De la etapa 7:
 - Si la lunita del mapa basta para pensar en la noche, y si alguien vuelve a abrirlo cuando anochece.
 - Si el rumbo es demasiado fácil: son tres grupos, y equivocarse no cuesta nada. En la primera prueba salió a la primera y sin dudar.
 - Si se entiende sin ayuda que el «?» da pistas, si alguien se atreve a pedirlas, y si las tres ayudan lo justo: que la primera no lo cuente todo y que con la tercera se salga del atasco.
+- Si con el comienzo se entiende qué se busca y qué son las tres metas, y si el final se lee sin prisa: que nadie se lo salte tocando.
 - Todo lo anterior, con una persona: la primera prueba la hizo un agente de IA, que no dice si el capítulo divierte ni si se entiende con el dedo.
-- Cuánto tardan en bajar las imágenes de la aventura (2,3 MB) con datos móviles.
+- Cuánto tardan en bajar las imágenes de la aventura (2,8 MB) con datos móviles.
 - La rapidez del revisor con el capítulo completo. Con capítulos inventados de tres lugares, el día y la noche y diez acciones (6144 estados), el recorrido tardó unas dos décimas de segundo; con doce acciones se pasa del tope. Con objetos hay más que probar en cada estado: el capítulo 1 con cuatro objetos inventados de más (2673 estados) tardó cerca de un segundo. El capítulo 1 tenía 140 estados en la etapa 4 y tiene 284 en la 5; el revisor entero tarda menos de un segundo.

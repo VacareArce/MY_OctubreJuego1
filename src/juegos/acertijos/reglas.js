@@ -9,6 +9,7 @@
 //   hechas:  lista de las acciones ya hechas, en el orden en que se hicieron
 //   pistas:  { clave del acertijo: cuántas pistas se han pedido }. El que no está, ninguna. No cambian nada de lo que se puede
 //            hacer: solo se guardan para volver a leerlas
+//   entradaContada: true si ya se contó el comienzo del capítulo. Tampoco cambia nada de lo que se puede hacer
 // Lo demás (qué metas están listas, qué se lleva, qué hay en el cuaderno, si se terminó) no se guarda: se calcula a
 // partir de `hechas`.
 //
@@ -21,7 +22,7 @@ export const MOMENTOS = ['dia', 'noche'];
 export const CABEN = 4; // cuántos objetos caben en la bandeja. El revisor comprueba que nunca se lleven más
 
 export function crearPartida(cap) {
-  return { lugar: cap.empieza, momento: 'dia', hechas: [], pistas: {} };
+  return { lugar: cap.empieza, momento: 'dia', hechas: [], pistas: {}, entradaContada: false };
 }
 
 // --- Preguntas (no cambian nada) ---
@@ -113,6 +114,12 @@ export function terminado(cap, estado) {
   return metas(cap, estado).every((meta) => meta.lista);
 }
 
+// ¿Hay que contar ahora el comienzo del capítulo (su `entrada`)? Se cuenta una vez por partida, en el lugar donde empieza. Si ya
+// hay algo hecho, no: es una partida guardada antes de que el capítulo tuviera comienzo.
+export function faltaLaEntrada(cap, estado) {
+  return Boolean(cap.entrada) && !estado.entradaContada && estado.hechas.length === 0 && estado.lugar === cap.empieza;
+}
+
 // Los acertijos de los que se puede pedir una pista ahora, como están en los datos y en su orden: los que ya se ofrecen (se
 // cumple su `requiere`) y siguen sin resolver.
 export function acertijosAbiertos(cap, estado) {
@@ -148,6 +155,18 @@ export function zonaEn(cap, estado, x, y, usando = null) {
 export function irA(cap, estado, destino) {
   const hay = lugarDe(cap, estado.lugar).salidas.some((salida) => salida.hacia === destino);
   return hay ? { ...estado, lugar: destino } : estado;
+}
+
+// Deja apuntado que el comienzo ya se contó.
+export function apuntarEntrada(cap, estado) {
+  return { ...estado, entradaContada: true };
+}
+
+// Va al lugar y a la hora donde ocurre el paso número `cual` del final (el primero es el 0), aunque no haya salida hacia allí. Si
+// ya se está, el estado queda igual.
+export function irAlPaso(cap, estado, cual) {
+  const { lugar, momento } = cap.final[cual];
+  return lugar === estado.lugar && momento === estado.momento ? estado : { ...estado, lugar, momento };
 }
 
 // Lo que se dice de una lista de líneas: las que se cumplen ahora, sin traducir.

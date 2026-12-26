@@ -25,7 +25,7 @@ Corre siete comprobaciones seguidas y al final dice cuáles pasaron. Si una fall
 |---|---|---|
 | Linter | Nombres mal escritos, cosas que se importan y no se usan, claves repetidas en una lista | `npm run lint` |
 | Campaña | Datos y textos de la aventura, una partida automática, reglas y guardado | `npm run revisar` |
-| Acertijos | Datos, textos y zonas del capítulo, los cruces de las cuerdas, que las estrellas del mapa sean las del cielo, las reglas, todas las partidas posibles (que ninguna se quede sin final y que nunca se lleve más de lo que cabe), todas las combinaciones del candado, que siempre se pueda pedir una pista de algo que se pueda intentar, y el guardado | `node herramientas/revisar_acertijos.mjs` |
+| Acertijos | Datos, textos y zonas del capítulo, los cruces de las cuerdas, que las estrellas del mapa sean las del cielo, las reglas, todas las partidas posibles (que ninguna se quede sin final y que nunca se lleve más de lo que cabe), todas las combinaciones del candado, que siempre se pueda pedir una pista de algo que se pueda intentar, que el comienzo y el final nombren cosas que existen, y el guardado | `node herramientas/revisar_acertijos.mjs` |
 | Textos | Que cada clave pedida con `t()` exista, que no sobren claves y que a ningún texto le falte un idioma | `node herramientas/revisar_textos.mjs` |
 | Minijuegos y sonido | Que las imágenes y los sonidos existan, que los datos cuadren y que las reglas del jardín y de la pesca funcionen | `node herramientas/revisar_minijuegos.mjs` |
 | Documentación | Que `docs/` esté al día con el código | `npm run docs -- --comprobar` |
@@ -149,8 +149,9 @@ En local (`npm run dev`) o con `?debug`, la consola del navegador tiene `window.
 | `pruebas.estado()` | resumen: nivel, vidas, dónde están el codo y la mano |
 | `pruebas.abrir('Jardin')` | abre cualquier escena por su clave |
 | `pruebas.sonido()` | qué está encendido, qué música suena y por qué segundo va |
-| `pruebas.reiniciarCapitulo()` | borra lo hecho en el capítulo de los acertijos y lo abre desde el principio |
-| `pruebas.acertijos()` | con los acertijos abiertos: el modo de la pantalla, el estado de la partida (con cuántas pistas se han pedido de cada acertijo), lo que se lleva, el objeto seleccionado, las páginas del cuaderno, las metas listas y, si está abierto, lo que enseña el candado |
+| `pruebas.reiniciarCapitulo()` | borra lo hecho en el capítulo de los acertijos y lo abre desde el principio, con su comienzo |
+| `pruebas.casiTerminado('vela')` | deja hecho todo el capítulo menos lo que cumple esa meta (`'amarra'`, `'vela'` o `'rumbo'`), en el lugar y a la hora en que se hace: queda a un toque del final (con la vela, a dos) |
+| `pruebas.acertijos()` | con los acertijos abiertos: el modo de la pantalla, el estado de la partida (con cuántas pistas se han pedido de cada acertijo y si ya se contó el comienzo), qué paso del final toca, lo que se lleva, el objeto seleccionado, las páginas del cuaderno, las metas listas y, si está abierto, lo que enseña el candado |
 | `pruebas.momento('noche')` | hace de noche en los acertijos sin ir a la hamaca; con `'dia'`, vuelve el día |
 | `pruebas.lugar('cubierta')` | lleva a un lugar de los acertijos sin recorrer los demás |
 | `pruebas.objeto('espejo')` | da un objeto de los acertijos sin ir a buscarlo |
@@ -414,7 +415,7 @@ De noche, todo el dibujo de un lugar se ve a través de un velo azul, que apaga 
 - Sin fondo oscuro no parece que brille. El cielo y el mar de noche son piezas normales, sin `brilla`, que se pintan encima de los de día.
 - El resplandor se hace con dos o tres formas, cada vez más pequeñas y más claras. El ejemplo es `grupoDeEstrellas`, en `capitulo-1-bocetos.js`.
 
-**Para cambiar las estrellas del rumbo** no se tocan los bocetos: están en `FIGURAS`, `EN_EL_CIELO` y `EN_EL_MAPA`, en `capitulo-1.js`, y con esas listas se pintan el cielo, el mapa y el cuaderno. El revisor avisa si las del mapa no son las del grupo `bueno`, si dos grupos se confunden, si algo tapa una estrella, si están demasiado juntas o si no caben en el papel del mapa o en la hoja del cuaderno (`e`, en `EN_EL_MAPA`, cambia el tamaño en los dos).
+**Para cambiar las estrellas del rumbo** no se tocan los bocetos: están en `FIGURAS`, `EN_EL_CIELO` y `EN_EL_MAPA`, en `capitulo-1.js`, y con esas listas se pintan el cielo, el mapa, el cuaderno y lo que se ve desde el timón, en el final. El revisor avisa si las del mapa no son las del grupo `bueno`, si dos grupos se confunden, si algo tapa una estrella, si están demasiado juntas o si no caben en el papel del mapa o en la hoja del cuaderno (`e`, en `EN_EL_MAPA`, cambia el tamaño en los dos).
 
 ## Agregar un candado
 
@@ -477,6 +478,30 @@ Un acertijo se resuelve con lo que ya explican las recetas de arriba: zonas, obj
 5. **Comprobarlo:** `node herramientas/revisar_acertijos.mjs` avisa si no son tres, si falta un idioma, si no caben escritas en la hoja, si el nombre es muy largo, si alguna meta se queda sin acertijo, si en algún momento de la partida no hay ninguno del que pedir una pista o si uno se ofrece antes de que se pueda intentar, o después. En la consola, `pruebas.accion('ver-tinta')` deja hecho lo que va antes, y `pruebas.acertijos().pistas` dice cuántas se han pedido.
 
 En la hoja caben cinco acertijos a la vez. Después de publicar, su clave no se renombra: queda guardada con las pistas pedidas.
+
+## Cambiar el comienzo o el final de un capítulo de acertijos
+
+Los dos son listas de pasos, en `capitulos/capitulo-1.js`, que se cuentan en orden. Para cambiar una frase, basta con cambiarla ahí, en los dos idiomas. Hasta 110 letras cada una; sin `quien`, es narración.
+
+```js
+entrada: [
+  { senala: 'baul', dice: [{ quien: 'lois', es: '…', en: '…' }] },
+  { enciende: ['vela', 'amarra', 'rumbo'], dice: [ … ] },
+],
+
+final: [
+  { lugar: 'cubierta', momento: 'noche', dice: [{ es: '…', en: '…' }] },
+  { lugar: 'cubierta', momento: 'noche', vista: 'timon', gesto: 'girar-timon', dice: [ … ] },
+],
+```
+
+1. **En la `entrada`,** `senala` marca con un destello una zona del lugar donde empieza la partida, que tiene que estar ahí de día y de noche, y `enciende` nombra las metas que se encienden un momento, en ese orden. Los dos se pueden quitar.
+2. **En el `final`,** cada paso dice dónde y a qué hora ocurre: si no se está ahí, se va con un fundido. Con `vista` se abre de cerca una de las `vistas` del capítulo (su dibujo, un boceto de 500 × 510). El diálogo tapa sus últimos 70 de alto: ahí no va nada que haya que ver.
+3. **Un `gesto` es algo que se mueve.** Hoy hay dos: `'girar-timon'`, que mueve la pieza con `clave: 'timon'` de su vista, y `'zarpar'`, que mece el lugar (ese paso no lleva `vista`: lo taparía). Uno nuevo se programa en `FinCapitulo.js` y se apunta en su lista, `GESTOS`.
+4. **El cartel de fin** lee el `numero` y el `nombre` del capítulo, que va en un solo renglón: unas 24 letras.
+5. **Comprobarlo:** `node herramientas/revisar_acertijos.mjs` avisa si se nombra una meta, un lugar, una vista o un gesto que no existe, o si falta un idioma. Para verlos sin jugar: `pruebas.reiniciarCapitulo()` abre el comienzo, y `pruebas.casiTerminado('rumbo')` deja a un toque del final. Al recargar la página con el capítulo terminado sale solo el cartel.
+
+El comienzo se cuenta una vez por partida. Lo que se guarda es solo eso, que ya se contó: cambiar sus frases no afecta a las partidas guardadas.
 
 ## Hacer que algo solo pase de noche (o de día) en los acertijos
 

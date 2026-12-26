@@ -1,6 +1,6 @@
 # Idea 9 — Una aventura de acertijos con una historia larga
 
-Estado: definida el 2026-12-25; en construcción desde ese día. Del plan del motor (`docs/motor-de-acertijos.md`) están hechas las etapas 1 a 7: el capítulo 1 se juega entero, con arte temporal y con pistas, abriendo el juego con `?nivel=Acertijos`. Ya están construidas las ideas 9.c, 9.e, 9.g, 9.i y 9.j; pasarán a `realizadas.md` cuando la aventura salga en el menú (etapa 9). Es lo que viene después de la versión 7 (ver `docs/vision.md`).
+Estado: definida el 2026-12-25; en construcción desde ese día. Del plan del motor (`docs/motor-de-acertijos.md`) están hechas las etapas 1 a 8: el capítulo 1 se juega entero, con su comienzo y su final, con arte temporal y con pistas, abriendo el juego con `?nivel=Acertijos`. Ya están construidas las ideas 9.c, 9.e, 9.g, 9.i y 9.j; pasarán a `realizadas.md` cuando la aventura salga en el menú (etapa 9). Es lo que viene después de la versión 7 (ver `docs/vision.md`).
 
 La numeración es `9.<letra>`.
 

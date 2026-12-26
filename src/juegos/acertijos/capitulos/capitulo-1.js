@@ -1,9 +1,9 @@
-// Los datos del capítulo 1 de la aventura de acertijos, «Antes de zarpar»: sus lugares, sus objetos, lo que se toca, sus metas y sus pistas.
+// Los datos del capítulo 1 de la aventura de acertijos, «Antes de zarpar»: cómo empieza y cómo termina, sus lugares, sus objetos, lo que se toca, sus metas y sus pistas.
 //
 // El capítulo completo está pensado en papel en docs/capitulos/capitulo-1.md. Aquí solo está lo de las
-// etapas 1 a 7 del plan (docs/motor-de-acertijos.md): los tres lugares, la hamaca, que cambia el día por la noche,
-// y los cinco acertijos, con sus pistas: la amarra; la vela, con el espejo y Lois; el baúl, con los banderines, el
-// cuaderno y el candado; la tinta de noche, en el mapa; y el rumbo, con las estrellas.
+// etapas 1 a 8 del plan (docs/motor-de-acertijos.md): el comienzo y el final, los tres lugares, la hamaca, que cambia
+// el día por la noche, y los cinco acertijos, con sus pistas: la amarra; la vela, con el espejo y Lois; el baúl, con los
+// banderines, el cuaderno y el candado; la tinta de noche, en el mapa; y el rumbo, con las estrellas.
 //
 // Todas las coordenadas se miden sobre el dibujo del capítulo, no sobre la pantalla: `dibujo` dice cuánto
 // mide, y encaje.js las pasa a la pantalla. Una vez publicado el capítulo, sus claves no se renombran:
@@ -11,8 +11,12 @@
 //
 // El capítulo tiene:
 //   clave   = nombre corto del capítulo.
+//   numero  = qué capítulo es: 1, 2… Se lee en el cartel de fin.
+//   nombre  = su título, en cada idioma ({ es, en }). También se lee ahí.
 //   dibujo  = { ancho, alto }: el tamaño sobre el que se miden todas las coordenadas.
 //   empieza = clave del lugar donde empieza la partida.
+//   entrada = (opcional) lo que se cuenta al empezar, una sola vez por partida (ver abajo).
+//   final   = (opcional) lo que se cuenta cuando todas las metas están listas (ver abajo). Después sale el cartel de fin.
 //   objetos = (opcional) lo que se puede llevar en la bandeja (ver abajo).
 //   vistas  = (opcional) lo que se puede ver de cerca (ver abajo).
 //   cuaderno = (opcional) las páginas que ella puede dibujar en su cuaderno (ver abajo).
@@ -22,6 +26,22 @@
 //               icono    = el nombre de su dibujo (capitulo-1-bocetos.js);
 //               listaCon = clave de la acción que la deja lista.
 //   acertijos = de qué se puede pedir una pista (ver abajo).
+//
+// La `entrada` es una lista de pasos, que se cuentan en orden en el lugar donde `empieza` la partida. Cada uno tiene:
+//   dice     = lo que se cuenta: una lista de líneas (ver abajo), sin `requiere`. Se pasan tocando.
+//   senala   = (opcional) clave de una zona, o de un gato, de ese lugar: un destello la señala mientras se lee. Tiene que
+//              estar ahí de día y de noche.
+//   enciende = (opcional) claves de metas, en orden: sus dibujos de arriba se encienden uno tras otro mientras se lee, y al
+//              pasar al siguiente quedan otra vez apagados. Así se entiende qué son.
+//
+// El `final` es otra lista de pasos, que se cuentan en orden. Mientras tanto no responde nada más. Cada uno tiene:
+//   lugar   = clave del lugar donde ocurre, y
+//   momento = si es de 'dia' o de 'noche'. Si no se está ya ahí a esa hora, se va con un fundido.
+//   dice    = lo que se cuenta, igual que en la entrada.
+//   vista   = (opcional) clave de la vista que se ve de cerca mientras se cuenta.
+//   gesto   = (opcional) algo que se mueve mientras se cuenta. Los que hay están programados en FinCapitulo.js (GESTOS):
+//               'girar-timon' = el timón de la vista da vueltas despacio;
+//               'zarpar'      = el lugar se mece, como un barco que navega.
 //
 // Un objeto se consigue con una acción que lo `da` y se lleva mientras quede sin hacer alguna acción que lo pida:
 // cuando ya no sirve para nada, sale solo de la bandeja. Hay dos clases: el que se usa en un sitio (se toca en la
@@ -37,8 +57,8 @@
 //               pero sin `candado`. Si no toca hacer ninguna, se abre y no se cuenta nada.
 //   seQueda   = (opcional) true si no sale nunca de la bandeja, aunque ninguna acción lo pida.
 //
-// Una vista es un dibujo que se abre de cerca al tocar la zona, o el objeto de la bandeja, que la nombra. Si cambia con la
-// hora, sus piezas llevan `requiere`, como las de un lugar. Cada una tiene:
+// Una vista es un dibujo que se abre de cerca al tocar la zona, o el objeto de la bandeja, que la nombra, o en el paso del
+// `final` que la nombra. Si cambia con la hora, sus piezas llevan `requiere`, como las de un lugar. Cada una tiene:
 //   clave = nombre corto de la vista.
 //   fondo = el nombre de su dibujo. Mide lo que dice VISTA.dibujo (letreros.js), y sus coordenadas se cuentan desde su
 //           esquina.
@@ -164,8 +184,8 @@ const FIGURAS = {
 };
 
 // Los tres grupos del cielo de la cubierta, y el que enseña el mapa: qué figura es, dónde va su centro (x, y) y cuántas veces
-// más grande que en la lista de arriba (`e`). Son la única lista: con ella se pintan los del cielo, el del mapa y el del
-// cuaderno (capitulo-1-bocetos.js), y con ella comprueba el revisor que el del mapa es el bueno.
+// más grande que en la lista de arriba (`e`). Son la única lista: con ella se pintan los del cielo, el del mapa, el del
+// cuaderno y el que se ve desde el timón, en el final (capitulo-1-bocetos.js), y con ella comprueba el revisor que el del mapa es el bueno.
 // Los del cielo quedan por encima de la hoja del cuaderno abierto (HOJA, en letreros.js): así se comparan sin memorizar.
 export const EN_EL_CIELO = [
   { figura: 'triangulo', x: 63, y: 160 },
@@ -179,8 +199,98 @@ export const estrellasDe = ({ figura, x, y, e = 1 }) => FIGURAS[figura].map(([dx
 
 export const CAPITULO_1 = {
   clave: 'capitulo-1',
+  numero: 1,
+  nombre: { es: 'Antes de zarpar', en: 'Before setting sail' },
   dibujo: { ancho: 540, alto: 675 },
-  empieza: 'muelle',
+  empieza: 'cubierta', // donde están Lois y el baúl
+
+  // Lois cuenta qué se busca y dónde está, y nombra las tres metas.
+  entrada: [
+    {
+      dice: [
+        {
+          quien: 'lois',
+          es: '¡Marinera! ¡Hoy zarpamos! ¡Tengo barco, tengo parche y ahora tengo un mapa DE VERDAD!',
+          en: 'Sailor! We set sail today! I have a boat, I have an eyepatch, and now I have a REAL map!',
+        },
+      ],
+    },
+    {
+      senala: 'baul',
+      dice: [{ quien: 'lois', es: '¡Está en ese baúl, el de la X! ...¡que no se abre!', en: "It's in that chest, the one with the X! ...And it won't open!" }],
+    },
+    {
+      enciende: ['vela', 'amarra', 'rumbo'], // en el orden en que las dice, que no es el de la barra
+      dice: [
+        {
+          quien: 'lois',
+          es: '¡Para zarpar hacen falta tres cosas! ¡La vela suelta! ¡La amarra lista! ¡Y saber a dónde vamos!',
+          en: "To set sail we need three things! The sail untied! The mooring ready! And to know where we're going!",
+        },
+      ],
+    },
+  ],
+
+  // Todo pasa a la vez y de noche. Lo que hace cada gato se cuenta con palabras: no hay dibujos de ellos haciéndolo.
+  final: [
+    {
+      lugar: 'cubierta',
+      momento: 'noche',
+      dice: [
+        {
+          // La última meta se puede cumplir de día o ya de noche: la frase vale en los dos casos.
+          es: 'La noche está despejada. La vela está suelta, la amarra está lista y el mapa ya dijo a dónde ir.',
+          en: 'The night is clear. The sail is untied, the mooring is ready, and the map has already said where to go.',
+        },
+        { quien: 'lois', es: '¡TODO LISTO! ¡Tripulación, a sus puestos! ¡ZARPAMOS!', en: "ALL SET! Crew, to your posts! WE'RE SETTING SAIL!" },
+      ],
+    },
+    {
+      lugar: 'cubierta',
+      momento: 'noche',
+      vista: 'timon',
+      gesto: 'girar-timon',
+      dice: [
+        {
+          es: 'Lois salta al timón y lo gira hacia las estrellas del mapa.',
+          en: 'Lois jumps to the wheel and turns it toward the stars on the map.',
+        },
+      ],
+    },
+    {
+      lugar: 'cubierta',
+      momento: 'noche',
+      gesto: 'zarpar',
+      dice: [
+        {
+          es: 'Lestat se levanta por primera vez en todo el día... y suelta la amarra. No duda ni un momento de cuál es.',
+          en: 'Lestat gets up for the first time all day... and unties the mooring. He knows right away which one it is.',
+        },
+        {
+          es: 'La vela se hincha. El barco se aparta del muelle, despacito, en plena noche.',
+          en: 'The sail fills with wind. The boat pulls away from the dock, nice and slow, in the middle of the night.',
+        },
+      ],
+    },
+    {
+      // Lo que se descubre. La pata manchada de tinta que asoma en la vista es la de Lestat: nadie lo dice.
+      lugar: 'cubierta',
+      momento: 'dia',
+      vista: 'reverso',
+      dice: [
+        {
+          es: 'Amanece en alta mar. Con el sol de frente, al mapa se le transparenta algo por detrás...',
+          en: 'Dawn breaks on the open sea. With the sun shining through the map, something shows on the back...',
+        },
+        {
+          quien: 'lois',
+          es: '¡Es la hoja del rollo de canela! ¡La de NUESTRA cocina! ¡¿Quién anda arrancando hojas de mi recetario?!',
+          en: "It's the cinnamon roll page! From OUR kitchen! Who's been tearing pages out of my recipe book?!",
+        },
+        { quien: 'lestat', es: '...Qué cosas...', en: '...Fancy that...' },
+      ],
+    },
+  ],
 
   objetos: [
     {
@@ -238,6 +348,9 @@ export const CAPITULO_1 = {
   vistas: [
     { clave: 'banderines', fondo: 'vista-banderines', banderines: BANDERINES },
     { clave: 'mapa', fondo: 'vista-mapa', estrellas: estrellasDe(EN_EL_MAPA) },
+    // Las dos del final. La del timón también enseña las estrellas del mapa, pero no lleva `estrellas`: ahí ya no hay que buscarlas.
+    { clave: 'timon', fondo: 'vista-timon' },
+    { clave: 'reverso', fondo: 'vista-reverso' },
   ],
 
   cuaderno: [
