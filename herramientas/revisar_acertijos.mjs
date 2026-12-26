@@ -3,7 +3,8 @@
 // Uso:  node herramientas/revisar_acertijos.mjs     (también lo corre «npm run comprobar»)
 //
 // Usa las mismas reglas que el juego, no una copia. Sale con código 1 (y un mensaje claro) si algo falla:
-//   1. Datos: no falta ni sobra ningún campo, los valores sirven y toda clave nombrada existe.
+//   1. Datos: no falta ni sobra ningún campo, los valores sirven y toda clave nombrada existe, también la de cada imagen
+//      de los dibujos. Ninguna imagen tapa lo que es la clave de un acertijo, y no hay ninguna de los acertijos que no se use.
 //   2. Textos: los dos idiomas, sin saltos de línea y sin pasar del largo máximo.
 //   3. Zonas: caben en el dibujo, miden lo mínimo para el dedo y nada tapa su centro: ni otra zona, ni un letrero, ni la
 //      pausa, ni el botón del cuaderno, ni la bandeja. Y las estrellas: las del mapa son las de uno solo de los grupos del
@@ -26,6 +27,7 @@ import { ANCHO, ALTO, LETRA, TOQUE_MINIMO } from '../src/comun/config.js';
 import { ARTE } from '../src/comun/arte.js';
 import { GENERADAS } from '../src/comun/generadas.js';
 import { CALCOMANIAS } from '../src/comun/listaCalcomanias.js';
+import { esDeLosAcertijos } from '../src/comun/imagenes.js';
 import { IDIOMAS } from '../src/comun/idioma.js';
 import { cajaDe, contiene } from '../src/comun/formas.js';
 import { MARGEN_ROTULO, toqueEnPantalla } from '../src/comun/interfaz.js';
@@ -33,7 +35,7 @@ import { PERSONAJE } from '../src/juegos/aventura/personajes.js';
 import { CAPITULO_1 } from '../src/juegos/acertijos/capitulos/capitulo-1.js';
 import { BOCETOS_1 } from '../src/juegos/acertijos/capitulos/capitulo-1-bocetos.js';
 import { crucesDe } from '../src/juegos/acertijos/cuerdas.js';
-import { encajar } from '../src/juegos/acertijos/encaje.js';
+import { ANCLAS, caberEnCaja, encajar } from '../src/juegos/acertijos/encaje.js';
 import {
   BANDEJA, BARRA, FILA_DE_BOTONES, HOJA, PROBAR, puntoDeCasilla, puntoDeRueda, RUEDA, textoDeSalida, toqueDeBandeja, toqueDeCuaderno, toqueDePausa, toqueDeSalida, VISTA,
 } from '../src/juegos/acertijos/letreros.js';
@@ -98,6 +100,7 @@ const CAMPOS = {
   linea: { obligatorios: ['es', 'en'], opcionales: ['quien', 'requiere'] },
   boceto: { obligatorios: ['piezas'], opcionales: ['cuerdas', 'cruces', 'suelo', 'delante'] },
   pieza: { obligatorios: [], opcionales: ['clave', 'requiere', 'brilla', 'caja', 'elipse', 'puntos', 'linea', 'color', 'borde', 'grosor'] },
+  piezaConImagen: { obligatorios: ['imagen', 'caja'], opcionales: ['ancla', 'clave', 'requiere', 'brilla'] }, // sin colores ni otra forma
 };
 // Los campos que tienen que ser una lista.
 const LISTAS = [
@@ -114,8 +117,8 @@ const FORMAS = { caja: cuatroNumeros, elipse: cuatroNumeros, puntos: puntosDesde
 // Los capítulos que se revisan, con sus bocetos.
 const CAPITULOS = [{ cap: CAPITULO_1, bocetos: BOCETOS_1 }];
 
-// Las imágenes que el juego carga y que pueden reemplazar a un boceto.
-const imagenes = new Set([...ARTE, ...GENERADAS].map((imagen) => imagen.clave));
+// Las imágenes que puede nombrar una pieza de un boceto: las listas del juego. Al probar el revisor (grupo 8) se le pasan otras.
+const DECLARADAS = { arte: ARTE, generadas: GENERADAS };
 const recortes = new Set(CALCOMANIAS.map((calcomania) => calcomania.clave)); // sirven para un gato, que no tiene boceto
 
 // ---------- Ayudas ----------
@@ -161,6 +164,14 @@ const dialogosDe = (cap) => [...dialogosDeObjetos(cap), ...cap.lugares.flatMap((
 // Todas las piezas de los bocetos: [[dónde está, pieza, clave de su boceto], …].
 function piezasDe(bocetos) {
   return Object.entries(bocetos).flatMap(([clave, { piezas, delante = [] }]) => [...piezas, ...delante].map((pieza, i) => [`boceto ${clave}, pieza ${i + 1}`, pieza, clave]));
+}
+
+// La forma de una pieza, para medirla con cajaDe y contiene, que no saben de cajas: una caja, también la de una imagen, son sus
+// cuatro esquinas. (La imagen puede ocupar menos que su caja; cuánto, solo se sabe con el archivo.) De una línea, sus puntos.
+function formaDe({ caja, elipse, puntos, linea }) {
+  if (!caja) return { elipse, puntos: puntos ?? linea };
+  const [x, y, ancho, alto] = caja;
+  return { puntos: [[x, y], [x + ancho, y], [x + ancho, y + alto], [x, y + alto]] };
 }
 
 // Lo que puede llevar una `vista` y acciones: lo que se toca en todos los lugares, y los objetos.
@@ -247,8 +258,14 @@ function problemasDeCampos(cap, bocetos) {
     revisar('boceto', boceto, `boceto ${clave}`);
     [...lista(boceto?.piezas), ...lista(boceto?.delante)].forEach((pieza, i) => {
       const donde = `boceto ${clave}, pieza ${i + 1}`;
-      revisar('pieza', pieza, donde);
+      const conImagen = pieza?.imagen !== undefined;
+      revisar(conImagen ? 'piezaConImagen' : 'pieza', pieza, donde);
       if (pieza?.requiere !== undefined) revisar('requiereSinUsar', pieza.requiere, `${donde}, requiere`);
+      if (conImagen) {
+        const cabeAlgo = cuatroNumeros(pieza.caja) && pieza.caja[2] > 0 && pieza.caja[3] > 0;
+        if (pieza.caja !== undefined && !cabeAlgo) problemas.push(`${donde}: la «caja» de una imagen debe ser [x, y, ancho, alto], con el ancho y el alto mayores que cero`);
+        return;
+      }
       const formas = Object.keys(FORMAS).filter((forma) => pieza?.[forma] !== undefined);
       if (formas.length !== 1) problemas.push(`${donde}: debe tener una forma (${Object.keys(FORMAS).join(', ')}), y tiene ${formas.length}`);
       for (const forma of formas) if (!FORMAS[forma](pieza[forma])) problemas.push(`${donde}: «${forma}» está mal escrita`);
@@ -257,8 +274,8 @@ function problemasDeCampos(cap, bocetos) {
   return problemas;
 }
 
-// Los valores: que sirvan y que toda clave nombrada exista.
-function problemasDeDatos(cap, bocetos) {
+// Los valores: que sirvan y que toda clave nombrada exista. `declaradas` son las imágenes que hay: { arte, generadas }.
+function problemasDeDatos(cap, bocetos, { arte, generadas } = DECLARADAS) {
   const problemas = [];
   const acciones = accionesDe(cap);
   // Un campo vacío ('') también es un error: las reglas lo entenderían como «sin condición».
@@ -275,8 +292,9 @@ function problemasDeDatos(cap, bocetos) {
     if (objetoDe(cap, requiere.usando)?.vista) problemas.push(`${donde}: «requiere.usando» nombra «${requiere.usando}», que se abre al tocarlo y no se puede seleccionar`);
   };
   const revisarDibujo = (clave, donde) => {
-    if (!imagenes.has(clave) && !bocetos[clave]) problemas.push(`${donde}: «${clave}» no es una imagen (arte.js, generadas.js) ni un boceto`);
+    if (!bocetos[clave]) problemas.push(`${donde}: «${clave}» no es un boceto del capítulo (una imagen se pone como pieza de un boceto)`);
   };
+  const imagenes = new Set([...arte, ...generadas].map((imagen) => imagen.clave));
 
   for (const medida of ['ancho', 'alto']) {
     if (!(Number.isFinite(cap.dibujo[medida]) && cap.dibujo[medida] > 0)) problemas.push(`capítulo, dibujo: «${medida}» debe ser un número mayor que cero`);
@@ -362,7 +380,16 @@ function problemasDeDatos(cap, bocetos) {
   for (const [donde, pieza] of piezasDe(bocetos)) {
     revisarRequiere(pieza.requiere, donde);
     if (pieza.brilla !== undefined && pieza.brilla !== true) problemas.push(`${donde}: «brilla» solo puede ser true; si no brilla, se quita`);
+    if (pieza.imagen === undefined) continue;
+    if (pieza.ancla !== undefined && !Object.hasOwn(ANCLAS, pieza.ancla)) problemas.push(`${donde}: «ancla» debe ser ${Object.keys(ANCLAS).join(', ')}, y es «${pieza.ancla}»`);
+    if (!imagenes.has(pieza.imagen)) problemas.push(`${donde}: la imagen «${pieza.imagen}» no está en arte.js ni en generadas.js`);
+    // Sin decirlo se vería igual, pero se bajaría al arrancar el juego, para todos. Y si es una generada, la pausa de los
+    // acertijos no avisaría de que está hecha con IA.
+    for (const [archivo, lista] of [['arte.js', arte], ['generadas.js', generadas]]) {
+      if (lista.some((imagen) => imagen.clave === pieza.imagen && !esDeLosAcertijos(imagen))) problemas.push(`${donde}: la imagen «${pieza.imagen}» está en ${archivo}, y le falta decir que es de este juego (juego: 'acertijos')`);
+    }
   }
+  problemas.push(...imagenesMalPuestas(cap, bocetos, [...arte, ...generadas]), ...clavesTapadas(cap, bocetos));
 
   if (cap.metas.length === 0) problemas.push('no hay ninguna meta: el capítulo estaría terminado al empezar');
   problemas.push(...repetidas(cap.metas.map((meta) => meta.clave), 'metas'));
@@ -371,6 +398,90 @@ function problemasDeDatos(cap, bocetos) {
     if (!acciones.includes(meta.listaCon)) problemas.push(`meta ${meta.clave}: ninguna acción se llama «${meta.listaCon}»`);
   }
   return problemas;
+}
+
+// El hueco que ocupa entero cada dibujo del capítulo, por el nombre de su boceto: [x, y, ancho, alto]. Las medidas son las que
+// dice la cabecera de capitulo-1-bocetos.js; un icono se cuenta desde su centro.
+function dibujosEnteros(cap) {
+  const icono = [-20, -20, 40, 40];
+  const desdeSuEsquina = ({ ancho, alto }) => [0, 0, ancho, alto];
+  const vistas = cap.vistas ?? [];
+  const candados = candadosDe(cap).map(({ candado }) => candado);
+  return Object.fromEntries([
+    ...[...cap.metas, ...(cap.objetos ?? [])].map((cosa) => [cosa.icono, icono]),
+    ...[...vistas.flatMap((vista) => vista.banderines ?? []).map((uno) => uno.dibujo), ...candados.flatMap((candado) => candado.dibujos)].map((dibujo) => [dibujo, icono]),
+    ...(cap.cuaderno ?? []).map((pagina) => [pagina.dibujo, desdeSuEsquina(HOJA.dibujo)]),
+    ...[...vistas, ...candados].map(({ fondo }) => [fondo, desdeSuEsquina(VISTA.dibujo)]),
+    ...cap.lugares.map(({ fondo }) => [fondo, desdeSuEsquina(cap.dibujo)]),
+  ]);
+}
+
+// Las piezas con imagen que no están donde deben. Ninguna cae entera fuera de su dibujo. Y un JPG, que no tiene transparencia,
+// es un fondo: ocupa todo el dibujo y va el primero, porque lo que tenga detrás no se vería. (Detrás de un fondo sí puede haber
+// otro: el de día y, encima, el de noche.)
+function imagenesMalPuestas(cap, bocetos, declaradas) {
+  const enteros = dibujosEnteros(cap);
+  const esFondo = ({ imagen }) => imagen !== undefined && declaradas.some(({ clave, archivo }) => clave === imagen && archivo?.endsWith('.jpg'));
+  const problemas = [];
+  for (const [clave, { piezas, delante = [] }] of Object.entries(bocetos)) {
+    if (!enteros[clave]) continue; // no lo nombra nadie: no se sabe cuánto mide
+    const [x, y, ancho, alto] = enteros[clave];
+    const todas = [...piezas, ...delante];
+    todas.forEach((pieza, i) => {
+      if (pieza.imagen === undefined) return;
+      const donde = `boceto ${clave}, pieza ${i + 1}: la imagen «${pieza.imagen}»`;
+      const caja = cajaDe(formaDe(pieza));
+      if (!sePisan(caja, { x, y, ancho, alto })) problemas.push(`${donde} cae entera fuera de su dibujo ([${enteros[clave]}])`);
+      if (!esFondo(pieza)) return;
+      const llena = caja.x <= x && caja.y <= y && caja.x + caja.ancho >= x + ancho && caja.y + caja.alto >= y + alto;
+      if (!llena) problemas.push(`${donde} es un JPG, sin transparencia: solo sirve de fondo, y su «caja» debe ocupar todo el dibujo ([${enteros[clave]}])`);
+      else if (!todas.slice(0, i).every(esFondo)) problemas.push(`${donde} es un fondo y va la primera: lo que tiene detrás no se ve`);
+    });
+  }
+  return problemas;
+}
+
+// Las imágenes que tapan lo que es la clave de un acertijo: las que se pintan después y cuya caja cubre su centro. Las claves
+// son las piezas que ya busca el revisor por su `clave`, y las cuerdas: dónde se cruzan y por dónde pasan. Sus dos puntas no
+// cuentan: es normal que el poste, o la cosa de la que sale, vaya por delante.
+const ES_CLAVE = /^(argolla|estrella|(banderin|dentro)-.+)$/;
+function clavesTapadas(cap, bocetos) {
+  const problemas = [];
+  for (const [boceto, { piezas, cuerdas = [], delante = [] }] of Object.entries(bocetos)) {
+    // Todo en el orden en que se pinta (Boceto.js): las piezas, las cuerdas y lo de delante.
+    const todas = [...piezas, ...delante].map((pieza, i) => ({ ...pieza, turno: i < piezas.length ? i : i + 1 }));
+    const deLasCuerdas = [
+      ...crucesDe(cuerdas).map(({ entre, x, y }) => ({ nombre: `el cruce de las cuerdas «${entre.join('» y «')}»`, x, y })),
+      ...cuerdas.flatMap(({ clave, puntos }) => puntos.slice(1, -1).map(([x, y]) => ({ nombre: `la cuerda «${clave}»`, x, y }))),
+    ].map((una) => ({ ...una, turno: piezas.length }));
+    const claves = todas
+      .filter((pieza) => ES_CLAVE.test(pieza.clave ?? ''))
+      .map((pieza) => ({ nombre: `«${pieza.clave}»`, x: cajaDe(formaDe(pieza)).cx, y: cajaDe(formaDe(pieza)).cy, turno: pieza.turno, brilla: pieza.brilla, requiere: pieza.requiere }));
+    // Lo que brilla se vuelve a pintar por encima de todo lo demás: solo lo tapa otra cosa que brille y vaya después.
+    const vaEncima = (imagen, clave) => (Boolean(imagen.brilla) === Boolean(clave.brilla) ? imagen.turno > clave.turno : Boolean(imagen.brilla));
+    todas.forEach((imagen, i) => {
+      if (imagen.imagen === undefined) return;
+      const caja = cajaDe(formaDe(imagen));
+      const tapadas = [...claves, ...deLasCuerdas].filter((clave) => vaEncima(imagen, clave) && dentroDeCaja(caja, clave) && !seExcluyen(cap, imagen.requiere, clave.requiere));
+      const nombres = [...new Set(tapadas.map((clave) => clave.nombre))];
+      if (nombres.length > 0) problemas.push(`boceto ${boceto}, pieza ${i + 1}: la imagen «${imagen.imagen}» tapa ${nombres.join(', ')}. La clave de un acertijo se pinta después de las imágenes, para que quede encima`);
+    });
+  }
+  return problemas;
+}
+
+// Las imágenes de los acertijos que se descargarían para nada, porque no las usa ningún dibujo de ningún capítulo, y las de
+// arte.js con un `juego` que no existe. Una de ella también puede ser un gato del lugar; las hechas con IA, no: los gatos no se
+// hacen con IA.
+function imagenesQueSobran(capitulos, { arte, generadas }) {
+  const enBocetos = capitulos.flatMap(({ bocetos }) => piezasDe(bocetos)).map(([, pieza]) => pieza.imagen);
+  const deGatos = capitulos.flatMap(({ cap }) => cap.lugares.flatMap((lugar) => lugar.gatos ?? [])).map((gato) => gato.imagen);
+  const sinUsar = (lista, usadas) => lista.filter((imagen) => esDeLosAcertijos(imagen) && !usadas.includes(imagen.clave)).map((imagen) => imagen.clave);
+  return [
+    ...sinUsar(generadas, enBocetos).map((clave) => `generadas.js, «${clave}»: no la usa ninguna pieza de ningún boceto, así que sobra (y su archivo, en public/generadas/)`),
+    ...sinUsar(arte, [...enBocetos, ...deGatos]).map((clave) => `arte.js, «${clave}»: lleva juego: 'acertijos' y no la usa ningún dibujo de los acertijos. Si es de otro juego, se le quita: con él no se baja al arrancar, y ese juego no la encontraría`),
+    ...arte.filter(({ juego }) => juego !== undefined && juego !== 'acertijos').map(({ clave, juego }) => `arte.js, «${clave}»: «juego» solo puede ser 'acertijos', y es «${juego}». Si es de otro juego, no se escribe`),
+  ];
 }
 
 // La clave de un candado tiene que salir de los banderines: la forma pintada en la tapa dice cuál mirar, y el dibujo de ese
@@ -898,13 +1009,14 @@ for (const { cap, bocetos } of CAPITULOS) {
   grupoConCampos(`3. Zonas de «${cap.clave}»`, () => sinProblemas(problemasDeZonas(cap), `Hay zonas por corregir en ${cap.clave}:`));
   grupoConCampos(`3b. Las estrellas de «${cap.clave}»`, () => sinProblemas(problemasDeEstrellas(cap), `Hay estrellas por corregir en ${cap.clave}:`));
 }
+grupoConCampos('3c. Las imágenes de los acertijos se usan todas', () => sinProblemas(imagenesQueSobran(CAPITULOS, DECLARADAS), 'Hay imágenes de más, o mal declaradas:'));
 
 // ---------- 4. Las cuerdas de la amarra ----------
 
-// Solo se puede comprobar mientras el muelle sea un boceto. Con una imagen en su lugar, que la cuerda del
-// barco llegue al poste bueno hay que mirarlo jugando.
+// Las cuerdas se pintan con código, por encima de las imágenes que lleve el muelle. Si algún día vinieran pintadas en una
+// ilustración, esto fallaría a propósito: que la del barco llegue al poste bueno habría que mirarlo jugando.
 if (BOCETOS_1['capitulo-1-muelle']) grupoConCampos('4. Las cuerdas de la amarra', () => {
-  const { piezas, cuerdas, cruces } = BOCETOS_1['capitulo-1-muelle'];
+  const { piezas, cuerdas = [], cruces = [] } = BOCETOS_1['capitulo-1-muelle'];
   const { opciones } = lugarDe(CAPITULO_1, 'muelle').zonas.find((zona) => zona.clave === 'postes');
 
   // Cada cuerda termina dentro del poste que dice, y a cada poste llega una.
@@ -918,7 +1030,7 @@ if (BOCETOS_1['capitulo-1-muelle']) grupoConCampos('4. Las cuerdas de la amarra'
   const delBarco = cuerdas.find((cuerda) => cuerda.clave === 'barco');
   const argolla = piezas.find((pieza) => pieza.clave === 'argolla');
   assert.ok(argolla, 'falta la pieza con `clave: \'argolla\'`: es de donde sale la cuerda del barco');
-  assert.ok(contiene(argolla, ...delBarco.puntos[0]), `la cuerda «barco» empieza en [${delBarco.puntos[0]}], fuera de la argolla del barco`);
+  assert.ok(contiene(formaDe(argolla), ...delBarco.puntos[0]), `la cuerda «barco» empieza en [${delBarco.puntos[0]}], fuera de la argolla del barco`);
   assert.equal(delBarco.hasta, opciones.find((opcion) => opcion.buena).clave, 'la cuerda del barco debe llegar al poste bueno');
 
   // Los cruces que de verdad hay en el dibujo son los que dicen los datos.
@@ -952,9 +1064,9 @@ function banderinesPintados({ piezas }) {
 }
 
 // Lo que no cuadra entre los banderines que pinta un boceto y los que `deberia` pintar ([{ forma, dibujo }, …]; sin
-// `dibujo`, liso). Si el boceto ya no está, porque llegó su imagen, no se mira. El caso que se busca: llega la imagen de un
-// solo dibujo, se borra el suyo de los bocetos y la rueda se ve bien, pero los banderines que todavía son bocetos se quedan
-// en blanco, y sin ellos no se puede saber la clave.
+// `dibujo`, liso). Si el boceto no está, no se mira: que falta ya lo dice el grupo 1. El caso que se busca: llega la imagen de
+// un solo dibujo, se pone en la rueda y se borran sus formas, que la rueda ya no usa, y los banderines pintados con código se
+// quedan en blanco: sin ellos no se puede saber la clave.
 function banderinesMalPintados(bocetos, boceto, deberia) {
   if (!bocetos[boceto]) return [];
   const pintados = banderinesPintados(bocetos[boceto]);
@@ -977,18 +1089,21 @@ grupoConCampos('4c. Los banderines pintados son los de los datos', () => {
   ], 'Hay banderines mal pintados:');
   for (const { fondo, tapa } of candados) {
     if (!BOCETOS_1[fondo]) continue;
-    banderinesPintados(BOCETOS_1[fondo]).map(({ pieza }) => cajaDe(pieza)).forEach((caja, i) => {
+    banderinesPintados(BOCETOS_1[fondo]).map(({ pieza }) => cajaDe(formaDe(pieza))).forEach((caja, i) => {
       assert.ok(Math.abs(caja.cx - puntoDeRueda(i, tapa.length).x) < 1, `el banderín ${i + 1} de la tapa no está encima de su rueda`);
       assert.ok(caja.y + caja.alto < RUEDA.tapa, `el banderín ${i + 1} se sale de la tapa`);
     });
   }
 });
 
-// Dónde está pintada cada estrella de un boceto: el centro de sus piezas con `clave: 'estrella'`, que son contornos.
-const estrellasPintadas = ({ piezas }) => piezas.filter((pieza) => pieza.clave === 'estrella').map(({ puntos }) => [0, 1].map((eje) => puntos.reduce((suma, punto) => suma + punto[eje], 0) / puntos.length));
+// Los contornos de las estrellas de un boceto: los de sus piezas con `clave: 'estrella'` (si es una imagen, el de su caja).
+const contornosDeEstrellas = ({ piezas }) => piezas.filter((pieza) => pieza.clave === 'estrella').map((pieza) => formaDe(pieza).puntos);
 
-// Las estrellas de los datos que un boceto no pinta en su sitio, o que pinta de más. Si el boceto ya no está, porque llegó su
-// imagen, no se mira.
+// Dónde está pintada cada estrella de un boceto: el centro de su contorno.
+const estrellasPintadas = (boceto) => contornosDeEstrellas(boceto).map((puntos) => [0, 1].map((eje) => puntos.reduce((suma, punto) => suma + punto[eje], 0) / puntos.length));
+
+// Las estrellas de los datos que un boceto no pinta en su sitio, o que pinta de más. Si el boceto no está, no se mira: que
+// falta ya lo dice el grupo 1.
 function estrellasMalPintadas(bocetos, boceto, deberia) {
   if (!bocetos[boceto]) return [];
   const pintadas = estrellasPintadas(bocetos[boceto]);
@@ -1001,13 +1116,10 @@ function estrellasMalPintadas(bocetos, boceto, deberia) {
 // pintado un papel (una pieza con `clave: 'papel'`), tienen que caber en el papel.
 function estrellasMalPuestas(bocetos, boceto, { ancho, alto }) {
   if (!bocetos[boceto]) return [];
-  const { piezas } = bocetos[boceto];
-  const papel = piezas.find((pieza) => pieza.clave === 'papel');
-  const hueco = papel ? cajaDe(papel) : { x: 0, y: 0, ancho, alto };
-  const estrellas = estrellasPintadas({ piezas }).map(([x, y], i) => {
-    const { puntos } = piezas.filter((pieza) => pieza.clave === 'estrella')[i];
-    return { x, y, radio: Math.max(...puntos.map((punto) => Math.hypot(punto[0] - x, punto[1] - y))) };
-  });
+  const papel = bocetos[boceto].piezas.find((pieza) => pieza.clave === 'papel');
+  const hueco = papel ? cajaDe(formaDe(papel)) : { x: 0, y: 0, ancho, alto };
+  const contornos = contornosDeEstrellas(bocetos[boceto]);
+  const estrellas = estrellasPintadas(bocetos[boceto]).map(([x, y], i) => ({ x, y, radio: Math.max(...contornos[i].map((punto) => Math.hypot(punto[0] - x, punto[1] - y))) }));
   const sitio = ({ x, y }) => `[${Math.round(x)},${Math.round(y)}]`;
   const cabe = ({ x, y, radio }) => dentroDeCaja(hueco, { x: x - radio, y: y - radio }) && dentroDeCaja(hueco, { x: x + radio, y: y + radio });
   return [
@@ -1396,7 +1508,7 @@ grupoConCampos('5e. Las vistas de cerca, el candado y la hoja del cuaderno', () 
   assert.ok(VISTA.dibujo.y + RUEDA.tapa <= HOJA.papel.y, 'la hoja del cuaderno tapa los banderines pintados en el baúl');
 });
 
-grupo('5f. El encaje del dibujo en la pantalla', () => {
+grupo('5f. El encaje del dibujo en la pantalla, y el de una imagen en su caja', () => {
   // Con el dibujo de hoy no cambia nada; con uno más alto, cabe entero, centrado, y un toque vuelve a su sitio.
   assert.deepEqual(encajar({ ancho: ANCHO, alto: ALTO }).aPantalla(100, 515), { x: 100, y: 515 });
   const alto = encajar({ ancho: 540, alto: 1080 });
@@ -1406,6 +1518,15 @@ grupo('5f. El encaje del dibujo en la pantalla', () => {
   const ida = alto.aPantalla(123, 456);
   const vuelta = alto.aDibujo(ida.x, ida.y);
   assert.ok(Math.abs(vuelta.x - 123) < 1e-9 && Math.abs(vuelta.y - 456) < 1e-9, 'ir a la pantalla y volver da el mismo punto');
+  // Una imagen cabe entera en su caja, sin deformarse y centrada a lo ancho; si sobra alto, `ancla` dice dónde se pega.
+  const caja = [100, 200, 80, 120];
+  const apaisada = { width: 400, height: 200 }; // llena el ancho: mide 80 x 40, y sobran 80 de alto
+  assert.deepEqual(caberEnCaja(caja, apaisada), { x: 100, y: 240, escala: 0.2 }, 'sin ancla, centrada');
+  assert.deepEqual(caberEnCaja(caja, apaisada, 'centro'), caberEnCaja(caja, apaisada));
+  assert.deepEqual(caberEnCaja(caja, apaisada, 'arriba'), { x: 100, y: 200, escala: 0.2 });
+  assert.deepEqual(caberEnCaja(caja, apaisada, 'abajo'), { x: 100, y: 280, escala: 0.2 });
+  const alargada = { width: 30, height: 60 }; // llena el alto y crece: mide 60 x 120, y sobran 20 de ancho
+  for (const ancla of Object.keys(ANCLAS)) assert.deepEqual(caberEnCaja(caja, alargada, ancla), { x: 110, y: 200, escala: 2 }, `sin alto de sobra, «${ancla}» no cambia nada`);
 });
 
 grupoConCampos('5g. El mapa y el rumbo: mirar un objeto de cerca y elegir las estrellas', () => {
@@ -1722,16 +1843,55 @@ function capituloConEstrellas() {
   return prueba;
 }
 
+// El mismo, con imágenes en sus dibujos, mezcladas con las formas: en el fondo, una entre dos formas y otra que solo sale de
+// noche y brilla; en el icono, una suelta. `declaradas` son las imágenes que hay en este juego de prueba.
+function capituloConImagenes() {
+  const prueba = capituloDePrueba();
+  prueba.declaradas = {
+    arte: [{ clave: 'suya', archivo: 'suya.png', juego: 'acertijos' }, { clave: 'trucha', archivo: 'trucha.png' }],
+    generadas: [
+      { clave: 'barco', archivo: 'barco.png', juego: 'acertijos' }, { clave: 'farol', archivo: 'farol.png', juego: 'acertijos' },
+      { clave: 'mar', archivo: 'mar.jpg', juego: 'acertijos' }, { clave: 'pez', archivo: 'pez.png', juego: 'pesca' },
+    ],
+  };
+  prueba.bocetos.fondo.piezas.splice(1, 0, { imagen: 'barco', caja: [100, 300, 200, 100], ancla: 'abajo' });
+  prueba.bocetos.fondo.delante = [{ imagen: 'farol', caja: [10, 20, 30, 40], requiere: { momento: 'noche' }, brilla: true }];
+  prueba.bocetos.icono.piezas = [{ imagen: 'suya', caja: [-20, -20, 40, 40], clave: 'icono' }];
+  return prueba;
+}
+
+// El mismo, con lo que es la clave de un acertijo pintado después de las imágenes: en el fondo, una argolla, un banderín con su
+// dibujo, una estrella de noche que brilla y dos cuerdas que se cruzan en [300, 450]. Delante, un poste sobre la punta de una.
+function capituloConClaves() {
+  const prueba = capituloConImagenes();
+  const { fondo } = prueba.bocetos;
+  const deNoche = { requiere: { momento: 'noche' }, brilla: true };
+  fondo.piezas.push(
+    { clave: 'argolla', elipse: [150, 350, 9, 9], borde: 0 },
+    { clave: 'banderin-punta', puntos: [[380, 80], [420, 80], [400, 130]], color: 0 },
+    { clave: 'dentro-ancla', linea: [[395, 100], [405, 110]], borde: 0 },
+    { clave: 'estrella', puntos: [[90, 90], [110, 90], [100, 110]], color: 0, ...deNoche }
+  );
+  fondo.cuerdas = [
+    { clave: 'larga', hasta: 'una', puntos: [[200, 400], [250, 425], [300, 450], [350, 475], [400, 500]] },
+    { clave: 'corta', hasta: 'otra', puntos: [[400, 400], [350, 425], [300, 450], [250, 475], [200, 500]] },
+  ];
+  fondo.delante.push({ imagen: 'barco', caja: [380, 480, 40, 80] });
+  return prueba;
+}
+
 grupo('8. El revisor avisa de los errores puestos a propósito', () => {
-  const revisar = ({ cap, bocetos }) => {
+  const revisar = ({ cap, bocetos, declaradas }) => {
     const campos = problemasDeCampos(cap, bocetos);
-    return campos.length > 0 ? campos : [...problemasDeDatos(cap, bocetos), ...problemasDeTextos(cap), ...problemasDeZonas(cap), ...problemasDeEstrellas(cap)];
+    return campos.length > 0 ? campos : [...problemasDeDatos(cap, bocetos, declaradas), ...problemasDeTextos(cap), ...problemasDeZonas(cap), ...problemasDeEstrellas(cap)];
   };
   // Correcto tal como está; de paso, prueba que una zona de día y otra de noche pueden compartir sitio.
   assert.deepEqual(revisar(capituloDePrueba()), []);
   assert.deepEqual(revisar(capituloConLlave()), []);
   assert.deepEqual(revisar(capituloConCandado()), []);
   assert.deepEqual(revisar(capituloConEstrellas()), []);
+  assert.deepEqual(revisar(capituloConImagenes()), []);
+  assert.deepEqual(revisar(capituloConClaves()), []);
 
   // Dos zonas en el mismo sitio, según sus condiciones: true si se tienen que tapar.
   const enElMismoSitio = (sol, luna) => {
@@ -1807,7 +1967,7 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     [(p) => { gancho(p).acciones[0].da = 'ganzua'; }, 'b, gancho, descolgar: «da» nombra el objeto «ganzua», que no existe'],
     [(p) => { grupoA(p).alAcertar.da = 'ganzua'; }, 'a, grupo, hacer: «da» nombra el objeto «ganzua», que no existe'],
     [(p) => { p.cap.objetos.push({ ...objeto(p) }); }, 'objetos: la clave «llave» está repetida'],
-    [(p) => { objeto(p).icono = 'nada'; }, 'objeto llave, icono: «nada» no es una imagen'],
+    [(p) => { objeto(p).icono = 'nada'; }, 'objeto llave, icono: «nada» no es un boceto'],
     [(p) => { delete objeto(p).siNoSirve; }, 'objeto llave: falta «siNoSirve»'],
     [(p) => { delete objeto(p).nombre.en; }, 'objeto llave, nombre: falta el texto en «en»'],
     [(p) => { delete objeto(p).siNoSirve[0].en; }, 'objeto llave, siNoSirve: falta el texto en «en»'],
@@ -1845,8 +2005,8 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     [(p) => { elCandado(p).solucion.pop(); }, 'b, caja, abrir: la solución tiene 1 dibujos, y las ruedas son 2'],
     [(p) => { elCandado(p).tapa = []; }, 'b, caja, abrir: en la tapa no hay ningún banderín'],
     [(p) => { elCandado(p).tapa = ['curva']; elCandado(p).solucion = ['pez']; }, 'b, caja, abrir: las ruedas empiezan ya en la solución'],
-    [(p) => { elCandado(p).dibujos[0] = 'pulpo'; }, 'b, caja, abrir, dibujos: «pulpo» no es una imagen'],
-    [(p) => { elCandado(p).fondo = 'nada'; }, 'b, caja, abrir, fondo: «nada» no es una imagen'],
+    [(p) => { elCandado(p).dibujos[0] = 'pulpo'; }, 'b, caja, abrir, dibujos: «pulpo» no es un boceto'],
+    [(p) => { elCandado(p).fondo = 'nada'; }, 'b, caja, abrir, fondo: «nada» no es un boceto'],
     // Los campos y los textos.
     [(p) => { delete elCandado(p).solucion; }, 'b, caja, abrir, candado: falta «solucion»'],
     [(p) => { elCandado(p).ruedas = 3; }, 'b, caja, abrir, candado: el campo «ruedas» no se conoce'],
@@ -1856,13 +2016,13 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     // Las vistas, el cuaderno y lo que se queda.
     [(p) => { mirarlos(p).vista = 'cuerdas'; }, 'a, banderines: «vista» nombra la vista «cuerdas», que no existe'],
     [(p) => { delete mirarlos(p).vista; }, 'vista cuerda: no la abre ninguna zona ni ningún objeto'],
-    [(p) => { p.cap.vistas[0].fondo = 'nada'; }, 'vista cuerda, fondo: «nada» no es una imagen'],
-    [(p) => { cuelgan(p)[0].dibujo = 'pulpo'; }, 'vista cuerda, banderín 1: «pulpo» no es una imagen'],
+    [(p) => { p.cap.vistas[0].fondo = 'nada'; }, 'vista cuerda, fondo: «nada» no es un boceto'],
+    [(p) => { cuelgan(p)[0].dibujo = 'pulpo'; }, 'vista cuerda, banderín 1: «pulpo» no es un boceto'],
     [(p) => { delete cuelgan(p)[0].forma; }, 'vista cuerda, banderín 1: falta «forma»'],
     [(p) => { p.cap.vistas.push({ ...p.cap.vistas[0] }); }, 'vistas: la clave «cuerda» está repetida'],
     [(p) => { mirarlos(p).acciones[0].dibuja = 'hojas'; }, 'a, banderines, mirarlos: «dibuja» nombra la página «hojas», que no existe'],
     [(p) => { delete mirarlos(p).acciones[0].dibuja; }, 'página hoja: ninguna acción la «dibuja»'],
-    [(p) => { p.cap.cuaderno[0].dibujo = 'nada'; }, 'página hoja, dibujo: «nada» no es una imagen'],
+    [(p) => { p.cap.cuaderno[0].dibujo = 'nada'; }, 'página hoja, dibujo: «nada» no es un boceto'],
     [(p) => { delete p.cap.cuaderno[0].nombre.en; }, 'página hoja, nombre: falta el texto en «en»'],
     [(p) => { p.cap.cuaderno.push({ ...p.cap.cuaderno[0] }); }, 'cuaderno: la clave «hoja» está repetida'],
     [(p) => { objeto(p).seQueda = 'sí'; }, 'objeto carta: «seQueda» solo puede ser true'],
@@ -1919,6 +2079,58 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     [(p) => { delete mapa(p).acciones[0].dice[0].en; }, 'objeto mapa, mirarlo: falta el texto en «en»'],
     [(p) => { mapa(p).acciones.push(otraAccion()); mapa(p).acciones[1].clave = 'olerlo'; }, 'objeto mapa: «mirarlo» y «olerlo» se pueden hacer a la vez, y no está escrito cuál va primero'],
   ];
+  // Lo mismo, con el que tiene imágenes: la del barco es la pieza 2 del fondo.
+  const barco = ({ bocetos }) => bocetos.fondo.piezas[1];
+  const erroresConImagenes = [
+    [(p) => { delete barco(p).caja; }, 'boceto fondo, pieza 2: falta «caja»'],
+    [(p) => { barco(p).caja = [100, 300, 200]; }, 'boceto fondo, pieza 2: la «caja» de una imagen debe ser [x, y, ancho, alto]'],
+    [(p) => { barco(p).caja = [100, 300, 200, '100']; }, 'boceto fondo, pieza 2: la «caja» de una imagen debe ser [x, y, ancho, alto]'],
+    [(p) => { barco(p).caja[2] = 0; }, 'pieza 2: la «caja» de una imagen debe ser [x, y, ancho, alto], con el ancho y el alto mayores que cero'],
+    [(p) => { barco(p).caja[3] = -100; }, 'pieza 2: la «caja» de una imagen debe ser [x, y, ancho, alto], con el ancho y el alto mayores que cero'],
+    ...['color', 'borde', 'grosor'].map((campo) => [(p) => { barco(p)[campo] = 3; }, `boceto fondo, pieza 2: el campo «${campo}» no se conoce`]),
+    [(p) => { barco(p).elipse = [200, 350, 100, 50]; }, 'boceto fondo, pieza 2: el campo «elipse» no se conoce'],
+    [(p) => { barco(p).puntos = [[0, 0], [9, 0], [9, 9]]; }, 'boceto fondo, pieza 2: el campo «puntos» no se conoce'],
+    [(p) => { barco(p).linea = [[0, 0], [9, 9]]; }, 'boceto fondo, pieza 2: el campo «linea» no se conoce'],
+    [(p) => { barco(p).ancla = 'suelo'; }, 'boceto fondo, pieza 2: «ancla» debe ser arriba, centro, abajo, y es «suelo»'],
+    [(p) => { barco(p).ancla = ''; }, 'boceto fondo, pieza 2: «ancla» debe ser arriba, centro, abajo, y es «»'],
+    [({ bocetos }) => { bocetos.fondo.piezas[0].ancla = 'abajo'; }, 'boceto fondo, pieza 1: el campo «ancla» no se conoce'],
+    [(p) => { barco(p).imagen = 'barca'; }, 'boceto fondo, pieza 2: la imagen «barca» no está en arte.js ni en generadas.js'],
+    [(p) => { barco(p).imagen = ''; }, 'boceto fondo, pieza 2: la imagen «» no está en arte.js ni en generadas.js'],
+    [(p) => { barco(p).imagen = 'pez'; }, 'boceto fondo, pieza 2: la imagen «pez» está en generadas.js, y le falta decir que es de este juego'],
+    [(p) => { delete p.declaradas.generadas[0].juego; }, 'boceto fondo, pieza 2: la imagen «barco» está en generadas.js, y le falta decir que es de este juego'],
+    [({ bocetos }) => { bocetos.fondo.delante[0].imagen = 'faro'; }, 'boceto fondo, pieza 4: la imagen «faro» no está en arte.js ni en generadas.js'],
+    [({ bocetos }) => { bocetos.fondo.delante[0].brilla = 1; }, 'boceto fondo, pieza 4: «brilla» solo puede ser true'],
+    [({ bocetos }) => { bocetos.fondo.delante[0].requiere = { momento: 'tarde' }; }, 'boceto fondo, pieza 4: «requiere.momento» debe ser dia o noche'],
+    [(p) => { delete p.declaradas.arte[0].juego; }, 'boceto icono, pieza 1: la imagen «suya» está en arte.js, y le falta decir que es de este juego'],
+    [(p) => { p.declaradas.arte[0].juego = 'acertijo'; }, 'boceto icono, pieza 1: la imagen «suya» está en arte.js, y le falta decir que es de este juego'],
+    // Un JPG es un fondo: llena el dibujo y no tiene nada detrás.
+    [(p) => { barco(p).imagen = 'mar'; }, 'boceto fondo, pieza 2: la imagen «mar» es un JPG, sin transparencia: solo sirve de fondo, y su «caja» debe ocupar todo el dibujo ([0,0,540,675])'],
+    [(p) => { Object.assign(barco(p), { imagen: 'mar', caja: [0, 0, 540, 675] }); }, 'boceto fondo, pieza 2: la imagen «mar» es un fondo y va la primera'],
+    [({ bocetos }) => { bocetos.icono.piezas = [{ imagen: 'mar', caja: [0, 0, 40, 40] }]; }, 'boceto icono, pieza 1: la imagen «mar» es un JPG, sin transparencia: solo sirve de fondo, y su «caja» debe ocupar todo el dibujo ([-20,-20,40,40])'],
+    [(p) => { barco(p).caja[0] = 1800; }, 'boceto fondo, pieza 2: la imagen «barco» cae entera fuera de su dibujo ([0,0,540,675])'],
+    [({ bocetos }) => { bocetos.icono.piezas[0].caja = [20, 0, 40, 40]; }, 'boceto icono, pieza 1: la imagen «suya» cae entera fuera de su dibujo'],
+    // Una imagen con el nombre que pide el capítulo no hace de dibujo: tiene que ser la pieza de un boceto.
+    [({ cap }) => { cap.lugares[0].fondo = 'suya'; }, 'a, fondo: «suya» no es un boceto'],
+    [({ cap }) => { cap.metas[0].icono = 'barco'; }, 'meta meta, icono: «barco» no es un boceto'],
+  ];
+  // Y con el que tiene claves: `tapar` pone una imagen al final de las piezas; `delante`, delante de las cuerdas.
+  const imagenEn = (caja, resto) => ({ imagen: 'barco', caja, ...resto });
+  const tapar = (caja, resto) => ({ bocetos }) => bocetos.fondo.piezas.push(imagenEn(caja, resto));
+  const delante = (caja, resto) => ({ bocetos }) => bocetos.fondo.delante.push(imagenEn(caja, resto));
+  const TODO = [0, 0, 540, 675];
+  const erroresConClaves = [
+    [tapar([130, 330, 40, 40]), 'boceto fondo, pieza 8: la imagen «barco» tapa «argolla»'],
+    [tapar([380, 80, 40, 60]), 'boceto fondo, pieza 8: la imagen «barco» tapa «banderin-punta», «dentro-ancla»'],
+    [({ bocetos }) => { bocetos.fondo.piezas.push(bocetos.fondo.piezas.splice(1, 1)[0]); }, 'boceto fondo, pieza 7: la imagen «barco» tapa «argolla»'],
+    [({ bocetos }) => { bocetos.fondo.piezas.push({ clave: 'estrella', elipse: [200, 200, 9, 9], color: 0 }, imagenEn([180, 180, 40, 40])); }, 'boceto fondo, pieza 9: la imagen «barco» tapa «estrella»'],
+    [tapar([80, 70, 40, 50], { brilla: true }), 'boceto fondo, pieza 8: la imagen «barco» tapa «estrella»'],
+    [({ bocetos }) => { bocetos.fondo.piezas.unshift(imagenEn([130, 330, 40, 40], { brilla: true })); }, 'boceto fondo, pieza 1: la imagen «barco» tapa «argolla»'],
+    [({ bocetos }) => { bocetos.fondo.piezas[1].brilla = true; bocetos.fondo.piezas[1].caja = [280, 430, 40, 40]; }, 'boceto fondo, pieza 2: la imagen «barco» tapa el cruce de las cuerdas «larga» y «corta»'],
+    [delante([280, 430, 40, 40]), 'boceto fondo, pieza 10: la imagen «barco» tapa el cruce de las cuerdas «larga» y «corta», la cuerda «larga», la cuerda «corta»'],
+    [delante([230, 410, 40, 30]), 'boceto fondo, pieza 10: la imagen «barco» tapa la cuerda «larga»'],
+    [delante(TODO), 'boceto fondo, pieza 10: la imagen «barco» tapa «argolla», «banderin-punta», «dentro-ancla», el cruce de las cuerdas «larga» y «corta»'],
+    [({ bocetos }) => { bocetos.fondo.piezas.push({ imagen: 'mar', caja: TODO }); }, 'boceto fondo, pieza 8: la imagen «mar» es un fondo y va la primera'],
+  ];
   const probar = (lista, capitulo) => {
     for (const [estropear, esperado] of lista) {
       const prueba = capitulo();
@@ -1931,6 +2143,43 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
   probar(erroresConLlave, capituloConLlave);
   probar(erroresConCandado, capituloConCandado);
   probar(erroresConEstrellas, capituloConEstrellas);
+  probar(erroresConImagenes, capituloConImagenes);
+  probar(erroresConClaves, capituloConClaves);
+  // Imágenes que no tapan nada, aunque estén cerca de una clave o en su mismo sitio.
+  const sinTapar = {
+    'debajo de lo que brilla': tapar([80, 70, 40, 50]),
+    'de día, sobre algo que solo sale de noche': tapar([80, 70, 40, 50], { requiere: { momento: 'dia' }, brilla: true }),
+    'sobre las dos puntas de una cuerda': ({ bocetos }) => bocetos.fondo.delante.push(imagenEn([180, 380, 40, 40]), imagenEn([380, 480, 40, 40])),
+    'en las piezas, antes que las cuerdas': tapar([280, 430, 40, 40]),
+    'al lado de la argolla': tapar([165, 330, 40, 40]),
+    'un fondo de noche encima del de día': ({ bocetos }) => bocetos.fondo.piezas.splice(0, 1, { imagen: 'mar', caja: TODO }, { imagen: 'mar', caja: TODO, requiere: { momento: 'noche' } }),
+  };
+  for (const [que, poner] of Object.entries(sinTapar)) {
+    const prueba = capituloConClaves();
+    poner(prueba);
+    assert.deepEqual(revisar(prueba), [], que);
+  }
+  // Las imágenes que sobran, contando todos los capítulos. Las de otro juego no se miran.
+  const deMas = (capitulos, cambiarListas = () => {}) => {
+    const { declaradas } = capituloConImagenes();
+    cambiarListas(declaradas);
+    return imagenesQueSobran(capitulos, declaradas).map((problema) => problema.slice(0, problema.indexOf('»') + 1));
+  };
+  const conMar = capituloConImagenes();
+  conMar.bocetos.fondo.piezas.unshift({ imagen: 'mar', caja: TODO });
+  const sinImagenes = capituloDePrueba();
+  assert.deepEqual(deMas([conMar]), []);
+  assert.deepEqual(deMas([sinImagenes, conMar]), [], 'basta con que la use un capítulo');
+  assert.deepEqual(deMas([sinImagenes]), ['generadas.js, «barco»', 'generadas.js, «farol»', 'generadas.js, «mar»', 'arte.js, «suya»']);
+  // De arte.js: un dibujo de otro juego no lleva `juego`, y el de un gato de los acertijos sí puede llevarlo.
+  assert.deepEqual(deMas([conMar], ({ arte }) => { arte[1].juego = 'acertijos'; }), ['arte.js, «trucha»'], 'la pesca no la encontraría');
+  assert.deepEqual(deMas([conMar], ({ arte }) => { arte[1].juego = 'pesca'; }), ['arte.js, «trucha»']);
+  assert.deepEqual(deMas([conMar], ({ arte }) => { arte[0].juego = 'acertijo'; }), ['arte.js, «suya»']);
+  const conGato = capituloConLlave();
+  conGato.cap.lugares[0].gatos[0].imagen = 'trucha';
+  assert.deepEqual(deMas([conMar, conGato], ({ arte }) => { arte[1].juego = 'acertijos'; }), [], 'la lleva un gato');
+  conGato.cap.lugares[0].gatos[0].imagen = 'sobra';
+  assert.deepEqual(deMas([conMar, conGato], ({ generadas }) => { generadas.push({ clave: 'sobra', archivo: 'sobra.png', juego: 'acertijos' }); }), ['generadas.js, «sobra»'], 'los gatos no se hacen con IA');
   // Si lo que es de día es el cofre entero, y no solo su acción, no tapa a lo que es de noche.
   const deDiaYDeNoche = capituloConLlave();
   grupoA(deDiaYDeNoche).requiere.momento = 'noche';
@@ -1956,20 +2205,22 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     ['en una tapa, lisos', ['banderin-punta', 'banderin-recta'], [{ forma: 'punta' }, { forma: 'recta' }], []],
     ['en una tapa, uno que enseña la respuesta', ['banderin-punta', 'banderin-recta', 'dentro-pez'], [{ forma: 'punta' }, { forma: 'recta' }], ['boceto cuerda: el banderín «recta» lleva pintado «pez», y debía llevar «nada»']],
   ];
+  const unaImagen = { imagen: 'barco', caja: [0, 0, 9, 9] }; // entre las demás piezas, no cambia nada de lo que se mira
   for (const [que, claves, deberia, esperados] of malPintados) {
     const piezas = ['argolla', ...claves, undefined].map((clave) => ({ elipse: [0, 0, 9, 9], color: 0, clave }));
     assert.deepEqual(banderinesMalPintados({ cuerda: { piezas } }, 'cuerda', deberia), esperados, que);
+    assert.deepEqual(banderinesMalPintados({ cuerda: { piezas: piezas.flatMap((pieza) => [unaImagen, pieza]) } }, 'cuerda', deberia), esperados, `${que}, con imágenes en medio`);
   }
-  assert.deepEqual(banderinesMalPintados({}, 'cuerda', [punta, recta]), [], 'si ya llegó la imagen, no hay boceto que mirar');
+  assert.deepEqual(banderinesMalPintados({}, 'cuerda', [punta, recta]), [], 'si no está el boceto, ya lo dice el grupo 1');
 
   // Las estrellas de un boceto: las que pinta, entre otras piezas, y las que debería pintar.
   const pintada = ([x, y]) => ({ clave: 'estrella', puntos: [[x - 5, y - 5], [x + 5, y - 5], [x + 5, y + 5], [x - 5, y + 5]], color: 0 });
-  const conPintadas = (puntos) => ({ cielo: { piezas: [{ caja: [0, 0, 9, 9], color: 0 }, ...puntos.map(pintada)] } });
+  const conPintadas = (puntos) => ({ cielo: { piezas: [{ caja: [0, 0, 9, 9], color: 0 }, ...puntos.flatMap((punto) => [unaImagen, pintada(punto)])] } });
   const [dos, corrida] = [[[50, 50], [90, 60]], [[90, 60], [50, 70]]];
   assert.deepEqual(estrellasMalPintadas(conPintadas([...dos].reverse()), 'cielo', dos), [], 'en cualquier orden');
   assert.deepEqual(estrellasMalPintadas(conPintadas(dos.slice(1)), 'cielo', dos), ['boceto cielo: tiene pintadas 1 estrellas, y en los datos hay 2']);
   assert.deepEqual(estrellasMalPintadas(conPintadas(corrida), 'cielo', dos), ['boceto cielo: no hay ninguna estrella pintada en [50,50], donde dicen los datos']);
-  assert.deepEqual(estrellasMalPintadas({}, 'cielo', dos), [], 'si ya llegó la imagen, no hay boceto que mirar');
+  assert.deepEqual(estrellasMalPintadas({}, 'cielo', dos), [], 'si no está el boceto, ya lo dice el grupo 1');
   // Y si caben enteras, en la hoja o en el papel que haya pintado, y no se pisan. (Las pintadas de prueba miden 7 de radio.)
   const hoja = { x: 400, y: 300, ancho: 100, alto: 80 }; // su sitio en la pantalla no cuenta: el boceto se mide desde su esquina
   const conPapel = (puntos) => ({ cielo: { piezas: [{ clave: 'papel', puntos: [[20, 0], [80, 0], [80, 80], [20, 80]], color: 0 }, ...conPintadas(puntos).cielo.piezas] } });
@@ -1978,7 +2229,12 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
   assert.deepEqual(estrellasMalPuestas(conPintadas([[50, 5], [50, 76]]), 'cielo', hoja), ['boceto cielo: la estrella pintada en [50,5] no cabe entera en su dibujo (100 x 80)', 'boceto cielo: la estrella pintada en [50,76] no cabe entera en su dibujo (100 x 80)']);
   assert.deepEqual(estrellasMalPuestas(conPapel(dos), 'cielo', hoja), ['boceto cielo: la estrella pintada en [90,60] no cabe entera en el papel']);
   assert.deepEqual(estrellasMalPuestas(conPintadas([[50, 50], [60, 50]]), 'cielo', hoja), ['boceto cielo: las estrellas pintadas en [50,50] y [60,50] se pisan']);
-  assert.deepEqual(estrellasMalPuestas({}, 'cielo', hoja), [], 'si ya llegó la imagen, no hay boceto que mirar');
+  assert.deepEqual(estrellasMalPuestas({}, 'cielo', hoja), [], 'si no está el boceto, ya lo dice el grupo 1');
+  // Lo mismo si el papel o las estrellas son imágenes: cuenta su caja. (Las de aquí miden 10 de lado: también 7 de radio.)
+  const enImagenes = (puntos) => ({ cielo: { piezas: [{ clave: 'papel', imagen: 'papel', caja: [20, 0, 60, 80] }, ...puntos.map(([x, y]) => ({ clave: 'estrella', imagen: 'brillo', caja: [x - 5, y - 5, 10, 10] }))] } });
+  assert.deepEqual(estrellasMalPintadas(enImagenes(dos), 'cielo', dos), []);
+  assert.deepEqual(estrellasMalPintadas(enImagenes(corrida), 'cielo', dos), ['boceto cielo: no hay ninguna estrella pintada en [50,50], donde dicen los datos']);
+  assert.deepEqual(estrellasMalPuestas(enImagenes(dos), 'cielo', hoja), ['boceto cielo: la estrella pintada en [90,60] no cabe entera en el papel']);
 
   // Lo que queda debajo de un letrero, de la pausa o de la bandeja: qué se cambia y todos los avisos que tiene que dar.
   const tapados = [
@@ -2242,6 +2498,8 @@ grupo('8c. El recorrido avisa de lo que nunca sale', () => {
     ]],
     ['una pieza que sale al terminar sí se ve', (lugares, bocetos) => { bocetos.fondo.piezas[1].requiere = { hecho: ['hacer'] }; }, []],
     ['una pieza de un icono que no sale', (lugares, bocetos) => { bocetos.icono.piezas[0].requiere = { hecho: ['hacer'], sinHacer: ['hacer'] }; }, ['boceto icono, pieza 1: no se pinta en ninguna partida, porque nunca se cumple su «requiere»']],
+    ['una imagen que no sale', (lugares, bocetos) => { bocetos.fondo.piezas.push({ imagen: 'barco', caja: [0, 0, 9, 9], requiere: { hecho: ['hacer'], sinHacer: ['hacer'] } }); }, ['boceto fondo, pieza 3: no se pinta en ninguna partida, porque nunca se cumple su «requiere»']],
+    ['una imagen de noche sí sale', (lugares, bocetos) => { bocetos.fondo.piezas.push({ imagen: 'barco', caja: [0, 0, 9, 9], requiere: { momento: 'noche' } }); }, []],
   ];
   for (const [que, cambiar, esperados] of casos) assert.deepEqual(nuncaSale(cambiar), esperados, que);
 

@@ -16,6 +16,8 @@ export const ACERTIJOS = {
     es: 'Todavía está en blanco. Lo que parezca una pista quedará dibujado aquí.',
     en: 'Still blank. Anything that looks like a clue will be drawn here.',
   },
+  // Aviso al pie del cartel de pausa mientras haya dibujos temporales hechos con IA (ver src/comun/generadas.js).
+  'acertijos.pausa.ia': { es: 'Dibujos temporales, hechos con IA', en: 'Temporary drawings, made with AI' },
   // El cartel de final. Es provisional: el final de verdad llega en la etapa 8 (docs/motor-de-acertijos.md).
   'acertijos.fin.titulo': { es: '¡Todo listo!', en: 'All set!' },
   'acertijos.fin.texto': {

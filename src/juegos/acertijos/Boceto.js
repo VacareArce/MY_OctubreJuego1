@@ -1,7 +1,11 @@
-// Pinta los dibujos de un capítulo: la imagen, si ya existe, o su boceto hecho con formas si todavía no.
+// Pinta los dibujos de un capítulo, pieza por pieza y en orden: cada pieza es una forma hecha con código o una imagen.
+//
+// Un dibujo es siempre su lista de piezas (capitulos/capitulo-1-bocetos.js). Poner una imagen es escribirla en la lista: nunca
+// se cambia sola por otra que se llame igual, porque con ella desaparecería lo que es la clave de un acertijo.
 import Phaser from 'phaser';
 import { COLORES } from '../../comun/config.js';
 import { crucesDe, curva, tramoCerca } from './cuerdas.js';
+import { caberEnCaja } from './encaje.js';
 
 // Cómo se ven las cuerdas. Todas igual: el color no puede decir cuál es cuál.
 const CUERDA = {
@@ -17,8 +21,8 @@ const LADOS_ELIPSE = 64; // una elipse se pinta como un contorno de tantos lados
 
 const enPuntos = (lista) => lista.map(([x, y]) => new Phaser.Math.Vector2(x, y));
 
-// Pinta una pieza (una caja, una elipse, un contorno o una línea) con su relleno y su borde.
-function pintarPieza(grafico, { caja, elipse, puntos, linea, color, borde, grosor = GROSOR }) {
+// Pinta una forma (una caja, una elipse, un contorno o una línea) con su relleno y su borde.
+function pintarForma(grafico, { caja, elipse, puntos, linea, color, borde, grosor = GROSOR }) {
   if (color !== undefined) grafico.fillStyle(color);
   if (borde !== undefined) grafico.lineStyle(grosor, borde);
   if (caja) {
@@ -55,34 +59,55 @@ function pintarCuerdas(grafico, { cuerdas, cruces, suelo }) {
   }
 }
 
-// Vuelve a pintar, en un dibujo aparte, solo las piezas de un boceto que llevan `brilla`: puesto en su mismo sitio y por
-// encima del velo de la noche, se ven con su color de verdad. Con una imagen no pinta nada: lo suyo, si lo tiene, está en ella.
-// Los demás datos, como en ponerDibujo. Devuelve lo que puso.
-export function ponerBrillos(escena, clave, bocetos, { seVe = () => true } = {}) {
-  const grafico = escena.add.graphics();
-  if (escena.textures.exists(clave)) return grafico;
-  const { piezas, delante = [] } = bocetos[clave];
-  [...piezas, ...delante].filter((pieza) => pieza.brilla && seVe(pieza)).forEach((pieza) => pintarPieza(grafico, pieza));
-  return grafico;
+// Las formas seguidas se pintan juntas en un mismo «lienzo» (un Graphics de Phaser), pero una imagen es un objeto aparte: lo que
+// venga detrás de ella necesita otro lienzo, para quedar encima. Devuelve el que toca ahora en `dibujo` (un contenedor): el
+// último o, si lo último que se puso es una imagen, o todavía no hay nada, uno nuevo.
+function lienzoDe(dibujo) {
+  const ultimo = dibujo.list.at(-1);
+  if (ultimo instanceof Phaser.GameObjects.Graphics) return ultimo;
+  const lienzo = dibujo.scene.add.graphics();
+  dibujo.add(lienzo);
+  return lienzo;
 }
 
-// Pone en la escena el dibujo que se llama `clave`, con su esquina o su centro en (0, 0) según sus coordenadas.
+// Pone una imagen encima de lo que ya hay en `dibujo`, dentro de su `caja`. Si su archivo no bajó, no se pone nada: sin mirarlo
+// antes, Phaser pondría un cuadro verde.
+function ponerImagen(dibujo, { imagen: clave, caja, ancla }) {
+  const { textures, add } = dibujo.scene;
+  if (!textures.exists(clave)) return;
+  const imagen = add.image(0, 0, clave).setOrigin(0);
+  const { x, y, escala } = caberEnCaja(caja, imagen, ancla);
+  dibujo.add(imagen.setPosition(x, y).setScale(escala));
+}
+
+// Pone unas piezas en `dibujo`, en el orden de la lista: cada una queda encima de las anteriores.
+function ponerPiezas(dibujo, piezas) {
+  for (const pieza of piezas) {
+    if (pieza.imagen) ponerImagen(dibujo, pieza);
+    else pintarForma(lienzoDe(dibujo), pieza);
+  }
+}
+
+// Vuelve a poner, en un dibujo aparte, solo las piezas de un boceto que llevan `brilla`: puesto en su mismo sitio y por
+// encima del velo de la noche, se ven con su color de verdad. Los datos y lo que devuelve, como en ponerDibujo.
+export function ponerBrillos(escena, clave, bocetos, { seVe = () => true } = {}) {
+  const { piezas, delante = [] } = bocetos[clave];
+  const dibujo = escena.add.container(0, 0);
+  ponerPiezas(dibujo, [...piezas, ...delante].filter((pieza) => pieza.brilla && seVe(pieza)));
+  return dibujo;
+}
+
+// Pone en la escena el dibujo que se llama `clave`. Sus coordenadas se cuentan desde (0, 0), que es su esquina o, en un icono,
+// su centro.
 //   bocetos = los bocetos del capítulo (capitulos/capitulo-1-bocetos.js).
-//   tamano  = { ancho, alto }: a qué tamaño se pone la imagen, si la hay.
 //   seVe    = (opcional) función que recibe una pieza del boceto y dice si se pinta ahora. Sin ella se pintan
 //             todas, también las que llevan `requiere`: la escena la pasa siempre.
-//   centrado = (opcional) true para un icono: sus coordenadas se cuentan desde el centro.
-// Devuelve lo que puso, para colocarlo y ponerle escala.
-export function ponerDibujo(escena, clave, bocetos, { ancho, alto }, { seVe = () => true, centrado = false } = {}) {
-  if (escena.textures.exists(clave)) {
-    // Dentro de un contenedor, para que la escala que se le ponga después no le quite el tamaño.
-    const imagen = escena.add.image(0, 0, clave).setOrigin(centrado ? 0.5 : 0).setDisplaySize(ancho, alto);
-    return escena.add.container(0, 0, [imagen]);
-  }
-  const boceto = bocetos[clave];
-  const grafico = escena.add.graphics();
-  boceto.piezas.filter(seVe).forEach((pieza) => pintarPieza(grafico, pieza));
-  if (boceto.cuerdas) pintarCuerdas(grafico, boceto);
-  boceto.delante?.filter(seVe).forEach((pieza) => pintarPieza(grafico, pieza));
-  return grafico;
+// Devuelve un contenedor con todo dentro, para colocarlo, ponerle escala y profundidad, o meterlo en otro.
+export function ponerDibujo(escena, clave, bocetos, { seVe = () => true } = {}) {
+  const { piezas, cuerdas, cruces, suelo, delante = [] } = bocetos[clave];
+  const dibujo = escena.add.container(0, 0);
+  ponerPiezas(dibujo, piezas.filter(seVe));
+  if (cuerdas) pintarCuerdas(lienzoDe(dibujo), { cuerdas, cruces, suelo });
+  ponerPiezas(dibujo, delante.filter(seVe));
+  return dibujo;
 }

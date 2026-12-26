@@ -1,7 +1,6 @@
 // El cuaderno de los acertijos: el botón que lo abre, siempre a la vista en la barra de arriba, y la hoja con lo que ella ha dibujado.
 //
-// Qué páginas hay lo dicen las reglas (paginas). Cada una es un dibujo que se llama como dicen los datos: una imagen, si
-// el juego la tiene, o un boceto.
+// Qué páginas hay lo dicen las reglas (paginas). Cada una es un dibujo del capítulo, con el nombre que dicen los datos.
 import { ANCHO, COLORES, LETRA, estiloTexto } from '../../comun/config.js';
 import { hacerTocable } from '../../comun/interfaz.js';
 import { t } from '../../comun/idioma.js';

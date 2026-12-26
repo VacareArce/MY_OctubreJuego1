@@ -2,7 +2,7 @@
 
 El primer capítulo de «El mapa de la capitana», pensado en papel antes de construir nada. La historia completa está en [../historia.md](../historia.md).
 
-**Borrador provisional**, escrito el 2026-12-25 y revisado con dos asesores. Falta ajustarlo con mayedecolores y, sobre todo, verlo jugar por alguien que no sepa las respuestas.
+**Borrador provisional**, escrito el 2026-12-25 y revisado con dos asesores. Falta ajustarlo con mayedecolores. El 2026-12-26 lo jugó entero, sin conocer las respuestas, un agente de IA: lo que salió está en «La primera prueba», al final. Falta verlo jugar por una persona.
 
 ## De un vistazo
 
@@ -202,7 +202,56 @@ Sirve para pensar los acertijos como datos (idea 9.e):
 
 ## Dudas abiertas
 
-- **¿Es demasiado fácil?** La amarra y el rumbo se pueden acertar probando, porque solo hay tres opciones. Solo se sabe viendo jugar.
+- **¿Es demasiado fácil?** La amarra y el rumbo se pueden acertar probando, porque solo hay tres opciones. Solo se sabe viendo jugar. En la primera prueba los dos salieron a la primera y sin dudar.
 - **Ir a la hamaca cada vez** que hay que cambiar de día a noche puede cansar. Si pasa, se añade un atajo después de la primera siesta.
 - **Quién da cada pista.** Aquí la tercera es siempre de Lestat, como guiño. Falta decidir cómo se piden: tocando a un gato o con un botón.
 - **Cuatro casillas de inventario** sobran en este capítulo: solo se llevan dos cosas.
+
+## La primera prueba (2026-12-26)
+
+Con el arte temporal ya puesto (la etapa 6 del motor), el capítulo lo jugó entero un agente de IA que no podía leer ningún archivo del proyecto: solo veía la pantalla y tocaba.
+
+**No es lo mismo que una persona.** Sirve para encontrar pistas que no se leen y toques que no responden. No dice si el capítulo divierte, ni cuánto cuesta en un teléfono, ni si los controles se entienden con el dedo. Falta la prueba con una persona.
+
+### Lo que salió
+
+Terminó en unos 55 toques y sin fallar ningún acertijo.
+
+| Qué | Lo que pasó | Qué se podría hacer |
+|---|---|---|
+| El comienzo | Nadie dice qué se busca. Vio las cuerdas y supuso que había que seguirlas | Es el comienzo de verdad (etapa 8 del motor) |
+| Las tres metas | No supo qué eran hasta que se encendió la primera | Que Lois las nombre al empezar (etapa 8) |
+| La amarra | A la primera, y entendida. «Muy fácil» | Mirarlo con una persona |
+| El baúl | A la primera, y entendido: la forma dice qué banderín mirar. Fue el que más le gustó | Nada |
+| Los banderines | Los leyó desde el muelle, sin tocarlos: se ven de sobra. Por eso el cuaderno le salió en blanco cuando ya tenía la pista | Decidir: o el cuaderno los apunta al llegar al muelle, o esa página no hace falta |
+| La vela | A la primera, por la frase de la mosca. Fue lo que más le gustó después del baúl | Nada |
+| La noche | Un par de toques de duda. La resolvió por lo que dice Lestat | Nada |
+| El rumbo | A la primera. «Muy fácil»: los otros dos grupos no se parecen en nada al del mapa | Hacer los grupos más parecidos entre sí |
+| El barril y el bote | Parecen cosas que se tocan y no responden nada | Darles una frase |
+| Toques que no responden | Al cerrar el mapa la primera vez de noche, el juego no responde durante casi un segundo, mientras la hoja vuela al cuaderno (medido después: 0,87 s). Tocó una estrella del grupo bueno en ese rato y no pasó nada: una persona pensaría que no era ese | Dejar tocar mientras algo vuela, o acortar el vuelo |
+| Textos de dos líneas | Después de recoger el espejo creyó que un toque se había perdido. No se perdió: el texto tenía una segunda línea, y no notó que había cambiado | Que se note cuándo queda texto por leer y cuándo se cierra |
+| El espejo | Desaparece de la bandeja después de usarlo, sin que nadie lo diga | Una frase, o dejarlo en la bandeja |
+| La X del baúl y el camino del mapa | No supo qué significaban. No le hicieron falta | La X se explica en el comienzo (etapa 8) |
+| La cuerda deshecha | Con la vela suelta, lo que queda en lo alto del mástil parece un garabato | Redibujarla |
+| El final | Llega de golpe, justo al fijar el rumbo | Es el final de verdad (etapa 8) |
+| El estilo | Lestat es una figura plana sobre un fondo pintado, y Lois, una ficha redonda | Se resuelve con los dibujos de ella |
+
+Nada de esto se cambió todavía: es la lista para decidir.
+
+### Cómo hacerla con una persona
+
+Quince minutos, en un teléfono, con alguien que no haya visto el juego.
+
+- Darle el teléfono con la aventura abierta (`?nivel=Acertijos` en la dirección del juego) y no explicar nada.
+- No ayudar. Si pregunta, responder «¿tú qué crees?». Anotar cada vez que se le ayude.
+- Pedirle que diga en voz alta lo que piensa.
+
+Las cinco cosas que hay que mirar:
+
+1. **El primer minuto:** qué cree que tiene que hacer.
+2. **Qué toca y qué no:** si prueba la hamaca, el cuaderno y lo que lleva en la bandeja.
+3. **Si se lee en el teléfono:** los cruces de las cuerdas, los dibujos de los banderines y las estrellas.
+4. **Si relaciona un lugar con otro:** las formas de la tapa con los banderines, la lunita con la noche y el mapa con el cielo.
+5. **Dónde se cansa,** o duda de si su toque funcionó.
+
+Al terminar, preguntarle qué le gustó más, qué menos y qué no entendió.

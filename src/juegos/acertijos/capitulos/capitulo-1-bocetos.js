@@ -1,17 +1,17 @@
-// Los bocetos del capítulo 1: dibujos temporales, hechos con formas sencillas, mientras llegan los de verdad.
+// Los bocetos del capítulo 1: sus dibujos, escritos como listas de piezas, que son formas sencillas o imágenes.
 //
 // Cada boceto se busca por el nombre que pide el capítulo (`fondo` de un lugar, de una vista o de un candado; `icono` de
 // una meta o de un objeto; `dibujo` de una página del cuaderno, de un banderín o de una rueda).
-// Si el juego tiene una imagen con ese nombre (src/comun/arte.js o generadas.js), se usa la imagen y el
-// boceto se ignora: para cambiarlo por un dibujo no hay que tocar ni las zonas ni la escena.
-// Están anotados como temporales en docs/arte.md. Quien los pinta es Boceto.js.
+// Para poner una imagen se escribe como una pieza más de su lista, en vez de las formas a las que reemplaza: no hay que tocar
+// ni las zonas ni la escena. Una ilustración completa es una pieza que ocupa todo el dibujo.
+// Los que son temporales están anotados en docs/arte.md. Quien los pinta es Boceto.js.
 //
 // Las coordenadas de un lugar son las del dibujo del capítulo (540 x 675); las de una vista y las de una página, las de
 // su papel (VISTA.dibujo y HOJA.dibujo, en letreros.js). Las de un icono, y las de los dibujos de los banderines, se
 // cuentan desde su centro y caben en un cuadro de 40 x 40.
 //
 // Un boceto tiene:
-//   piezas  = formas que se pintan en orden: la primera queda al fondo.
+//   piezas  = lo que se pinta, en orden: la primera queda al fondo.
 //   cuerdas = (opcional) cuerdas que se pintan encima de las piezas, todas iguales:
 //               clave  = de qué cosa sale;
 //               hasta  = clave de la zona donde termina;
@@ -21,10 +21,19 @@
 //   suelo   = (si hay cuerdas) el color de lo que hay detrás de ellas; separa a las dos en cada cruce.
 //   delante = (opcional) piezas que se pintan encima de las cuerdas.
 //
-// Una pieza lleva una forma y sus colores:
+// Una pieza puede ser una forma con sus colores:
 //   caja: [x, y, ancho, alto], elipse: [x, y, radioX, radioY], puntos: [[x, y], …] (cerrada) o linea: [[x, y], …];
 //   color  = relleno (sin él, solo se ve el borde);
-//   borde  = color del borde o de la línea; grosor = su ancho (3 si no se dice);
+//   borde  = color del borde o de la línea; grosor = su ancho (3 si no se dice).
+// O una imagen:
+//   imagen = su clave en src/comun/generadas.js o en src/comun/arte.js, donde su línea lleva `juego: 'acertijos'`. Si es un JPG,
+//            es un fondo: ocupa todo el dibujo y va el primero, porque no deja ver nada de lo que tenga detrás;
+//   caja   = [x, y, ancho, alto]: el hueco donde va. La imagen entra entera, tan grande como quepa y sin deformarse;
+//   ancla  = (opcional) a qué lado del hueco se pega si sobra alto: 'centro' (si no se dice), 'abajo' (lo que está apoyado en
+//            el suelo) o 'arriba' (lo que cuelga). A lo ancho va siempre centrada.
+//   Si su archivo no baja, no se pinta. Lo que es la clave de un acertijo (las cuerdas, los banderines, las estrellas…) va
+//   después de las imágenes en la lista, para que ninguna lo tape.
+// Las dos pueden llevar además:
 //   clave  = (opcional) un nombre, para que el revisor la encuentre. No cambia cómo se ve;
 //   requiere = (opcional) condición para que se pinte, con los mismos campos que en capitulo-1.js, menos `usando`.
 //              Sin ella, se pinta siempre. Así algo se ve solo de noche: `requiere: { momento: 'noche' }`;
@@ -40,21 +49,19 @@ import { HOJA, puntoDeRueda, RUEDA, VISTA } from '../letreros.js';
 import { BANDERINES, EN_EL_CIELO, EN_EL_MAPA, estrellasDe, TAPA_DEL_BAUL } from './capitulo-1.js';
 
 // Los colores que no están en la paleta del juego.
-const CIELO = 0xfbe9c6;
-const MAR = 0xa9cfca;
+const CIELO = 0xfbe9c6; // el de los banderines, de cerca
+const CIELO_PINTADO = 0xc7c9c6; // los colores medios del cielo y del mar de los fondos: los que se ven por el ojo de buey
+const MAR_PINTADO = 0x859fab;
 const OLA = 0xd3e8e2;
-const MADERA = 0xe3c598; // clara, para que las cuerdas se distingan bien
-const JUNTA = 0xcaa674; // la raya entre tabla y tabla
+const MADERA = 0xd8b88c; // el color medio de las tablas del muelle (cap1-fondo-muelle.jpg)
 const POSTE = 0xa8754a;
+const SOMBRA = 0xb8986c; // la de una cosa sobre las tablas
 const SOGA = 0xf6e7c4; // el mismo color de las cuerdas (Boceto.js)
-const PARED = 0xd2ab7c; // la madera de dentro del barco, más oscura que la de la cubierta
-const TELA = 0xf3cfb8; // por dentro de la hamaca; con ella resaltan la almohada blanca y el gato gris
 const GRIS = 0xaeaaae; // el pelo de Lestat
 const NOCHE = 0x222b57; // el cielo, de noche
 const HALO = 0x46558f; // el resplandor alrededor de la luna
 const MAR_DE_NOCHE = 0x35507e;
 const LUNA = 0xfff6cf;
-const CRISTAL = 0xdff1f2; // el del espejo
 const TINTA = 0x5a3418; // los dibujos de los banderines y de las ruedas: oscuros, para que se reconozcan de lejos
 const LAPIZ = 0x6f675f; // lo que ella dibuja en el cuaderno
 const BAUL = 0x9a6236;
@@ -69,34 +76,16 @@ const RAYA_DEL_CIELO = 0x6f80c2; // la que une las estrellas de un grupo: se ve,
 const TINTA_QUE_BRILLA = 0xd2fff1; // la del mapa: pálida por dentro y, alrededor, cada vez más oscura
 const BRILLO_DE_TINTA = [0x3d5c8c, 0x55a5ab];
 
-// Las rayas entre las tablas: una línea horizontal cada tanto, de lado a lado.
-const tablas = (alturas) => alturas.map((y) => ({ linea: [[0, y], [540, y]], borde: JUNTA, grosor: 2 }));
+// La caja de una imagen que ocupa todo el dibujo de un lugar: los fondos. Con ellos, el horizonte queda en y = 130 en el muelle
+// y en 330 en la cubierta, y el piso empieza en 246, en 448 y, en el camarote, en 520.
+const TODO = [0, 0, 540, 675];
 
-// Un poste de amarre con su vuelta de cuerda. Los tres son iguales: ninguno da pistas.
-const poste = (x) => [
-  { elipse: [x, 566, 31, 12], color: POSTE, borde: COLORES.cafe },
-  { caja: [x - 31, 474, 62, 92], color: POSTE },
-  { linea: [[x - 31, 474], [x - 31, 566]], borde: COLORES.cafe },
-  { linea: [[x + 31, 474], [x + 31, 566]], borde: COLORES.cafe },
-  { elipse: [x, 474, 31, 12], color: 0xc79566, borde: COLORES.cafe },
-  { caja: [x - 36, 502, 72, 13], color: SOGA, borde: COLORES.cafe },
-  { caja: [x - 36, 517, 72, 13], color: SOGA, borde: COLORES.cafe },
-];
+// Un poste de amarre. Los tres son la misma imagen: ninguno da pistas.
+const poste = (x) => ({ imagen: 'cap1-poste', caja: [x - 44, 462, 88, 116], ancla: 'abajo' });
 
 // Las piezas de una lista, pero solo cuando se cumple una condición.
 const cuando = (requiere, piezas) => piezas.map((pieza) => ({ ...pieza, requiere }));
 const deNoche = (piezas) => cuando({ momento: 'noche' }, piezas);
-
-// Un espejo de mano, con el centro del cristal en (x, y) y el mango hacia abajo. `e` es su tamaño: con 1 cabe en un
-// icono. Va derecho, con el marco ancho y dos brillos cruzados: inclinado y con el marco fino parecía una lupa.
-const espejoDeMano = (x, y, e) => [
-  { puntos: [[x - 4, y + 12], [x + 4, y + 12], [x + 3, y + 20], [x + 5, y + 25], [x - 5, y + 25], [x - 3, y + 20]].map(([px, py]) => [x + (px - x) * e, y + (py - y) * e]), color: COLORES.rosa, borde: COLORES.cafe, grosor: 2 * e },
-  { elipse: [x, y - 15 * e, 4 * e, 3.5 * e], color: COLORES.mostaza, borde: COLORES.cafe, grosor: 2 * e },
-  { elipse: [x, y, 13 * e, 14.5 * e], color: COLORES.rosa, borde: COLORES.cafe, grosor: 2 * e },
-  { elipse: [x, y, 8.5 * e, 10 * e], color: CRISTAL, borde: COLORES.cafe, grosor: 1.5 * e },
-  { linea: [[x - 5 * e, y + 3 * e], [x + 3 * e, y - 6 * e]], borde: 0xffffff, grosor: 2.5 * e },
-  { linea: [[x - 1.5 * e, y + 6 * e], [x + 5 * e, y - 1.5 * e]], borde: 0xffffff, grosor: 1.5 * e },
-];
 
 // Un trozo de círculo cerrado: los puntos del borde entre dos ángulos, en grados (0 = derecha, 90 = abajo).
 const trozo = (x, y, radio, desde, hasta) =>
@@ -152,33 +141,24 @@ const LUNITA_DEL_MAPA = lunita(405, 100, 30);
 const PUERTO = [400, 410];
 const RUTA = [[374, 420], [316, 432], [256, 420], [214, 376], [244, 324], [304, 298], [318, 258], [276, 236], [224, 254]];
 
-// La hamaca: el borde de atrás y el de adelante, que cuelgan de los mismos dos nudos.
-const NUDOS = [[134, 336], [524, 336]];
-const ATRAS = curva([NUDOS[0], [226, 390], [329, 404], [432, 390], NUDOS[1]]);
-const ADELANTE = curva([NUDOS[0], [196, 440], [329, 494], [462, 440], NUDOS[1]]);
-const ORILLA = curva([NUDOS[0], [192, 452], [329, 512], [466, 452], NUDOS[1]]); // por fuera, la tela que cuelga
+// La orilla de delante de la hamaca, medida sobre su imagen, de izquierda a derecha. Lo que está dentro se ve solo por encima
+// de ella: `enLaHamaca` corta un contorno por ahí, para que la tela tape el resto.
+const ORILLA = [[144, 350], [160, 366], [180, 384], [200, 400], [220, 410], [240, 419], [260, 427], [280, 432], [300, 436], [340, 440]];
+const enLaHamaca = (puntos) =>
+  puntos.map(([x, y]) => {
+    const i = Math.max(1, ORILLA.findIndex(([hasta]) => x <= hasta)); // entre qué dos puntos de la orilla cae
+    const [[x0, y0], [x1, y1]] = [ORILLA[i - 1], ORILLA[i]];
+    return [x, Math.min(y, y0 + ((x - x0) * (y1 - y0)) / (x1 - x0))];
+  });
 
-// La almohada, con un piquito en cada esquina. Se escribe derecha y se gira para que siga la hamaca.
-const girar = (puntos, x, y, grados) => {
-  const [seno, coseno] = [Math.sin((grados * Math.PI) / 180), Math.cos((grados * Math.PI) / 180)];
-  return puntos.map(([dx, dy]) => [x + dx * coseno - dy * seno, y + dx * seno + dy * coseno]);
-};
-const enLaAlmohada = (puntos) => girar(curva(puntos), 455, 403, -27);
-const ALMOHADA = enLaAlmohada([[-45, -27], [-26, -24], [0, -25], [26, -24], [45, -27], [42, -12], [43, 0], [42, 12], [45, 27], [26, 24], [0, 25], [-26, 24], [-45, 27], [-42, 12], [-43, 0], [-42, -12], [-45, -27]]);
-
-const COLA = curva([[308, 428], [292, 448], [258, 456], [226, 444]]); // la cola de Lestat, sobre su cuerpo
+const COLA = curva([[300, 426], [309, 446], [304, 466], [288, 474]]); // la cola de Lestat, que cuelga por fuera
 
 // La vela del barco. Recogida, la sujetan tres vueltas de cuerda que suben hasta un mismo nudo, en el mástil.
 const VUELTAS_DE_LA_VELA = [190, 270, 350];
 const NUDO = [270, 122];
+// Los dos lazos del nudo: cada uno empieza y termina por dentro, debajo del centro del nudo, para que no se vea la unión.
+const LAZOS = [[246, 0], [294, 180]].map(([x, desde]) => trozo(0, 0, 1, desde, desde + 360).map(([px, py]) => [x + px * 16, 112 + py * 10]));
 const CUERDA_SUELTA = curva([[262, 104], [246, 122], [252, 142], [240, 160]]); // lo que queda del nudo al deshacerlo
-// Suelta, cuelga del travesaño: por los lados se mete un poco y abajo se hincha.
-const VELA_SUELTA = [
-  ...curva([[134, 177], [152, 236], [157, 296], [154, 346]]),
-  ...curva([[154, 346], [212, 362], [270, 367], [328, 362], [386, 346]]).slice(1),
-  ...curva([[386, 346], [383, 296], [388, 236], [406, 177]]).slice(1),
-];
-
 const VUELTA = curva([[-16, 12], [-2, 6], [10, -6], [0, -15], [-10, -6], [2, 6], [16, 12]]); // la cuerda del icono
 
 // Lleva unas piezas a otro sitio y a otro tamaño: su (0, 0) queda en (x, y), y miden `e` veces más.
@@ -251,8 +231,7 @@ const TELAS = [COLORES.rosa, COLORES.crema, COLORES.mostaza, COLORES.verde];
 // Una X pintada, con el centro en (x, y); `medio` es lo que mide cada brazo.
 const equis = (x, y, medio, grosor) => [-1, 1].map((lado) => ({ linea: [[x - medio, y - medio * lado], [x + medio, y + medio * lado]], borde: COLORES.rosa, grosor }));
 
-// Los contornos de la tapa del baúl: en la cubierta y de cerca.
-const TAPA_LEJOS = [[25, 522], [25, 494], ...curva([[25, 494], [58, 474], [106, 468], [154, 474], [187, 494]]), [187, 522]];
+// El contorno de la tapa del baúl, de cerca.
 const TAPA_CERCA = [[8, RUEDA.tapa], [8, 62], ...curva([[8, 62], [110, 18], [250, 4], [390, 18], [492, 62]]), [492, RUEDA.tapa]];
 
 export const BOCETOS_1 = {
@@ -261,36 +240,20 @@ export const BOCETOS_1 = {
 
   'capitulo-1-muelle': {
     piezas: [
-      { caja: [0, 0, 540, 130], color: CIELO },
-      { caja: [0, 130, 540, 120], color: MAR },
-      ...deNoche([{ caja: [0, 0, 540, 130], color: NOCHE }, { caja: [0, 130, 540, 120], color: MAR_DE_NOCHE }]),
-      { linea: [[250, 160], [280, 154], [310, 160], [340, 154]], borde: OLA },
-      { linea: [[480, 172], [505, 166], [530, 172]], borde: OLA },
-      // Las tablas del muelle.
-      { caja: [0, 246, 540, 429], color: MADERA },
-      { linea: [[0, 246], [540, 246]], borde: COLORES.cafe },
-      ...tablas([304, 362, 420, 478, 536, 594, 652]),
-      // El barco: el mástil, el casco con su franja y la argolla de donde sale su cuerda.
-      { caja: [117, 66, 10, 104], color: POSTE, borde: COLORES.cafe },
-      { puntos: [[18, 166], [226, 166], [196, 240], [52, 240]], color: COLORES.cafe },
-      { puntos: [[22, 176], [222, 176], [217, 188], [27, 188]], color: COLORES.crema },
-      { clave: 'argolla', elipse: [138, 214, 9, 9], borde: COLORES.mostaza, grosor: 4 },
+      { imagen: 'cap1-fondo-muelle', caja: TODO },
+      ...deNoche([{ caja: [0, 0, 540, 130], color: NOCHE }, { caja: [0, 130, 540, 116], color: MAR_DE_NOCHE }]),
+      { imagen: 'cap1-barco', caja: [18, 66, 208, 174], ancla: 'abajo' },
+      { imagen: 'cap1-cesta', caja: [230, 178, 80, 92], ancla: 'abajo' },
+      { imagen: 'cap1-boya', caja: [394, 144, 72, 90], ancla: 'abajo' },
+      // La argolla del bote, de donde sale su cuerda, con un filo oscuro para que se distinga del casco.
+      { elipse: [138, 219, 9, 9], borde: COLORES.cafe, grosor: 8 },
+      { clave: 'argolla', elipse: [138, 219, 9, 9], borde: COLORES.mostaza, grosor: 4 },
       // La cuerda de los banderines, del mástil hacia la derecha, y los cuatro que cuelgan de ella.
-      { linea: curva([[122, 70], [335, 69], [545, 60]]), borde: COLORES.cafe, grosor: 4 },
+      { linea: curva([[136, 71], [335, 69], [545, 60]]), borde: COLORES.cafe, grosor: 4 },
       ...BANDERINES.flatMap((uno, i) => banderin(uno, 254 + 81 * i, 66, 72, { tela: TELAS[i] })),
-      // La cesta: el asa, el tejido y la boca.
-      { elipse: [270, 210, 28, 32], borde: COLORES.cafe, grosor: 5 },
-      { puntos: [[230, 212], [310, 212], [298, 270], [242, 270]], color: COLORES.mostaza, borde: COLORES.cafe },
-      { linea: [[234, 232], [306, 232]], borde: COLORES.cafe, grosor: 2 },
-      { linea: [[238, 251], [302, 251]], borde: COLORES.cafe, grosor: 2 },
-      { elipse: [270, 212, 40, 9], color: 0xb98427, borde: COLORES.cafe },
-      // La boya, flotando: el palito, la bola y su franja.
-      { caja: [426, 144, 8, 30], color: COLORES.cafe },
-      { elipse: [430, 200, 36, 34], color: COLORES.rosa, borde: COLORES.cafe },
-      { puntos: [[395, 193], [465, 193], [465, 208], [395, 208]], color: COLORES.crema, borde: COLORES.cafe, grosor: 2 },
     ],
     cuerdas: [
-      { clave: 'barco', hasta: 'poste-3', puntos: [[138, 222], [136, 262], [185, 302], [265, 330], [352, 362], [424, 404], [440, 446], [440, 500]] },
+      { clave: 'barco', hasta: 'poste-3', puntos: [[138, 227], [136, 262], [185, 302], [265, 330], [352, 362], [424, 404], [440, 446], [440, 500]] },
       { clave: 'cesta', hasta: 'poste-2', puntos: [[270, 262], [248, 282], [185, 302], [118, 328], [106, 366], [182, 410], [252, 440], [270, 500]] },
       { clave: 'boya', hasta: 'poste-1', puntos: [[430, 232], [436, 286], [414, 334], [352, 362], [265, 384], [182, 410], [116, 440], [100, 500]] },
     ],
@@ -301,83 +264,46 @@ export const BOCETOS_1 = {
       { encima: 'boya', debajo: 'barco' },
       { encima: 'cesta', debajo: 'boya' },
     ],
-    delante: [...poste(100), ...poste(270), ...poste(440)],
+    delante: [poste(100), poste(270), poste(440)],
   },
 
   'capitulo-1-cubierta': {
     piezas: [
-      { caja: [0, 0, 540, 330], color: CIELO },
-      { caja: [0, 330, 540, 120], color: MAR },
+      { imagen: 'cap1-fondo-cubierta', caja: TODO },
       ...deNoche([
         { caja: [0, 0, 540, 330], color: NOCHE },
-        { caja: [0, 330, 540, 120], color: MAR_DE_NOCHE },
+        { caja: [0, 330, 540, 118], color: MAR_DE_NOCHE },
         ...EN_EL_CIELO.flatMap((grupo) => grupoDeEstrellas(grupo, 13, { raya: RAYA_DEL_CIELO, halos: RESPLANDOR, tinta: LUNA })).map((pieza) => ({ ...pieza, brilla: true })),
       ]),
-      { linea: [[40, 362], [75, 355], [110, 362], [145, 355]], borde: OLA },
-      { linea: [[390, 372], [425, 365], [460, 372], [495, 365]], borde: OLA },
-      // La baranda.
-      ...[30, 110, 190, 350, 430, 510].map((x) => ({ caja: [x - 7, 392, 14, 60], color: POSTE, borde: COLORES.cafe })),
-      { caja: [-6, 380, 552, 16], color: POSTE, borde: COLORES.cafe },
-      // El piso de la cubierta.
-      { caja: [0, 448, 540, 227], color: MADERA },
-      { linea: [[0, 448], [540, 448]], borde: COLORES.cafe },
-      ...tablas([494, 540, 586, 632]),
-      // La escotilla por la que se baja al camarote, abierta, con la punta de su escalera.
-      { puntos: [[385, 515], [495, 515], [509, 567], [371, 567]], color: COLORES.cafe },
-      { puntos: [[394, 523], [486, 523], [497, 559], [383, 559]], color: 0x4f2f1b },
-      ...[418, 454].map((x) => ({ caja: [x, 502, 8, 56], color: POSTE })),
-      ...[514, 530, 546].map((y) => ({ caja: [418, y, 44, 6], color: POSTE })),
-      // Un barril, a la derecha, al pie de la baranda.
-      { puntos: [...curva([[464, 426], [454, 466], [464, 508]]), ...curva([[528, 508], [538, 466], [528, 426]])], color: POSTE, borde: COLORES.cafe },
-      { linea: [[458, 446], [534, 446]], borde: COLORES.cafe, grosor: 4 },
-      { linea: [[458, 488], [534, 488]], borde: COLORES.cafe, grosor: 4 },
-      { elipse: [496, 426, 32, 9], color: 0xc79566, borde: COLORES.cafe },
-      // El baúl, a la izquierda. Abierto, se ve la tapa por dentro y el fondo vacío.
-      ...cuando({ hecho: ['abrir-baul'] }, [
-        { puntos: [[25, 522], [34, 456], [178, 456], [187, 522]], color: BAUL, borde: COLORES.cafe },
-        { puntos: [[38, 514], [45, 466], [167, 466], [174, 514]], color: BAUL_POR_DENTRO },
-      ]),
-      { caja: [25, 522, 162, 68], color: BAUL, borde: COLORES.cafe },
-      { linea: [[25, 556], [187, 556]], borde: BAUL_POR_DENTRO, grosor: 2 },
-      ...cuando({ hecho: ['abrir-baul'] }, [{ puntos: [[36, 522], [176, 522], [168, 534], [44, 534]], color: BAUL_POR_DENTRO }]),
-      ...cuando({ sinHacer: ['abrir-baul'] }, [
-        { puntos: TAPA_LEJOS, color: BAUL, borde: COLORES.cafe },
-        ...equis(106, 495, 13, 8),
-      ]),
-      ...[31, 169].map((x) => ({ caja: [x, 524, 12, 65], color: COLORES.mostaza, borde: COLORES.cafe, grosor: 2 })),
-      ...cuando({ sinHacer: ['abrir-baul'] }, [
-        { elipse: [106, 525, 8, 11], borde: COLORES.cafe, grosor: 5 },
-        { caja: [91, 526, 30, 24], color: COLORES.mostaza, borde: COLORES.cafe },
-      ]),
-      // El mástil y su travesaño.
-      { caja: [256, 84, 28, 426], color: POSTE, borde: COLORES.cafe },
-      { elipse: [270, 510, 30, 9], color: POSTE, borde: COLORES.cafe },
-      { caja: [122, 164, 296, 14], color: POSTE, borde: COLORES.cafe },
-      // La vela recogida, con sus vueltas de cuerda y el nudo que las sujeta todas.
+      { imagen: 'cap1-baranda', caja: [-6, 380, 552, 76], ancla: 'arriba' },
+      { imagen: 'cap1-barril', caja: [455, 407, 84, 96], ancla: 'abajo' },
+      // La escotilla por la que se baja al camarote, abierta.
+      { imagen: 'cap1-escotilla', caja: [364, 491, 138, 92] },
+      // El baúl, a la izquierda. La base mide lo mismo cerrado que abierto: solo cambia la tapa.
+      ...cuando({ sinHacer: ['abrir-baul'] }, [{ imagen: 'cap1-baul-cerrado', caja: [31, 462, 150, 128], ancla: 'abajo' }]),
+      ...cuando({ hecho: ['abrir-baul'] }, [{ imagen: 'cap1-baul-abierto', caja: [31, 431, 150, 159], ancla: 'abajo' }]),
+      // El mástil, con su sombra en el piso: sin ella parecía flotar.
+      { elipse: [272, 512, 37, 9], color: SOMBRA },
+      { imagen: 'cap1-mastil', caja: [122, 84, 296, 435] },
+      // La vela recogida: el rollo de tela y, encima, sus vueltas de cuerda y el nudo que las sujeta todas.
       ...cuando({ sinHacer: ['soltar-vela'] }, [
-        { elipse: [270, 198, 138, 24], color: COLORES.crema, borde: COLORES.cafe },
+        { imagen: 'cap1-vela-recogida', caja: [132, 174, 276, 66] },
         ...VUELTAS_DE_LA_VELA.flatMap((x) => [
-          { linea: [NUDO, [x, 168]], borde: COLORES.cafe, grosor: 8 },
-          { linea: [NUDO, [x, 168]], borde: SOGA, grosor: 4 },
-          { caja: [x - 6, 168, 12, 54], color: SOGA, borde: COLORES.cafe, grosor: 2 },
+          { linea: [NUDO, [x, 172]], borde: COLORES.cafe, grosor: 8 },
+          { linea: [NUDO, [x, 172]], borde: SOGA, grosor: 4 },
+          { caja: [x - 6, 170, 12, 73], color: SOGA, borde: COLORES.cafe, grosor: 2 },
         ]),
-        // (el nudo: dos lazos, las dos puntas y el centro)
+        // (el nudo: dos lazos, las dos puntas y el centro. Los lazos son solo un trazo ancho: por el hueco se ve lo de detrás)
         { linea: [[262, 124], [248, 146]], borde: COLORES.cafe, grosor: 9 },
         { linea: [[278, 124], [292, 146]], borde: COLORES.cafe, grosor: 9 },
         { linea: [[262, 124], [249, 144]], borde: SOGA, grosor: 4 },
         { linea: [[278, 124], [291, 144]], borde: SOGA, grosor: 4 },
-        { elipse: [246, 112, 19, 13], color: SOGA, borde: COLORES.cafe },
-        { elipse: [294, 112, 19, 13], color: SOGA, borde: COLORES.cafe },
-        ...[246, 294].map((x) => ({ elipse: [x, 112, 9, 5], color: CIELO, borde: COLORES.cafe, grosor: 2 })),
+        ...LAZOS.flatMap((puntos) => [{ puntos, borde: COLORES.cafe, grosor: 9 }, { puntos, borde: SOGA, grosor: 4 }]),
         { elipse: [...NUDO, 14, 13], color: SOGA, borde: COLORES.cafe },
       ]),
-      // (de noche, por dentro de los lazos también se ve el cielo oscuro)
-      ...cuando({ momento: 'noche', sinHacer: ['soltar-vela'] }, [246, 294].map((x) => ({ elipse: [x, 112, 8, 4], color: NOCHE }))),
       // La vela suelta, y la cuerda deshecha que queda colgando del mástil.
       ...cuando({ hecho: ['soltar-vela'] }, [
-        { puntos: VELA_SUELTA, color: COLORES.crema, borde: COLORES.cafe },
-        { linea: curva([[152, 236], [270, 246], [388, 236]]), borde: JUNTA, grosor: 2 },
-        { linea: curva([[157, 296], [270, 310], [383, 296]]), borde: JUNTA, grosor: 2 },
+        { imagen: 'cap1-vela-suelta', caja: [134, 169, 272, 190], ancla: 'arriba' },
         { linea: CUERDA_SUELTA, borde: COLORES.cafe, grosor: 8 },
         { linea: CUERDA_SUELTA, borde: SOGA, grosor: 4 },
       ]),
@@ -386,61 +312,40 @@ export const BOCETOS_1 = {
 
   'capitulo-1-camarote': {
     piezas: [
-      // La pared de tablas y el piso.
-      { caja: [0, 0, 540, 520], color: PARED },
-      ...[60, 120, 180, 240, 300, 360, 420, 480].map((x) => ({ linea: [[x, 0], [x, 520]], borde: 0xbd9464, grosor: 2 })),
-      { caja: [0, 520, 540, 155], color: MADERA },
-      { linea: [[0, 520], [540, 520]], borde: COLORES.cafe },
-      ...tablas([566, 612, 658]),
-      // La escalera por la que se sube a la cubierta.
-      ...[150, 200, 250, 300, 350, 400, 450, 500].map((y) => ({ caja: [36, y, 72, 10], color: POSTE, borde: COLORES.cafe, grosor: 2 })),
-      ...[28, 104].map((x) => ({ caja: [x, 60, 12, 482], color: POSTE, borde: COLORES.cafe })),
-      // El ojo de buey, de día: el cielo, el sol y el mar.
-      { elipse: [330, 214, 62, 62], color: CIELO },
-      { elipse: [352, 190, 17, 17], color: COLORES.mostaza },
-      { puntos: trozo(330, 214, 62, 15, 165), color: MAR },
-      { linea: [[292, 246], [306, 242], [320, 246], [334, 242]], borde: OLA },
+      { imagen: 'cap1-fondo-camarote', caja: TODO },
+      // Lo que se ve por el ojo de buey, de día: el cielo, el sol y el mar.
+      { elipse: [330, 214, 60, 60], color: CIELO_PINTADO },
+      { elipse: [348, 194, 14, 14], color: COLORES.mostaza },
+      { puntos: trozo(330, 214, 60, 12, 168), color: MAR_PINTADO },
+      { linea: [[302, 240], [314, 236], [326, 240], [338, 236]], borde: OLA },
       // De noche, encima: el cielo oscuro, la luna y su brillo en el mar.
       ...deNoche([
-        { elipse: [330, 214, 62, 62], color: NOCHE },
-        { elipse: [346, 192, 32, 32], color: HALO },
-        { elipse: [346, 192, 23, 23], color: LUNA },
-        { puntos: trozo(330, 214, 62, 15, 165), color: MAR_DE_NOCHE },
-        ...[[238, 17], [247, 11], [256, 6]].map(([y, medio]) => ({ linea: [[346 - medio, y], [346 + medio, y]], borde: LUNA })),
+        { elipse: [330, 214, 60, 60], color: NOCHE },
+        { elipse: [342, 196, 26, 26], color: HALO },
+        { elipse: [342, 196, 18, 18], color: LUNA },
+        { puntos: trozo(330, 214, 60, 12, 168), color: MAR_DE_NOCHE },
+        ...[[234, 14], [242, 9], [250, 5]].map(([y, medio]) => ({ linea: [[342 - medio, y], [342 + medio, y]], borde: LUNA })),
       ]),
-      // El marco del ojo de buey, con sus tornillos.
-      { elipse: [330, 214, 70, 70], borde: COLORES.mostaza, grosor: 16 },
-      { elipse: [330, 214, 79, 79], borde: COLORES.cafe },
-      { elipse: [330, 214, 61, 61], borde: COLORES.cafe },
-      ...[45, 135, 225, 315].map((giro) => ({ elipse: [...trozo(330, 214, 70, giro, giro)[0], 4, 4], color: COLORES.cafe })),
-      // Las dos cuerdas de las que cuelga la hamaca.
-      { linea: [[126, 296], NUDOS[0]], borde: COLORES.cafe, grosor: 7 },
-      { linea: [[532, 296], NUDOS[1]], borde: COLORES.cafe, grosor: 7 },
-      // La hamaca: la tela que cuelga por fuera y, encima, el hueco donde se duerme.
-      { puntos: [...ORILLA, ...[...ATRAS].reverse()], color: COLORES.rosa, borde: COLORES.cafe },
-      { puntos: [...ATRAS, ...[...ADELANTE].reverse()], color: TELA, borde: COLORES.cafe },
-      // La mitad libre: una almohada vacía.
-      { puntos: ALMOHADA, color: 0xffffff, borde: COLORES.cafe },
-      // (los pliegues de las esquinas y el hueco de la cabeza)
-      ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([h, v]) => ({ linea: enLaAlmohada([[h * 38, v * 21], [h * 27, v * 13]]), borde: JUNTA, grosor: 2 })),
-      { linea: enLaAlmohada([[-14, -3], [0, 5], [14, -3]]), borde: JUNTA, grosor: 2 },
-      // Lestat, dormido en la otra mitad: el cuerpo, la cola que lo rodea, las orejas, la cabeza y la cara.
-      { elipse: [252, 420, 62, 38], color: GRIS, borde: COLORES.cafe },
-      { linea: COLA, borde: COLORES.cafe, grosor: 19 },
-      { linea: COLA, borde: GRIS, grosor: 13 },
-      { puntos: [[166, 392], [170, 362], [190, 378]], color: GRIS, borde: COLORES.cafe },
-      { puntos: [[204, 376], [224, 362], [226, 392]], color: GRIS, borde: COLORES.cafe },
-      { elipse: [197, 402, 36, 30], color: GRIS, borde: COLORES.cafe },
-      { linea: [[176, 402], [182, 406], [188, 402]], borde: COLORES.cafe },
-      { linea: [[204, 402], [210, 406], [216, 402]], borde: COLORES.cafe },
-      { elipse: [196, 412, 4, 3], color: COLORES.cafe },
+      { imagen: 'cap1-ojo-de-buey', caja: [250, 134, 160, 160] },
+      { imagen: 'cap1-hamaca', caja: [99, 290, 460, 212] },
+      // Lestat, dormido en la mitad izquierda: la cola, que cuelga por fuera, el cuerpo, que se hunde en la tela, las orejas, la
+      // cabeza, apoyada en la orilla, y la cara.
+      { linea: COLA, borde: COLORES.cafe, grosor: 17 },
+      { elipse: [...COLA.at(-1), 8.5, 8.5], color: COLORES.cafe },
+      { linea: COLA, borde: GRIS, grosor: 11 },
+      { elipse: [...COLA.at(-1), 5.5, 5.5], color: GRIS },
+      { puntos: enLaHamaca(trozo(0, 0, 1, 0, 360).map(([x, y]) => [268 + x * 58, 412 + y * 38])), color: GRIS, borde: COLORES.cafe },
+      { puntos: [[181, 375], [185, 345], [205, 361]], color: GRIS, borde: COLORES.cafe },
+      { puntos: [[219, 359], [239, 345], [241, 375]], color: GRIS, borde: COLORES.cafe },
+      { elipse: [212, 385, 34, 28], color: GRIS, borde: COLORES.cafe },
+      { linea: [[191, 385], [197, 389], [203, 385]], borde: COLORES.cafe },
+      { linea: [[219, 385], [225, 389], [231, 385]], borde: COLORES.cafe },
+      { elipse: [211, 395, 4, 3], color: COLORES.cafe },
       // «Zzz»: se entiende en cualquier idioma.
-      ...[[212, 340, 9], [228, 318, 12], [248, 290, 16]].map(([x, y, lado]) => ({ linea: [[x, y], [x + lado, y], [x, y + lado], [x + lado, y + lado]], borde: COLORES.cafe })),
+      ...[[214, 326, 9], [230, 304, 12], [250, 276, 16]].map(([x, y, lado]) => ({ linea: [[x, y], [x + lado, y], [x, y + lado], [x + lado, y + lado]], borde: COLORES.crema })),
       // La mesa, delante de todo, y el espejo de mano mientras no se recoja.
-      ...[440, 516].map((x) => ({ caja: [x - 5, 552, 10, 50], color: POSTE, borde: COLORES.cafe })),
-      { puntos: [[440, 534], [524, 534], [536, 552], [428, 552]], color: 0xc79566, borde: COLORES.cafe },
-      { caja: [428, 552, 108, 9], color: POSTE, borde: COLORES.cafe },
-      ...cuando({ sinHacer: ['recoger-espejo'] }, espejoDeMano(482, 505, 1.6)),
+      { imagen: 'cap1-mesa', caja: [428, 534, 108, 76], ancla: 'abajo' },
+      ...cuando({ sinHacer: ['recoger-espejo'] }, [{ imagen: 'cap1-espejo', caja: [466, 477, 32, 64], ancla: 'abajo' }]),
     ],
   },
 
@@ -523,7 +428,7 @@ export const BOCETOS_1 = {
   },
 
   // El espejo de mano, en la bandeja.
-  'objeto-espejo': { piezas: espejoDeMano(0, -4, 0.85) },
+  'objeto-espejo': { piezas: [{ imagen: 'cap1-espejo', caja: [-20, -19, 40, 38] }] },
 
   // El mapa, en la bandeja: un papel enrollado por arriba y por abajo, en blanco salvo una lunita en una esquina.
   'objeto-mapa': {

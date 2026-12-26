@@ -25,6 +25,11 @@
 //   ¿Dónde están los gatos? (del mismo tamaño que el recorte del gato al que reemplazan):
 //     'recorte-hueco-burla', 'recorte-hueco-sorpresa', 'recorte-banca-burla', 'recorte-banca-sorpresa'
 //
+// La aventura de acertijos es distinta: ahí un dibujo no reemplaza a nada por llamarse igual. Se usa donde lo nombra una
+// pieza de sus bocetos (src/juegos/acertijos/capitulos/capitulo-1-bocetos.js), y su línea lleva además `juego: 'acertijos'`,
+// para que se baje al entrar en esa aventura y no al arrancar el juego. Los demás dibujos no llevan `juego`: con él, los otros
+// juegos no los encontrarían.
+//
 // Un dibujo para algo que el juego todavía no reconoce pide, además, enseñarle a la escena a usarlo.
 
 export const ARTE = [];

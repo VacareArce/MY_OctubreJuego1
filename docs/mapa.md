@@ -19,6 +19,7 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
   - `generadas.js` — Imágenes adicionales (no son ilustraciones originales de mayedecolores): elementos generados a partir de su estilo para lo que no existe en sus dibujos.
   - `idioma.js` — El idioma del juego: cuál está elegido, cómo cambiarlo y la función t() que devuelve cada texto en ese idioma.
   - `ilustraciones.js` — Lista de las ilustraciones de mayedecolores que carga el juego.
+  - `imagenes.js` — Pide las imágenes que se declaran en listas aparte, el arte nuevo (arte.js) y las generadas con IA (generadas.js): casi todas al arrancar, y las de los acertijos al entrar en ellos.
   - `interfaz.js` — Piezas de interfaz que se repiten: botones y rótulos de papel.
   - `listaCalcomanias.js` — Calcomanías: recortes ovalados de las ilustraciones, con borde blanco, que se usan como personajes y objetos en los niveles 2 a 5.
   - `progreso.js` — Guarda en el navegador qué minijuegos ya se completaron y hasta qué nivel se llegó.
@@ -39,11 +40,11 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
   - **acertijos/**
     - `Acertijos.js` — Escena de la aventura de acertijos: dibuja lo que dice el estado de la partida y responde a los toques.
     - `Bandeja.js` — La bandeja de los acertijos: lo que se lleva, en casillas, y cuál de esos objetos está seleccionado para usarlo.
-    - `Boceto.js` — Pinta los dibujos de un capítulo: la imagen, si ya existe, o su boceto hecho con formas si todavía no.
+    - `Boceto.js` — Pinta los dibujos de un capítulo, pieza por pieza y en orden: cada pieza es una forma hecha con código o una imagen.
     - `Candado.js` — El candado de ruedas, de cerca: cada rueda enseña un dibujo y pasa al siguiente al tocarla, y un botón prueba a abrirlo.
     - `Cuaderno.js` — El cuaderno de los acertijos: el botón que lo abre, siempre a la vista en la barra de arriba, y la hoja con lo que ella ha dibujado.
     - `cuerdas.js` — Las cuerdas de un boceto: calcula su curva, dónde se cruzan y el tramo que se repinta en cada cruce.
-    - `encaje.js` — El encaje: pasa las coordenadas del dibujo de un capítulo a la pantalla, y las de la pantalla al dibujo.
+    - `encaje.js` — El encaje: pasa las coordenadas del dibujo de un capítulo a la pantalla y al revés, y calcula cómo cabe una imagen en su caja.
     - `guardado.js` — El guardado de los acertijos en el navegador (localStorage): siempre devuelve una partida válida al cargar.
     - `letreros.js` — Los letreros de las salidas, los botones de arriba, la bandeja y las vistas de cerca de los acertijos: dónde van y qué parte de la pantalla responde por ellos.
     - `movimiento.js` — Mueve una cosa de un punto a otro en un arco: lo usan los objetos que vuelan a la bandeja y el gato que salta.
@@ -51,7 +52,7 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
     - `reglas.js` — Las reglas de los acertijos: qué se puede hacer en un capítulo y qué pasa al tocar cada cosa.
     - `Vista.js` — Una vista de cerca: un papel grande por encima del lugar, con su dibujo y una fila de botones.
     - **capitulos/**
-      - `capitulo-1-bocetos.js` — Los bocetos del capítulo 1: dibujos temporales, hechos con formas sencillas, mientras llegan los de verdad.
+      - `capitulo-1-bocetos.js` — Los bocetos del capítulo 1: sus dibujos, escritos como listas de piezas, que son formas sencillas o imágenes.
       - `capitulo-1.js` — Los datos del capítulo 1 de la aventura de acertijos, «Antes de zarpar»: sus lugares, sus objetos, lo que se toca y sus metas.
   - **aventura/**
     - `Aventura.js` — Escena de la campaña: la aventura de los encargos, que dibuja lo que dice el estado guardado.
@@ -121,6 +122,7 @@ Cada archivo con la frase de su primera línea. Si creas un archivo, empieza por
   - `preparar_cuerpos.py` — Prepara el cuerpo articulado de la protagonista (día 13: cuerpo entero; día 6: de la cintura para arriba).
   - `preparar_dia01.py` — Prepara las piezas del día 1 para el nivel «Atrapa a los gatos».
   - `preparar_escenarios.py` — Quita los gatos pintados de las ilustraciones que usa el nivel 1.
+  - `recortar_lamina.py` — Recorta los objetos de una lámina hecha con IA sobre fondo verde y guarda cada uno suelto, con fondo transparente.
   - `regenerar.py` — Regenera las imágenes derivadas, todas o solo las de unos días, en el orden correcto.
   - `ver_recortes.py` — Muestra, ampliados y con cuadrícula, los recortes del brazo de un día y avisa si en reposo no coinciden con el dibujo.
 
