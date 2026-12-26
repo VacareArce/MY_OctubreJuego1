@@ -24,19 +24,19 @@ Se suma un músico. Hoy el juego no tiene ningún sonido.
 - **Cómo se sabe que está:** él tiene la guía (`docs/sonido.md`), está hablado lo de «Para hablar con él» y existe una primera pieza para oírla en un teléfono.
 - **Ya está preparado dónde entra el sonido** (10.a, en el carril de código): con una pieza suya en la mano, se sigue «Agregar un sonido», en `docs/guia.md`.
 
-### Código · 9.e: el motor de los acertijos, etapa 2
+### Código · 9.e: el motor de los acertijos, etapa 3
 
 El plan completo, con sus nueve etapas, está en `docs/motor-de-acertijos.md`. Aprobado el 2026-12-25.
 
-**La etapa 1 (el esqueleto y la amarra) se hizo el 2026-12-25. Falta probarla en un teléfono de verdad.**
+**Las etapas 1 (el esqueleto y la amarra) y 2 (el día y la noche) se hicieron el 2026-12-25. Falta probarlas en un teléfono de verdad,** sobre todo para saber si se entiende sin ayuda que la hamaca se puede tocar.
 
-**La etapa 2 (el día y la noche) se hizo el 2026-12-25. Falta probarla en un teléfono de verdad,** sobre todo para saber si se entiende sin ayuda que la hamaca se puede tocar. La construyó un agente, la leyó un revisor y se jugó entera en el navegador, de día y de noche. Lo que sigue es la etapa 3: la bandeja y el espejo.
+**La etapa 3 (la vela: la bandeja y el espejo) se hizo el 2026-12-25. Falta probarla en un teléfono de verdad,** sobre todo para saber si se entiende sin ayuda que un objeto se toca primero en la bandeja. La construyó un agente, la leyó un revisor y se jugó entera en el navegador. Lo que sigue es la etapa 4: el baúl, con el candado y el cuaderno.
 
-La ficha de la etapa 2:
+La ficha de la etapa 3:
 
-- **Qué cambia para quien juega:** todavía nada desde el menú. Abriendo el juego con `?nivel=Acertijos` hay un lugar más, el camarote, donde Lestat duerme en media hamaca. Acostarse en la otra mitad cambia el día por la noche, y al revés: de noche los lugares se ven a través de un velo azul. Al recargar, sigue siendo la hora que era.
-- **Qué queda fuera:** los objetos y la bandeja, el candado, el cuaderno, el mapa, las estrellas, las pistas, el final de verdad, la entrada en el menú y los dibujos.
-- **Cómo se sabe que está:** `npm run comprobar` pasa; el revisor recorre todas las partidas posibles, demuestra que desde cualquier punto se llega al final y detecta un atasco puesto a propósito; se ve que en la hamaca hay sitio; la amarra se resuelve igual de día que de noche; y se juega en tamaño de teléfono y en los dos idiomas.
+- **Qué cambia para quien juega:** todavía nada desde el menú. Abriendo el juego con `?nivel=Acertijos` hay un primer objeto, el espejo del camarote, y una bandeja abajo donde se ve lo que se lleva. Para usarlo se toca en la bandeja y después se toca dónde. De día, en la cubierta, la luz del espejo hace saltar a Lois: si se apunta al nudo de la vela, lo deshace. Es el segundo acertijo, y ahora el capítulo tiene dos metas.
+- **Qué queda fuera:** el candado, el cuaderno, el mapa, las estrellas, las pistas, el final de verdad, la entrada en el menú y los dibujos.
+- **Cómo se sabe que está:** `npm run comprobar` pasa; el revisor sigue recorriendo todas las partidas posibles, ahora con objetos, y comprueba que nunca se llevan más cosas de las que caben; de noche el espejo no da luz; apuntar a un sitio equivocado responde y no rompe nada; y se juega en tamaño de teléfono y en los dos idiomas.
 
 ### Esperando un teléfono · 10.a: la tubería del sonido
 

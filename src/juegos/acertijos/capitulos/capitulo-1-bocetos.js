@@ -1,6 +1,6 @@
 // Los bocetos del capítulo 1: dibujos temporales, hechos con formas sencillas, mientras llegan los de verdad.
 //
-// Cada boceto se busca por el nombre que pide el capítulo (`fondo` de un lugar o `icono` de una meta).
+// Cada boceto se busca por el nombre que pide el capítulo (`fondo` de un lugar, o `icono` de una meta o de un objeto).
 // Si el juego tiene una imagen con ese nombre (src/comun/arte.js o generadas.js), se usa la imagen y el
 // boceto se ignora: para cambiarlo por un dibujo no hay que tocar ni las zonas ni la escena.
 // Están anotados como temporales en docs/arte.md. Quien los pinta es Boceto.js.
@@ -24,8 +24,8 @@
 //   color  = relleno (sin él, solo se ve el borde);
 //   borde  = color del borde o de la línea; grosor = su ancho (3 si no se dice);
 //   clave  = (opcional) un nombre, para que el revisor la encuentre. No cambia cómo se ve;
-//   requiere = (opcional) condición para que se pinte, con los mismos campos que en capitulo-1.js. Sin ella, se
-//              pinta siempre. Así algo se ve solo de noche: `requiere: { momento: 'noche' }`.
+//   requiere = (opcional) condición para que se pinte, con los mismos campos que en capitulo-1.js, menos `usando`.
+//              Sin ella, se pinta siempre. Así algo se ve solo de noche: `requiere: { momento: 'noche' }`.
 //
 // De noche, todo el dibujo se ve a través de un velo azul (Acertijos.js): una pieza que solo sale de noche
 // también queda detrás de él, así que su color se elige más vivo de lo que se quiere ver.
@@ -47,6 +47,7 @@ const NOCHE = 0x222b57; // el cielo, de noche
 const HALO = 0x46558f; // el resplandor alrededor de la luna
 const MAR_DE_NOCHE = 0x35507e;
 const LUNA = 0xfff6cf;
+const CRISTAL = 0xdff1f2; // el del espejo
 
 // Las rayas entre las tablas: una línea horizontal cada tanto, de lado a lado.
 const tablas = (alturas) => alturas.map((y) => ({ linea: [[0, y], [540, y]], borde: JUNTA, grosor: 2 }));
@@ -62,8 +63,20 @@ const poste = (x) => [
   { caja: [x - 36, 517, 72, 13], color: SOGA, borde: COLORES.cafe },
 ];
 
-// Las piezas de una lista, pero solo de noche.
-const deNoche = (piezas) => piezas.map((pieza) => ({ ...pieza, requiere: { momento: 'noche' } }));
+// Las piezas de una lista, pero solo cuando se cumple una condición.
+const cuando = (requiere, piezas) => piezas.map((pieza) => ({ ...pieza, requiere }));
+const deNoche = (piezas) => cuando({ momento: 'noche' }, piezas);
+
+// Un espejo de mano, con el centro del cristal en (x, y) y el mango hacia abajo. `e` es su tamaño: con 1 cabe en un
+// icono. Va derecho, con el marco ancho y dos brillos cruzados: inclinado y con el marco fino parecía una lupa.
+const espejoDeMano = (x, y, e) => [
+  { puntos: [[x - 4, y + 12], [x + 4, y + 12], [x + 3, y + 20], [x + 5, y + 25], [x - 5, y + 25], [x - 3, y + 20]].map(([px, py]) => [x + (px - x) * e, y + (py - y) * e]), color: COLORES.rosa, borde: COLORES.cafe, grosor: 2 * e },
+  { elipse: [x, y - 15 * e, 4 * e, 3.5 * e], color: COLORES.mostaza, borde: COLORES.cafe, grosor: 2 * e },
+  { elipse: [x, y, 13 * e, 14.5 * e], color: COLORES.rosa, borde: COLORES.cafe, grosor: 2 * e },
+  { elipse: [x, y, 8.5 * e, 10 * e], color: CRISTAL, borde: COLORES.cafe, grosor: 1.5 * e },
+  { linea: [[x - 5 * e, y + 3 * e], [x + 3 * e, y - 6 * e]], borde: 0xffffff, grosor: 2.5 * e },
+  { linea: [[x - 1.5 * e, y + 6 * e], [x + 5 * e, y - 1.5 * e]], borde: 0xffffff, grosor: 1.5 * e },
+];
 
 // Un trozo de círculo cerrado: los puntos del borde entre dos ángulos, en grados (0 = derecha, 90 = abajo).
 const trozo = (x, y, radio, desde, hasta) =>
@@ -87,6 +100,17 @@ const enLaAlmohada = (puntos) => girar(curva(puntos), 455, 403, -27);
 const ALMOHADA = enLaAlmohada([[-45, -27], [-26, -24], [0, -25], [26, -24], [45, -27], [42, -12], [43, 0], [42, 12], [45, 27], [26, 24], [0, 25], [-26, 24], [-45, 27], [-42, 12], [-43, 0], [-42, -12], [-45, -27]]);
 
 const COLA = curva([[308, 428], [292, 448], [258, 456], [226, 444]]); // la cola de Lestat, sobre su cuerpo
+
+// La vela del barco. Recogida, la sujetan tres vueltas de cuerda que suben hasta un mismo nudo, en el mástil.
+const VUELTAS_DE_LA_VELA = [190, 270, 350];
+const NUDO = [270, 122];
+const CUERDA_SUELTA = curva([[262, 104], [246, 122], [252, 142], [240, 160]]); // lo que queda del nudo al deshacerlo
+// Suelta, cuelga del travesaño: por los lados se mete un poco y abajo se hincha.
+const VELA_SUELTA = [
+  ...curva([[134, 177], [152, 236], [157, 296], [154, 346]]),
+  ...curva([[154, 346], [212, 362], [270, 367], [328, 362], [386, 346]]).slice(1),
+  ...curva([[386, 346], [383, 296], [388, 236], [406, 177]]).slice(1),
+];
 
 const VUELTA = curva([[-16, 12], [-2, 6], [10, -6], [0, -15], [-10, -6], [2, 6], [16, 12]]); // la cuerda del icono
 
@@ -150,12 +174,42 @@ export const BOCETOS_1 = {
       { puntos: [[394, 523], [486, 523], [497, 559], [383, 559]], color: 0x4f2f1b },
       ...[418, 454].map((x) => ({ caja: [x, 502, 8, 56], color: POSTE })),
       ...[514, 530, 546].map((y) => ({ caja: [418, y, 44, 6], color: POSTE })),
-      // El mástil, su travesaño y la vela recogida, atada con tres cuerdas.
-      { caja: [256, 90, 28, 420], color: POSTE, borde: COLORES.cafe },
+      // Un barril, a la izquierda.
+      { puntos: [...curva([[56, 506], [46, 546], [56, 588]]), ...curva([[120, 588], [130, 546], [120, 506]])], color: POSTE, borde: COLORES.cafe },
+      { linea: [[50, 526], [126, 526]], borde: COLORES.cafe, grosor: 4 },
+      { linea: [[50, 568], [126, 568]], borde: COLORES.cafe, grosor: 4 },
+      { elipse: [88, 506, 32, 9], color: 0xc79566, borde: COLORES.cafe },
+      // El mástil y su travesaño.
+      { caja: [256, 84, 28, 426], color: POSTE, borde: COLORES.cafe },
       { elipse: [270, 510, 30, 9], color: POSTE, borde: COLORES.cafe },
       { caja: [122, 164, 296, 14], color: POSTE, borde: COLORES.cafe },
-      { elipse: [270, 198, 138, 24], color: COLORES.crema, borde: COLORES.cafe },
-      ...[190, 270, 350].map((x) => ({ caja: [x - 6, 168, 12, 54], color: SOGA, borde: COLORES.cafe, grosor: 2 })),
+      // La vela recogida, con sus vueltas de cuerda y el nudo que las sujeta todas.
+      ...cuando({ sinHacer: ['soltar-vela'] }, [
+        { elipse: [270, 198, 138, 24], color: COLORES.crema, borde: COLORES.cafe },
+        ...VUELTAS_DE_LA_VELA.flatMap((x) => [
+          { linea: [NUDO, [x, 168]], borde: COLORES.cafe, grosor: 8 },
+          { linea: [NUDO, [x, 168]], borde: SOGA, grosor: 4 },
+          { caja: [x - 6, 168, 12, 54], color: SOGA, borde: COLORES.cafe, grosor: 2 },
+        ]),
+        // (el nudo: dos lazos, las dos puntas y el centro)
+        { linea: [[262, 124], [248, 146]], borde: COLORES.cafe, grosor: 9 },
+        { linea: [[278, 124], [292, 146]], borde: COLORES.cafe, grosor: 9 },
+        { linea: [[262, 124], [249, 144]], borde: SOGA, grosor: 4 },
+        { linea: [[278, 124], [291, 144]], borde: SOGA, grosor: 4 },
+        { elipse: [246, 112, 19, 13], color: SOGA, borde: COLORES.cafe },
+        { elipse: [294, 112, 19, 13], color: SOGA, borde: COLORES.cafe },
+        { elipse: [246, 112, 9, 5], color: CIELO, borde: COLORES.cafe, grosor: 2 },
+        { elipse: [294, 112, 9, 5], color: CIELO, borde: COLORES.cafe, grosor: 2 },
+        { elipse: [...NUDO, 14, 13], color: SOGA, borde: COLORES.cafe },
+      ]),
+      // La vela suelta, y la cuerda deshecha que queda colgando del mástil.
+      ...cuando({ hecho: ['soltar-vela'] }, [
+        { puntos: VELA_SUELTA, color: COLORES.crema, borde: COLORES.cafe },
+        { linea: curva([[152, 236], [270, 246], [388, 236]]), borde: JUNTA, grosor: 2 },
+        { linea: curva([[157, 296], [270, 310], [383, 296]]), borde: JUNTA, grosor: 2 },
+        { linea: CUERDA_SUELTA, borde: COLORES.cafe, grosor: 8 },
+        { linea: CUERDA_SUELTA, borde: SOGA, grosor: 4 },
+      ]),
     ],
   },
 
@@ -211,6 +265,11 @@ export const BOCETOS_1 = {
       { elipse: [196, 412, 4, 3], color: COLORES.cafe },
       // «Zzz»: se entiende en cualquier idioma.
       ...[[212, 340, 9], [228, 318, 12], [248, 290, 16]].map(([x, y, lado]) => ({ linea: [[x, y], [x + lado, y], [x, y + lado], [x + lado, y + lado]], borde: COLORES.cafe })),
+      // La mesa, delante de todo, y el espejo de mano mientras no se recoja.
+      ...[440, 516].map((x) => ({ caja: [x - 5, 552, 10, 50], color: POSTE, borde: COLORES.cafe })),
+      { puntos: [[440, 534], [524, 534], [536, 552], [428, 552]], color: 0xc79566, borde: COLORES.cafe },
+      { caja: [428, 552, 108, 9], color: POSTE, borde: COLORES.cafe },
+      ...cuando({ sinHacer: ['recoger-espejo'] }, espejoDeMano(482, 505, 1.6)),
     ],
   },
 
@@ -221,4 +280,17 @@ export const BOCETOS_1 = {
       { linea: VUELTA, borde: SOGA, grosor: 3 },
     ],
   },
+
+  // La meta de la vela: un barquito con la vela suelta.
+  'meta-vela': {
+    piezas: [
+      { linea: [[0, -17], [0, 10]], borde: COLORES.cafe },
+      { puntos: [[3, -15], [15, 6], [3, 6]], color: 0xffffff, borde: COLORES.cafe, grosor: 2 },
+      { puntos: [[-3, -10], [-12, 6], [-3, 6]], color: 0xffffff, borde: COLORES.cafe, grosor: 2 },
+      { puntos: [[-16, 10], [16, 10], [10, 17], [-10, 17]], color: POSTE, borde: COLORES.cafe, grosor: 2 },
+    ],
+  },
+
+  // El espejo de mano, en la bandeja.
+  'objeto-espejo': { piezas: espejoDeMano(0, -4, 0.85) },
 };

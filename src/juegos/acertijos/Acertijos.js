@@ -15,14 +15,16 @@ import { t } from '../../comun/idioma.js';
 import { mostrarDialogo } from '../aventura/dialogo.js';
 import { CAPITULO_1 as CAPITULO } from './capitulos/capitulo-1.js';
 import { BOCETOS_1 as BOCETOS } from './capitulos/capitulo-1-bocetos.js';
-import { crearPartida, irA, lugarDe, metas, seCumple, terminado, tocar, zonaEn, zonasDe } from './reglas.js';
+import { crearPartida, irA, llevados, lugarDe, metas, objetoDe, seCumple, terminado, tocar, zonaEn, zonasDe } from './reglas.js';
 import { cargar, guardar } from './guardado.js';
 import { encajar } from './encaje.js';
 import { BARRA, haciaDeSalida, puntoDeSalida, SALIDA, textoDeSalida } from './letreros.js';
 import { ponerDibujo } from './Boceto.js';
+import Bandeja from './Bandeja.js';
+import Persecucion from './Persecucion.js';
 
-// Medidas de la escena, en píxeles del juego (la pantalla mide 540 x 675). Las de la barra y los letreros de las
-// salidas están en letreros.js, porque el revisor también las usa.
+// Medidas de la escena, en píxeles del juego (la pantalla mide 540 x 675). Las de la barra, los letreros de las
+// salidas y la bandeja están en letreros.js, porque el revisor también las usa.
 const META = {
   radio: 22, // cada meta es un redondel con su dibujo
   margen: 10, // espacio entre la última y el borde derecho
@@ -35,7 +37,7 @@ const META = {
 // Hacia dónde apunta la flecha de cada lado, en grados (0 = hacia la derecha).
 const GIRO_FLECHA = { derecha: 0, abajo: 90, izquierda: 180, arriba: -90 };
 const DIALOGO_ARRIBA_DESDE_Y = 540; // si lo que se tocó está más abajo que esto, el diálogo de abajo lo taparía: va arriba
-const PROFUNDIDAD = { velo: 1, barra: 20, adornos: 25, guias: 30 }; // el dibujo del lugar está en 0 y los carteles van desde 60
+const PROFUNDIDAD = { gatos: 0.5, velo: 1, marcas: 2, barra: 20, adornos: 25, guias: 30 }; // el dibujo del lugar está en 0 y los carteles van desde 60
 // De noche, los lugares se ven a través de un velo azul, el mismo de la campaña (aventura/Aventura.js).
 const NOCHE = { color: 0x1b2a5a, alfa: 0.38 };
 // El fundido al cambiar de lugar o de hora. Tiempos en milisegundos.
@@ -46,6 +48,8 @@ const FUNDIDO = {
   salidaDormir: 900, // al cambiar de hora va más despacio: es quedarse dormido
 };
 const TOQUE = { radio: 16, escala: 1.8, duracion: 260 }; // el aro que aparece donde se toca
+// El brillo que marca cada sitio donde se puede usar el objeto seleccionado. Todos iguales: ninguno dice cuál es el bueno.
+const MARCA = { puntas: 4, dentro: 5, fuera: 15, alfaMinimo: 0.35, duracion: 700 }; // late entre opaco y alfaMinimo
 const ESTRELLAS = { cantidad: 6, alcance: 52, duracion: 520 }; // las estrellitas de una meta que se enciende
 // El cartel de final. Las alturas se cuentan desde el centro del papel.
 const CARTEL_FINAL = {
@@ -69,7 +73,9 @@ export default class Acertijos extends Phaser.Scene {
     this.time.paused = false; // por si se salió con un cartel abierto
     // La pantalla está siempre en UN modo, y solo responde lo que es de ese modo:
     //   'cambiando'  = entrando o saliendo de un lugar, o cambiando de hora: no responde nada
-    //   'explorando' = se tocan las zonas, las salidas y la pausa
+    //   'explorando' = se tocan las zonas, las salidas, la bandeja y la pausa
+    //   'usando'     = igual, pero con un objeto seleccionado: al tocar el dibujo, se usa ahí
+    //   'animando'   = algo se mueve solo (un objeto que vuela, un gato que salta): no responde nada
     //   'dialogo'    = alguien habla: un toque pasa a la línea siguiente
     //   'pausa'      = el cartel de pausa
     //   'final'      = el cartel de final
@@ -78,16 +84,17 @@ export default class Acertijos extends Phaser.Scene {
     // modo «pausa» lo ponen y lo quitan los propios carteles.
     this.carteles = new Carteles(this, {
       alAbrir: () => {
-        if (this.modo === 'explorando') this.modo = 'pausa';
+        if (this.responde()) this.modo = 'pausa';
       },
       alCerrar: () => {
-        if (this.modo === 'pausa') this.modo = 'explorando';
+        if (this.modo === 'pausa') this.explorar();
       },
     });
     this.estado = cargar(CAPITULO);
     this.lugar = lugarDe(CAPITULO, this.estado.lugar);
     this.fondo = null; // el dibujo del lugar (ver pintarLugar)
     this.insignias = []; // las metas que se ven arriba (ver pintarMetas)
+    this.marcas = []; // los brillos de los sitios donde usar un objeto (ver pintarMarcas)
     this.guias = []; // solo con ?debug (ver pintarGuias)
     this.encaje = encajar(CAPITULO.dibujo); // pasa las coordenadas del dibujo a la pantalla, y al revés
 
@@ -98,12 +105,17 @@ export default class Acertijos extends Phaser.Scene {
       .setInteractive()
       .on('pointerdown', (puntero) => this.alTocar(puntero.worldX, puntero.worldY));
     this.pintarLugar();
+    this.ponerGatos();
     if (this.estado.momento === 'noche') this.add.rectangle(0, 0, ANCHO, ALTO, NOCHE.color, NOCHE.alfa).setOrigin(0).setDepth(PROFUNDIDAD.velo);
 
     crearBotonPausa(this, BARRA.xPausa, BARRA.y, () => this.abrirPausa());
     crearRotulo(this, ANCHO / 2, BARRA.y, t(this.lugar.nombre));
     this.crearSalidas();
     this.pintarMetas();
+    this.bandeja = new Bandeja(this, this.loQueLleva(), {
+      dibujar: (icono) => this.dibujarIcono(icono),
+      alTocar: (objeto) => this.tocarObjeto(objeto),
+    });
     this.pintarGuias();
 
     this.cameras.main.fadeIn(FUNDIDO.entrada, ...FUNDIDO.color[this.estado.momento]);
@@ -114,7 +126,24 @@ export default class Acertijos extends Phaser.Scene {
   // Pasa también al volver a una partida terminada: así nadie se queda sin ver el final.
   seguir() {
     if (terminado(CAPITULO, this.estado)) this.mostrarFinal();
-    else this.modo = 'explorando';
+    else this.explorar();
+  }
+
+  // Vuelve a responder a los toques, con el objeto que siga seleccionado, si hay alguno.
+  explorar() {
+    this.modo = this.bandeja.elegido ? 'usando' : 'explorando';
+    this.pintarMarcas();
+    this.pintarGuias();
+  }
+
+  // ¿Se puede tocar ahora el dibujo, una salida, la bandeja o la pausa?
+  responde() {
+    return this.modo === 'explorando' || this.modo === 'usando';
+  }
+
+  // Los objetos que se llevan ahora, como están en los datos.
+  loQueLleva() {
+    return llevados(CAPITULO, this.estado).map((clave) => objetoDe(CAPITULO, clave));
   }
 
   // ---------- Lo que se ve ----------
@@ -124,10 +153,41 @@ export default class Acertijos extends Phaser.Scene {
     return ponerDibujo(this, clave, BOCETOS, tamano, { ...opciones, seVe: (pieza) => seCumple(CAPITULO, this.estado, pieza.requiere) });
   }
 
+  // El dibujo de una meta o de un objeto, con su centro en (0, 0).
+  dibujarIcono(clave) {
+    return this.dibujar(clave, { ancho: META.icono, alto: META.icono }, { centrado: true });
+  }
+
   // El dibujo del lugar. Se vuelve a pintar cuando se hace algo, por si con eso aparece o desaparece una pieza.
   pintarLugar() {
     this.fondo?.destroy();
     this.fondo = this.dibujar(this.lugar.fondo, CAPITULO.dibujo).setPosition(this.encaje.x, this.encaje.y).setScale(this.encaje.escala);
+  }
+
+  // Los gatos que se mueven por el lugar, cada uno en el centro de su forma y con su ancho.
+  ponerGatos() {
+    this.gatos = {};
+    for (const { clave, imagen, forma } of this.lugar.gatos ?? []) {
+      const { cx, cy, ancho } = cajaDe(forma);
+      const { x, y } = this.encaje.aPantalla(cx, cy);
+      const gato = this.add.image(x, y, imagen).setDepth(PROFUNDIDAD.gatos);
+      this.gatos[clave] = new Persecucion(this, gato.setScale((ancho * this.encaje.escala) / gato.width));
+    }
+  }
+
+  // Con un objeto seleccionado, un brillo en cada opción de los grupos donde se usa. Solo en los grupos: en una
+  // zona suelta, la marca diría la respuesta.
+  pintarMarcas() {
+    this.tweens.killTweensOf(this.marcas); // su latido no termina solo
+    this.marcas.forEach((marca) => marca.destroy());
+    const { elegido } = this.bandeja;
+    const opciones = elegido ? zonasDe(CAPITULO, this.estado, elegido).filter((zona) => zona.grupo) : [];
+    this.marcas = opciones.map(({ forma }) => {
+      const { cx, cy } = cajaDe(forma);
+      const { x, y } = this.encaje.aPantalla(cx, cy);
+      return this.add.star(x, y, MARCA.puntas, MARCA.dentro, MARCA.fuera, COLORES.crema).setStrokeStyle(2, COLORES.mostaza).setDepth(PROFUNDIDAD.marcas);
+    });
+    if (this.marcas.length > 0) this.tweens.add({ targets: this.marcas, alpha: MARCA.alfaMinimo, duration: MARCA.duracion, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
   // Un letrero tocable en el borde por cada salida, con una flecha hacia donde lleva.
@@ -151,7 +211,7 @@ export default class Acertijos extends Phaser.Scene {
     this.insignias.forEach((insignia) => insignia.destroy());
     this.insignias = metas(CAPITULO, this.estado).map(({ icono, lista }, i, todas) => {
       const redondel = this.add.circle(0, 0, META.radio, lista ? COLORES.mostaza : COLORES.crema).setStrokeStyle(lista ? 4 : 2, COLORES.cafe);
-      const piezas = [redondel, this.dibujar(icono, { ancho: META.icono, alto: META.icono }, { centrado: true })];
+      const piezas = [redondel, this.dibujarIcono(icono)];
       if (!lista) {
         piezas.push(this.add.circle(0, 0, META.radio - 1, COLORES.crema, META.velo));
       } else {
@@ -179,14 +239,14 @@ export default class Acertijos extends Phaser.Scene {
   }
 
   // Solo con ?debug: el contorno de cada zona con su nombre, para ajustar las formas. Se repinta cuando se
-  // hace algo, igual que el dibujo: con eso puede aparecer o desaparecer una zona.
+  // hace algo o se selecciona un objeto: con eso puede aparecer o desaparecer una zona.
   pintarGuias() {
     if (!activa('debug')) return;
     this.guias.forEach((pieza) => pieza.destroy());
     const { x, y, escala, aPantalla } = this.encaje;
     const guia = this.add.graphics().setPosition(x, y).setScale(escala).setDepth(PROFUNDIDAD.guias).lineStyle(2, 0xff00ff);
     this.guias = [guia];
-    for (const { clave, forma } of zonasDe(CAPITULO, this.estado)) {
+    for (const { clave, forma } of zonasDe(CAPITULO, this.estado, this.bandeja.elegido)) {
       const caja = cajaDe(forma);
       if (forma.elipse) guia.strokeEllipse(caja.cx, caja.cy, caja.ancho, caja.alto);
       else guia.strokePoints(forma.puntos.map((punto) => ({ x: punto[0], y: punto[1] })), true);
@@ -200,36 +260,79 @@ export default class Acertijos extends Phaser.Scene {
   // Llega un toque en un punto de la pantalla.
   alTocar(px, py) {
     const { x, y } = this.encaje.aDibujo(px, py);
-    const zona = zonaEn(CAPITULO, this.estado, x, y);
+    const zona = zonaEn(CAPITULO, this.estado, x, y, this.bandeja.elegido);
     if (activa('debug')) {
       console.log(`[acertijos] toque en (${Math.round(x)}, ${Math.round(y)}) del dibujo · ${this.lugar.clave} · ${zona ? zona.clave : 'sin zona'} · ${this.modo}`);
     }
-    if (this.modo !== 'explorando') return;
+    if (!this.responde()) return;
     this.ondita(px, py);
-    if (zona) this.tocarZona(zona);
+    this.tocarZona(zona, { x: px, y: py });
   }
 
-  // Aplica las reglas a la zona tocada y muestra lo que pasó.
-  tocarZona(zona) {
-    const antes = this.estado;
-    const { estado, resultado } = tocar(CAPITULO, antes, zona.clave);
+  // Toca la casilla de un objeto: queda seleccionado o, si ya lo estaba, se suelta.
+  tocarObjeto(objeto) {
+    if (!this.responde()) return;
+    this.bandeja.elegir(objeto === this.bandeja.elegido ? null : objeto);
+    this.explorar();
+  }
+
+  // Aplica las reglas a lo que se tocó y muestra lo que pasó. `zona` es null si ahí no hay ninguna, y `toque`, el
+  // punto de la pantalla: con un objeto seleccionado, un sitio vacío también responde.
+  tocarZona(zona, toque) {
+    const { estado, resultado } = tocar(CAPITULO, this.estado, zona?.clave, this.bandeja.elegido);
     if (resultado.tipo === 'nada') return;
-    const { cx, cy } = cajaDe(zona.forma);
-    const arriba = this.encaje.aPantalla(cx, cy).y > DIALOGO_ARRIBA_DESDE_Y;
+    const caja = zona && cajaDe(zona.forma);
+    const sitio = caja ? this.encaje.aPantalla(caja.cx, caja.cy) : toque;
+    const arriba = sitio.y > DIALOGO_ARRIBA_DESDE_Y;
     if (resultado.tipo === 'momento') {
       // Primero se habla y después cambia la hora: hasta que la pantalla funde, sigue siendo la que se ve.
       this.hablar(resultado.dice, arriba, () => this.pasarA(estado, FUNDIDO.salidaDormir));
       return;
     }
-    if (resultado.tipo === 'acierto') {
+    const antes = this.estado;
+    const seHizo = resultado.tipo === 'acierto' || resultado.tipo === 'accion';
+    if (seHizo) {
       // Se guarda antes de animar: así no se pierde si se sale a medias.
       this.estado = estado;
       guardar(CAPITULO, estado);
-      this.pintarLugar();
-      this.pintarGuias();
-      this.encenderMetas(antes);
+      // Lo usado ya no está seleccionado. Su casilla sigue marcada hasta mostrarLoHecho: apagarla ahora diría, antes
+      // de que llegue el gato, que ese era el sitio bueno.
+      this.bandeja.elegido = null;
     }
-    this.hablar(resultado.dice, arriba);
+    // Lo que se ve después del toque (o cuando llega el gato, si salta) y lo que se dice.
+    const contar = (alTerminar) => {
+      if (seHizo) this.mostrarLoHecho(antes, sitio, (llegaAlgo) => this.hablar(resultado.dice, arriba || llegaAlgo, alTerminar));
+      else this.hablar(resultado.dice, arriba, alTerminar);
+    };
+    const gato = this.gatos[zona?.grupo?.persigue];
+    if (gato && ['acierto', 'error'].includes(resultado.tipo)) this.perseguir(gato, sitio, contar);
+    else contar();
+  }
+
+  // Lo que cambia en la pantalla al hacer una acción: el dibujo, las metas y la bandeja, donde la casilla de lo que
+  // se usó deja de verse marcada. Al acabar llama a `alTerminar` y le dice si llegó algo a la bandeja (y entonces el diálogo no debe taparla).
+  mostrarLoHecho(antes, sitio, alTerminar) {
+    this.modo = 'animando';
+    this.bandeja.elegir(null);
+    this.pintarMarcas();
+    this.pintarLugar();
+    this.pintarGuias();
+    this.encenderMetas(antes);
+    const lleva = this.loQueLleva();
+    const llegaAlgo = lleva.some(({ clave }) => !llevados(CAPITULO, antes).includes(clave));
+    this.bandeja.actualizar(lleva, sitio, () => alTerminar(llegaAlgo));
+  }
+
+  // La luz va hasta `sitio` y el gato salta detrás. Al llegar se hace `contar`, y después vuelve a donde estaba.
+  perseguir(gato, sitio, contar) {
+    this.modo = 'animando';
+    this.marcas.forEach((marca) => marca.setVisible(false));
+    gato.ir(sitio, () =>
+      contar(() => {
+        this.modo = 'animando';
+        gato.volver(() => this.seguir());
+      })
+    );
   }
 
   // Muestra un diálogo. Al terminar se sigue explorando, o se hace lo que diga `alTerminar`.
@@ -240,7 +343,7 @@ export default class Acertijos extends Phaser.Scene {
 
   // Cruza una salida hacia otro lugar.
   cruzar(salida) {
-    if (this.modo !== 'explorando') return;
+    if (!this.responde()) return;
     this.pasarA(irA(CAPITULO, this.estado, salida.hacia));
   }
 
@@ -257,7 +360,7 @@ export default class Acertijos extends Phaser.Scene {
   // ---------- Carteles ----------
 
   abrirPausa() {
-    if (this.modo !== 'explorando') return;
+    if (!this.responde()) return;
     mostrarPausa(this.carteles, { destino: 'Menu' });
   }
 

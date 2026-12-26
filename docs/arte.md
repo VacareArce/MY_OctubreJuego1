@@ -110,12 +110,26 @@ Desde el 2026-12-25, los lugares del capítulo 1 que ya se pueden jugar se ven c
 | Qué | Dónde se ve | Archivo previsto |
 |---|---|---|
 | El muelle: el barco, la cesta, la boya, las tres cuerdas y los tres postes | El capítulo 1 | `capitulo-1-muelle.png` |
-| La cubierta: la baranda, el mástil, la vela recogida y la escotilla por la que se baja al camarote | El capítulo 1 | `capitulo-1-cubierta.png` |
-| El camarote: la escalera, el ojo de buey, la hamaca con su almohada vacía y Lestat dormido en la otra mitad | El capítulo 1 | `capitulo-1-camarote.png` |
+| La cubierta: la baranda, el mástil, el barril y la escotilla por la que se baja al camarote | El capítulo 1 | `capitulo-1-cubierta.png` |
+| La vela recogida, con las tres vueltas de cuerda y el nudo en lo alto del mástil que las sujeta | La cubierta, hasta que Lois deshace el nudo | Sin decidir: irá en un archivo aparte, encima de la cubierta |
+| La vela suelta, y la cuerda deshecha colgando del mástil | La cubierta, después | Sin decidir: irá en un archivo aparte, encima de la cubierta |
+| El camarote: la escalera, el ojo de buey, la hamaca con su almohada vacía, Lestat dormido en la otra mitad y la mesa | El capítulo 1 | `capitulo-1-camarote.png` |
+| El espejo de mano sobre la mesa | El camarote, hasta que se recoge | Sin decidir: irá en un archivo aparte, encima del camarote |
+| El icono del espejo de mano | La bandeja de lo que se lleva | `objeto-espejo.png` |
+| La manchita de luz del espejo: un redondel claro con su halo | La cubierta, cuando Lois la persigue | Puede quedarse hecha con código |
 | La noche en el ojo de buey: el cielo oscuro, la luna y su brillo en el mar | El camarote, solo de noche | Sin decidir: irá en un archivo aparte, encima del camarote |
 | El icono de la meta «amarra»: una cuerda que da una vuelta | Arriba a la derecha, en los acertijos | `meta-amarra.png` |
+| El icono de la meta «vela»: un barquito con la vela suelta | Arriba a la derecha, en los acertijos | `meta-vela.png` |
+
+Además hay un recorte de un dibujo suyo que ocupa el lugar de otro:
+
+| Qué | Dónde se ve | Hoy se suple con | Archivo previsto |
+|---|---|---|---|
+| Lois en la cubierta: subida a la baranda, saltando tras la luz y arañando el nudo | La cubierta, en los acertijos | El recorte ovalado `gato-tejado`, del dibujo del día 9, movido y volteado con código. Es el mismo de sus diálogos | `capitulo-1-lois.png`, y sus poses de salto si las dibuja |
 
 Al llegar una imagen con ese nombre, el juego la usa en lugar del boceto, que entonces se borra de ese archivo. **El dibujo del muelle tiene que traer las cuerdas**, porque las del boceto desaparecen con él: tres cuerdas iguales, tres cruces como mucho en los que se vea cuál va por encima, y la del barco terminando en el poste de la derecha (o en otro, si se cambia la opción `buena` en los datos).
+
+**En el dibujo de la cubierta, la vela no va:** cambia al resolver el acertijo, así que se dibuja aparte, recogida y suelta. El nudo tiene que verse de lejos y quedar en lo alto del mástil, separado de los otros tres sitios a los que puede ir la luz (la baranda de la derecha, el pie del mástil y el barril).
 
 **En el dibujo del camarote tiene que verse que en la hamaca hay sitio:** Lestat ocupa solo la mitad izquierda, y en la derecha hay una almohada sin nadie. El camarote se dibuja de día; la noche es el velo azul más lo que se ponga encima.
 
