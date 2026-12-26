@@ -2,7 +2,7 @@
 
 Esta guía es para el músico que se suma al juego. Dice qué hace falta, cómo entregarlo y, si quiere integrarlo él mismo, cómo pasar de Unity a este proyecto.
 
-Escrita el 2026-12-25. **Hoy el juego no tiene ningún sonido**, y lo que aquí se llama «por crear» todavía no existe. Los números son una propuesta revisada con dos asesores; se ajustan cuando se oiga la primera pieza dentro del juego.
+Escrita el 2026-12-25. **Hoy el juego solo tiene sonidos de prueba**, hechos con código (ver «Lo temporal»): ya está construido por dónde entra el sonido y falta la música de verdad. Lo que aquí se llama «por crear» todavía no existe. Los números son una propuesta revisada con dos asesores; se ajustan cuando se oiga la primera pieza dentro del juego.
 
 ## El juego, en un minuto
 
@@ -87,18 +87,25 @@ Depende de la historia, que todavía se está escribiendo: el tema de «El mapa 
 
 **Lo que entra en el juego**
 
-- Cada sonido va en **dos formatos: `.ogg` y `.m4a`**. No todos los iPhone leen OGG, y el juego elige solo el que el teléfono entienda. MP3 no, porque rompe los bucles.
+- Cada sonido va en **dos formatos: `.ogg` y `.m4a`** (por dentro, Vorbis y AAC). No todos los iPhone leen OGG: el juego prueba primero el `.ogg` y, si el teléfono no lo entiende, usa el `.m4a`. MP3 no, porque rompe los bucles.
 - La música, a 96–128 kbps; los efectos, a unos 64 kbps en mono.
 - **El peso importa.** Todos los dibujos del juego pesan hoy 4,8 MB. La meta es que todo el sonido pese menos de 8 MB.
 - La conversión la hará un script del proyecto (por crear), para que todo salga igual. Si prefiere exportar él, se acuerdan los ajustes.
 
 **Lo temporal**
 
-Vale la misma regla que con los dibujos: mientras llega una pieza suya se puede usar un sonido temporal, pero se anota aquí y nunca se presenta como suyo.
+Vale la misma regla que con los dibujos: mientras llega una pieza suya se puede usar un sonido temporal, pero se anota aquí y nunca se presenta como suyo. Para que no se confunda, el archivo de un temporal se llama `temporal-<clave>` y su renglón en `src/comun/sonidos.js` lleva `temporal: true`.
+
+Los cuatro de hoy son sonidos de prueba hechos con código (`node herramientas/sonido_de_prueba.mjs`): sirven para comprobar por dónde entra el sonido, no quieren ser música. Suenan en el juego tal como está: si se publica una versión antes de tener los de verdad, saldría con ellos. Para callar uno sin tocar nada más, se deja su renglón con `archivos: []` y se borra su archivo.
 
 | Qué | Temporal en uso | Estado |
 |---|---|---|
-| (todavía ninguno) | | |
+| `efecto-tocar` | `temporal-efecto-tocar.wav`: un «tic» de 0,09 s | en el juego desde el 2026-12-25 |
+| `efecto-recoger` | `temporal-efecto-recoger.wav`: dos notas que suben, 0,37 s | en el juego desde el 2026-12-25 |
+| `musica-dia` | `temporal-musica-dia.wav`: un bucle de ocho notas, 4 s | en el juego desde el 2026-12-25 |
+| `musica-noche` | `temporal-musica-noche.wav`: un bucle de seis notas, más graves y más lentas, 4,8 s | en el juego desde el 2026-12-25 |
+
+Al llegar el sonido de verdad: se copian sus dos archivos, se cambia su renglón, se borra el temporal y se tacha aquí.
 
 ## De Unity a este proyecto
 
@@ -109,10 +116,10 @@ El juego está hecho con **Phaser 3**, en JavaScript, y corre en el navegador. L
 | El editor y el Inspector | No hay editor visual: el juego es código y archivos de datos, que se abren con un editor de texto. |
 | C# | JavaScript. Los nombres y los comentarios del proyecto están en español. |
 | Una escena, con sus objetos | Una escena es una pantalla del juego escrita en código (`preload` carga, `create` arma). |
-| `AudioClip` | Un archivo en `public/sonido/`, declarado en una lista y cargado con `this.load.audio(clave, [ogg, m4a])`. |
-| `AudioSource` | `this.sound.add(clave, { loop, volume })`. No se cuelga de un objeto de la escena: el sonido es del juego entero. |
-| `PlayOneShot` | `this.sound.play(clave)`. |
-| `AudioMixer` y sus grupos | No existe. Hay un volumen general, y los grupos (música y efectos) los lleva un módulo propio con un número por grupo. |
+| `AudioClip` | Un archivo en `public/sonido/` y su renglón en la lista `src/comun/sonidos.js`. El juego lo carga solo. |
+| `AudioSource` | `ponerMusica('musica-dia')`. No se cuelga de un objeto de la escena: la música es del juego entero y sigue sonando al cambiar de pantalla. |
+| `PlayOneShot` | `sonar('efecto-recoger')`. |
+| `AudioMixer` y sus grupos | No existe. Cada sonido tiene su volumen en la lista, y hay dos grupos, música y efectos, que quien juega enciende y apaga en «Opciones». |
 | Efectos en vivo (reverberación, ecualizador) | No hay: van impresos en el archivo. |
 | Snapshots | No existen. Los cambios se hacen con fundidos de volumen. |
 | Sonido 3D, `AudioListener` | No hace falta: el juego es plano. Como mucho, izquierda y derecha (`pan`). |
@@ -130,8 +137,10 @@ Tres cosas que son del navegador y en Unity no pasan:
 No es necesario para aportar: con componer y entregar, alcanza. Si quiere, hay tres niveles, y cada uno sirve sin el siguiente.
 
 1. **Solo componer.** Entrega los WAV y sus datos. No toca el proyecto.
-2. **Oír su música en el juego.** Instala Node, descarga el proyecto, corre `npm install` y `npm run dev`, copia sus archivos a `public/sonido/` y añade un renglón por sonido en la lista. Aprende lo básico de Git: su rama, un commit y un pull request.
-3. **Decidir cuándo suena cada cosa.** Añade las llamadas en las escenas (`sonar('recoger')`, `ponerMusica('noche')`) y ajusta volúmenes y fundidos. Aprende JavaScript básico y a leer una escena de Phaser.
+2. **Oír su música en el juego.** Instala Node, descarga el proyecto, corre `npm install` y `npm run dev`, copia sus archivos a `public/sonido/` y pone su renglón en la lista (`src/comun/sonidos.js`). Con eso ya suenan los sonidos que el juego llama (ver «Dónde suena ya»). Aprende lo básico de Git: su rama, un commit y un pull request.
+3. **Decidir cuándo suena cada cosa.** Añade las llamadas en las escenas (`sonar('efecto-recoger')`, `ponerMusica('musica-noche')`) y ajusta volúmenes y fundidos. Aprende JavaScript básico y a leer una escena de Phaser.
+
+Los pasos, uno por uno, están en `docs/guia.md`, en «Agregar un sonido».
 
 Para no romper nada:
 
@@ -139,20 +148,39 @@ Para no romper nada:
 - No toca las ilustraciones ni los archivos que se generan solos (`docs/mapa.md`, `docs/referencia.md`, `docs/bitacora.md`).
 - El resto de reglas del proyecto está en `CLAUDE.md` y las recetas, en `docs/guia.md`.
 
-### Lo que hay que construir antes (todavía no existe)
+### Lo que ya está construido
 
-Para que los niveles 2 y 3 sean posibles, el proyecto necesita primero la tubería del sonido (idea 10.a):
+La tubería del sonido (idea 10.a) se hizo el 2026-12-25. Con ella son posibles los niveles 2 y 3:
 
-- `public/sonido/`, con la música y los efectos en sus dos formatos.
-- `src/comun/sonidos.js`: la lista de sonidos, como `src/comun/arte.js` lo es de los dibujos nuevos.
-- `src/comun/sonido.js`: un solo módulo por el que pasa todo (`sonar`, `ponerMusica`, el volumen de la música y el de los efectos). La campaña reinicia su escena al cambiar de dibujo, así que la música no puede vivir en la escena: la lleva el módulo, que no corta una pieza que ya está sonando.
-- En «Opciones», encender y apagar la música y los efectos por separado. Se recuerda, como el idioma.
-- Que la música de cada parte se cargue al entrar en ella, y se suelte al salir.
-- Que `npm run comprobar` avise si un sonido declarado no tiene sus dos archivos.
+- `public/sonido/`: la carpeta de la música y los efectos. Hoy tiene los cuatro temporales.
+- `src/comun/sonidos.js`: la lista de sonidos, como `src/comun/arte.js` lo es de los dibujos nuevos. Cada renglón dice la clave, si es música o efecto, sus archivos y su volumen.
+- `src/comun/sonido.js`: el único módulo por el que pasa todo. `sonar(clave)` hace sonar un efecto y `ponerMusica(clave)` deja sonando una pieza. La campaña reinicia su escena al cambiar de dibujo, así que la música no vive en la escena: la lleva el módulo, que no corta una pieza que ya está sonando y funde de una a otra en un segundo y medio.
+- En «Opciones» se encienden y se apagan la música y los efectos por separado. Se recuerda, como el idioma. Todo empieza encendido.
+- Los efectos se descargan al arrancar. Cada música se descarga cuando se pide y se suelta de la memoria cuando deja de sonar.
+- Si el sonido del navegador está dormido (antes del primer toque, o al volver de otra aplicación), un efecto que se pida se pierde, para que no suenen todos juntos al despertar. Una música que se pida entonces empieza en cuanto se pueda oír.
+- `npm run comprobar` falla si a un sonido le falta un archivo o uno de sus dos formatos, si el nombre no es el de su clave, si sobra un archivo en la carpeta o si todo el sonido pasa de 8 MB.
+
+### Dónde suena ya
+
+| Clave | Dónde lo llama el juego | Hoy |
+|---|---|---|
+| `musica-menu` | Al entrar en el menú principal | todavía no existe: el menú queda en silencio |
+| `musica-dia` | En la campaña, de día | temporal |
+| `musica-noche` | En la campaña, de noche | temporal |
+| `efecto-tocar` | Al tocar cualquier botón | temporal |
+| `efecto-recoger` | Cuando un objeto entra en la bandeja «Llevas» | temporal |
+
+La música de la campaña sigue sonando en el minijuego que se abre desde un encargo y en el final, y se calla al volver al menú. Los demás sonidos de la primera tanda todavía no tienen llamada: se añade al llegar cada uno (10.b).
+
+### Lo que falta
+
+- **Probarlo en teléfonos de verdad**, un iPhone y un Android. Hasta ahora solo se probó en el navegador de un computador. Hay que mirar: que suene tras el primer toque, que la música siga bien al volver de otra pestaña o de la pantalla bloqueada, qué pasa con el interruptor de silencio del iPhone y que los bucles empalmen.
+- **El script que convierte** los WAV a `.ogg` y `.m4a`. Necesita un programa que hoy no está instalado (`ffmpeg`).
+- **Un volumen que se pueda graduar.** Hoy cada grupo solo se enciende o se apaga.
 
 ## Música que cambia
 
-- **Para empezar:** el día y la noche son dos piezas distintas y el juego funde de una a otra en uno a tres segundos. Es lo más ligero y nunca se desacompasa.
+- **Para empezar:** el día y la noche son dos piezas distintas y el juego funde de una a otra. Ya funciona así, en un segundo y medio (`FUNDIDO`, en `src/comun/sonidos.js`). Es lo más ligero y nunca se desacompasa.
 - **Más adelante, si hace falta:** capas que entran y salen. Como mucho dos, exactamente del mismo largo y arrancadas a la vez; si la segunda arranca cuando pasa algo, pierde el compás.
 - **Cuándo no vale la pena:** donde se lee mucho (basta bajar el volumen), en minijuegos cortos, o si se pasa del peso: cada capa es otro archivo entero.
 

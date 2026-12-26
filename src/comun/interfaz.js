@@ -4,6 +4,7 @@
 import { ALTO, COLORES, LETRA, MARCA, TOQUE_MINIMO, estiloTexto } from './config.js';
 import { idioma, t } from './idioma.js';
 import { menuDe } from '../menu/minijuegos.js';
+import { sonar } from './sonido.js';
 
 // Ajusta la página al idioma elegido: el atributo lang de <html> y el título de la pestaña.
 // Se llama al arrancar (src/main.js) y cada vez que se dibuja el menú, que es donde se cambia el idioma.
@@ -64,7 +65,11 @@ export function crearBoton(escena, x, y, texto, alPulsar, ancho = 240) {
   if (etiqueta.width > ancho - 20) etiqueta.setScale((ancho - 20) / etiqueta.width);
   const boton = escena.add.container(x, y, [fondo, etiqueta]);
 
-  hacerTocable(fondo, alPulsar);
+  // Suena después de hacer lo suyo: así el botón que apaga los efectos ya no suena, y el que los enciende, sí.
+  hacerTocable(fondo, () => {
+    alPulsar();
+    sonar('efecto-tocar');
+  });
   fondo.on('pointerover', () => boton.setScale(1.05));
   fondo.on('pointerout', () => boton.setScale(1));
   return boton;

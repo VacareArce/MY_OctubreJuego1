@@ -1,4 +1,4 @@
-// Primera escena: carga las ilustraciones y prepara las calcomanías.
+// Primera escena: carga las ilustraciones y los efectos de sonido, y prepara las calcomanías.
 import Phaser from 'phaser';
 import { ANCHO, ALTO, MARCA, estiloTexto } from '../comun/config.js';
 import { ILUSTRACIONES } from '../comun/ilustraciones.js';
@@ -8,6 +8,7 @@ import { ARTE } from '../comun/arte.js';
 import { GATOS, ESCENARIOS, PIEZAS } from '../juegos/gatos/piezas.js';
 import { crearCaras } from '../juegos/gatos/caras.js';
 import { crearCalcomania, crearGota } from '../comun/calcomanias.js';
+import { prepararSonido } from '../comun/sonido.js';
 import { t } from '../comun/idioma.js';
 
 export default class Arranque extends Phaser.Scene {
@@ -39,6 +40,8 @@ export default class Arranque extends Phaser.Scene {
     for (const imagen of GENERADAS) {
       this.load.image(imagen.clave, `generadas/${imagen.archivo}`);
     }
+    // Los efectos de sonido empiezan a descargarse ya (src/comun/sonidos.js). La música no: cada pieza se descarga al entrar en su parte del juego.
+    prepararSonido(this);
   }
 
   create() {

@@ -6,6 +6,7 @@ import Phaser from 'phaser';
 import { COLORES, LETRA, estiloTexto } from '../../comun/config.js';
 import { t } from '../../comun/idioma.js';
 import { ESCALA_CALCOMANIA } from '../../comun/calcomanias.js';
+import { sonar } from '../../comun/sonido.js';
 import { OBJETO } from './objetos.js';
 import { CABEN } from './reglas.js';
 
@@ -101,6 +102,7 @@ export default class Inventario {
       alTerminar: () => {
         volador.destroy();
         casilla.setVisible(true);
+        sonar('efecto-recoger'); // suena cuando el objeto entra en la bandeja
         this.escena.tweens.add({ targets: casilla, scale: SALTITO.escala, duration: SALTITO.duracion, yoyo: true });
         alTerminar?.();
       },

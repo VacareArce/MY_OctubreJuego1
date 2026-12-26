@@ -7,6 +7,7 @@ import { crearRotuloTocable, ajustarPagina } from '../comun/interfaz.js';
 import { crearCredito } from '../comun/creditos.js';
 import { Carteles } from '../comun/carteles.js';
 import { t } from '../comun/idioma.js';
+import { ponerMusica } from '../comun/sonido.js';
 import { mostrarOpciones } from './opciones.js';
 import { CAMPANA } from './minijuegos.js';
 
@@ -32,6 +33,8 @@ export default class Menu extends Phaser.Scene {
     this.registry.remove('atrapa.ronda');
     this.carteles = new Carteles(this);
     ajustarPagina(); // al cambiar el idioma en Opciones, el menú se redibuja y la página se actualiza
+    // La música del menú todavía no existe (src/comun/sonidos.js): por ahora, al volver aquí se calla la de la campaña.
+    ponerMusica('musica-menu');
 
     this.add.text(ANCHO / 2, 42, 'Días de gatos', estiloTexto(46)).setOrigin(0.5);
     crearCredito(this, ANCHO / 2, 82, LETRA.chica);

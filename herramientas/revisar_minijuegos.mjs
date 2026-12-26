@@ -1,27 +1,31 @@
-// Revisa los minijuegos: que sus datos e imágenes estén completos y que las reglas del jardín y de la pesca funcionen.
+// Revisa los minijuegos y el sonido: que sus datos, imágenes y sonidos estén completos y que las reglas del jardín y de la pesca funcionen.
 //
 // Uso:  node herramientas/revisar_minijuegos.mjs     (también lo corre «npm run comprobar»)
 //
 // Como los datos y las reglas no usan Phaser, aquí se importan y se prueban tal cual, sin abrir
-// el juego. Hace cinco grupos de comprobaciones y sale con código 1 (y un mensaje claro) si alguno falla:
+// el juego. Hace siete grupos de comprobaciones y sale con código 1 (y un mensaje claro) si alguno falla:
 //   1. Imágenes: cada imagen declarada existe en public/ y ninguna clave está repetida.
 //   2. Datos de «¿Dónde están los gatos?»: rondas, escondites, brazos y cuerpos.
 //   3. Datos del jardín, la pesca y el menú: plantas, postales, peces, minijuegos y versiones.
 //   4. Reglas del jardín: sembrar, regar, crecer de día o de noche, cosechar y guardar.
 //   5. Reglas de la pesca: lanzar, qué pez sale, la lucha y la libreta.
+//   6. Sonidos: cada sonido de la lista tiene sus archivos en public/sonido/, con el nombre que toca.
+//   7. Lo que se elige en «Opciones»: la música y los efectos se encienden, se apagan y se recuerdan.
 //
 // Las pruebas de reglas no dependen de los números de dificultad: se pueden ajustar los
 // tiempos de las plantas o el peso de los peces sin tocar este archivo. La única que mira la
 // dificultad, y a propósito, es la del «jugador de prueba» de la pesca: avisa si al ajustar
 // un pez queda casi imposible de pescar (ver PESCA_MINIMA, más abajo).
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ANCHO, ALTO, ESCALA_ILUSTRACION } from '../src/comun/config.js';
 import { ILUSTRACIONES } from '../src/comun/ilustraciones.js';
 import { CALCOMANIAS } from '../src/comun/listaCalcomanias.js';
 import { GENERADAS } from '../src/comun/generadas.js';
 import { ARTE } from '../src/comun/arte.js';
+import { SONIDOS, SONIDO, CARPETA_SONIDO } from '../src/comun/sonidos.js';
+import { GRUPOS_DE_SONIDO, sonidoEncendido, encenderSonido, archivosQueSirven } from '../src/comun/sonido.js';
 import { GATOS, ESCENARIOS, PIEZAS } from '../src/juegos/gatos/piezas.js';
 import { RONDAS, SENUELOS, OFERTA_DE_VIDA } from '../src/juegos/gatos/rondas.js';
 import { ESCONDITES } from '../src/juegos/gatos/escondites.js';
@@ -34,7 +38,7 @@ import { PECES, ZONAS } from '../src/juegos/pesca/peces.js';
 import * as pesca from '../src/juegos/pesca/reglas.js';
 import { MINIJUEGOS, CAMPANA, minijuego } from '../src/menu/minijuegos.js';
 import { VERSION_ACTUAL, VERSIONES_PUBLICADAS, HISTORIA, BITACORA } from '../src/menu/historial.js';
-import { RAIZ, grupo, sinProblemas, almacenFalso, almacenRoto, conAlmacen, azarCon, terminar } from './ayudas_de_revision.mjs';
+import { RAIZ, rutaCorta, archivosDe, grupo, sinProblemas, almacenFalso, almacenRoto, conAlmacen, azarCon, terminar } from './ayudas_de_revision.mjs';
 
 // ---------- Ayudas ----------
 
@@ -608,6 +612,126 @@ grupo('5. Reglas de la pesca', () => {
     assert.doesNotThrow(() => pesca.anotarCaptura({}, unPez, 9), 'si el navegador no deja guardar, el juego sigue');
     assert.deepEqual(pesca.cargarLibreta(), {});
   });
+});
+
+// ---------- 6. Sonidos ----------
+
+grupo('6. Sonidos: la lista y sus archivos', () => {
+  const problemas = [];
+  const exigir = (condicion, mensaje) => {
+    if (!condicion) problemas.push(mensaje);
+  };
+  const PESO_MAXIMO = 8; // megas que puede pesar todo el sonido junto (la meta de docs/sonido.md)
+  // Por cuál palabra empieza la clave de cada tipo de sonido.
+  const COMIENZOS = { musica: ['musica-'], efecto: ['efecto-', 'voz-'] };
+
+  // Se compara con los nombres que hay en la carpeta, letra por letra: en Windows «Musica-Dia.ogg» y
+  // «musica-dia.ogg» son el mismo archivo, pero donde se publica el juego (GitHub Pages) no lo son.
+  const carpeta = join(RAIZ, 'public', CARPETA_SONIDO);
+  const enLaCarpeta = existsSync(carpeta) ? readdirSync(carpeta) : [];
+  const declarados = new Set();
+
+  for (const clave of repetidas(clavesDe(SONIDOS))) problemas.push(`sonidos.js: la clave «${clave}» está repetida`);
+  for (const sonido of SONIDOS) {
+    const { clave, archivos } = sonido;
+    const donde = `sonidos.js, «${clave}»`;
+    exigir(/^[a-z0-9]+(-[a-z0-9]+)+$/.test(clave ?? ''), `${donde}: la clave va en minúsculas, sin espacios ni acentos y con guiones`);
+    if (!GRUPOS_DE_SONIDO.includes(sonido.tipo)) problemas.push(`${donde}: «tipo» debe ser ${GRUPOS_DE_SONIDO.join(' o ')}`);
+    else exigir(COMIENZOS[sonido.tipo].some((comienzo) => String(clave).startsWith(comienzo)), `${donde}: la clave de un sonido de tipo «${sonido.tipo}» empieza por ${COMIENZOS[sonido.tipo].map((comienzo) => `«${comienzo}»`).join(' o ')}`);
+    exigir(esNumero(sonido.volumen) && sonido.volumen > 0 && sonido.volumen <= 1, `${donde}: «volumen» debe ser mayor que 0 y como mucho 1`);
+    exigir(sonido.bucle === undefined || (typeof sonido.bucle === 'boolean' && sonido.tipo === 'musica'), `${donde}: «bucle» es true o false, y solo lo lleva la música`);
+    if (!Array.isArray(archivos)) {
+      problemas.push(`${donde}: «archivos» debe ser una lista (vacía, [], si el sonido todavía no existe)`);
+      continue;
+    }
+    exigir(new Set(archivos).size === archivos.length, `${donde}: repite un archivo`);
+    for (const archivo of archivos) {
+      declarados.add(archivo);
+      exigir(enLaCarpeta.includes(archivo), `${donde}: no existe el archivo public/${CARPETA_SONIDO}${archivo} (con ese nombre exacto, mayúsculas incluidas)`);
+    }
+
+    if (archivos.length === 0) {
+      // Todavía no existe: el juego ya lo llama, pero no suena.
+      exigir(!sonido.temporal, `${donde}: no tiene archivos, así que «temporal» sobra`);
+    } else if (sonido.temporal) {
+      // Un temporal se reconoce por su nombre, para que nunca se confunda con la música de verdad.
+      const nombre = new RegExp(`^temporal-${clave}\\.(wav|ogg|m4a)$`);
+      for (const archivo of archivos) exigir(nombre.test(archivo), `${donde}: es temporal, así que su archivo se llama «temporal-${clave}» (.wav, .ogg o .m4a), y se llama «${archivo}»`);
+    } else {
+      // Uno de verdad va en dos formatos, con el nombre de su clave.
+      const [ogg, m4a] = [`${clave}.ogg`, `${clave}.m4a`];
+      const faltan = [ogg, m4a].filter((archivo) => !archivos.includes(archivo));
+      const sobran = archivos.filter((archivo) => archivo !== ogg && archivo !== m4a);
+      if (faltan.length > 0) problemas.push(`${donde}: le falta ${faltan.join(' y ')}. Cada sonido va en dos formatos, .ogg y .m4a, porque no todos los iPhone leen OGG. (Si es un sonido de prueba, lleva «temporal: true» y su archivo se llama «temporal-${clave}».)`);
+      if (sobran.length > 0) problemas.push(`${donde}: «${sobran.join('», «')}» no se llama como su clave. Sus archivos son ${ogg} y ${m4a}`);
+      if (faltan.length === 0 && sobran.length === 0) exigir(archivos[0] === ogg, `${donde}: el .ogg va primero; el .m4a queda para los teléfonos que no leen OGG`);
+    }
+  }
+
+  // En la carpeta no hay nada de más: lo que no está en la lista se descargaría con el juego sin sonar nunca.
+  for (const nombre of enLaCarpeta.filter((nombre) => !declarados.has(nombre))) {
+    problemas.push(`public/${CARPETA_SONIDO}${nombre} no está en sonidos.js: o se declara o se borra (los WAV originales no van en el proyecto)`);
+  }
+  const megas = enLaCarpeta.reduce((suma, nombre) => suma + statSync(join(carpeta, nombre)).size, 0) / (1024 * 1024);
+  exigir(megas <= PESO_MAXIMO, `public/${CARPETA_SONIDO} pesa ${megas.toFixed(1)} MB y la meta es no pasar de ${PESO_MAXIMO}`);
+
+  // Las claves escritas en el código: toda la que se pide está en la lista, y toda la de la lista se pide.
+  // Se lee el código como texto (sin los comentarios) y se buscan las cadenas con forma de clave de sonido.
+  // Límite: una clave armada pegando trozos (`voz-lois-${numero}`) no se ve.
+  const pedidas = new Map(); // clave → dónde se pide
+  for (const ruta of archivosDe(join(RAIZ, 'src'))) {
+    if (ruta.endsWith(join('comun', 'sonidos.js'))) continue; // ahí se declaran: escribirlas ahí no es pedirlas
+    const codigo = readFileSync(ruta, 'utf8').replace(/\/\/[^\n]*/g, '');
+    for (const [, , clave] of codigo.matchAll(/(['"`])((?:musica|efecto|voz)-[a-z0-9-]+)\1/g)) pedidas.set(clave, rutaCorta(ruta));
+  }
+  for (const [clave, ruta] of pedidas) exigir(Object.hasOwn(SONIDO, clave), `${ruta} pide el sonido «${clave}», que no está en sonidos.js (¿está mal escrito?)`);
+  for (const clave of clavesDe(SONIDOS)) exigir(pedidas.has(clave), `sonidos.js, «${clave}»: nadie lo pide. Falta su llamada (sonar o ponerMusica) o sobra su renglón`);
+
+  sinProblemas(problemas, 'Hay sonidos mal declarados:');
+});
+
+// ---------- 7. Lo que se elige en «Opciones» ----------
+
+grupo('7. Sonido: la música y los efectos se encienden, se apagan y se recuerdan', () => {
+  const LLAVE = 'dias-de-gatos.sonido';
+  const almacen = almacenFalso();
+  conAlmacen(almacen, () => {
+    for (const tipo of GRUPOS_DE_SONIDO) assert.equal(sonidoEncendido(tipo), true, `«${tipo}» empieza encendido`);
+
+    encenderSonido('efecto', false);
+    assert.equal(sonidoEncendido('efecto'), false, 'los efectos se apagan');
+    assert.equal(sonidoEncendido('musica'), true, 'apagar los efectos no apaga la música');
+    assert.deepEqual([...almacen.datos.keys()], [LLAVE], 'se guarda con una sola llave, la acordada');
+    assert.deepEqual(JSON.parse(almacen.datos.get(LLAVE)), { musica: true, efecto: false }, 'lo guardado dice qué está encendido');
+
+    encenderSonido('musica', false);
+    encenderSonido('efecto', true);
+    assert.equal(sonidoEncendido('musica'), false, 'la música se apaga');
+    assert.equal(sonidoEncendido('efecto'), true, 'los efectos se vuelven a encender');
+    encenderSonido('otra-cosa', false);
+    assert.deepEqual(JSON.parse(almacen.datos.get(LLAVE)), { musica: false, efecto: true }, 'un grupo que no existe no cambia nada');
+
+    // Datos dañados o con otra forma: todo encendido, que es como empieza.
+    for (const danado of ['{esto no es json', 'null', '7', JSON.stringify({ musica: 'no', efecto: 0 })]) {
+      almacen.setItem(LLAVE, danado);
+      for (const tipo of GRUPOS_DE_SONIDO) assert.equal(sonidoEncendido(tipo), true, `con «${danado}» guardado, «${tipo}» queda encendido`);
+    }
+  });
+  conAlmacen(almacenRoto(), () => {
+    assert.doesNotThrow(() => encenderSonido('efecto', false), 'si el navegador no deja guardar, el juego sigue');
+    assert.equal(sonidoEncendido('efecto'), false, 'y el cambio vale mientras la página siga abierta');
+    assert.equal(sonidoEncendido('musica'), true);
+  });
+  conAlmacen(almacenFalso(), () => {
+    encenderSonido('efecto', true);
+    assert.equal(sonidoEncendido('efecto'), true, 'cuando se puede guardar otra vez, manda lo guardado');
+  });
+
+  // Qué archivo se usa: el primero que el teléfono sepa leer.
+  const dos = ['musica-dia.ogg', 'musica-dia.m4a'];
+  assert.deepEqual(archivosQueSirven(dos, { ogg: true, m4a: true }), dos, 'si lee los dos, el .ogg va primero');
+  assert.deepEqual(archivosQueSirven(dos, { ogg: false, m4a: true }), ['musica-dia.m4a'], 'un iPhone que no lee OGG usa el .m4a');
+  assert.deepEqual(archivosQueSirven(dos, {}), [], 'si no lee ninguno, no hay nada que cargar');
 });
 
 terminar();

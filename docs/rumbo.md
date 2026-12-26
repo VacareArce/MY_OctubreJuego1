@@ -6,7 +6,7 @@ Escrito el 2026-12-25. Se reordena cada vez que se cierra algo.
 
 ## Ahora
 
-Lo que está en marcha: como mucho una cosa por carril, porque cada una depende de alguien distinto.
+Lo que está en marcha: como mucho una cosa por carril, porque cada una depende de alguien distinto. (En el de código hay dos: la idea 6 ya está hecha y solo espera una prueba en un teléfono de verdad.)
 
 ### Arte · Los peces nuevos de la pesca
 
@@ -22,7 +22,17 @@ Se suma un músico. Hoy el juego no tiene ningún sonido.
 - **Qué cambia para quien juega:** el juego empieza a sonar: una música en el menú, otra de día y otra de noche en la campaña, otra en los minijuegos, y doce efectos.
 - **Qué queda fuera:** lo propio de cada minijuego, las voces de los gatos y la música de la aventura nueva.
 - **Cómo se sabe que está:** él tiene la guía (`docs/sonido.md`), está hablado lo de «Para hablar con él» y existe una primera pieza para oírla en un teléfono.
-- **Falta preparar dónde entra el sonido:** es la idea 10.a, en «Después».
+- **Ya está preparado dónde entra el sonido** (10.a, en el carril de código): con una pieza suya en la mano, se sigue «Agregar un sonido», en `docs/guia.md`.
+
+### Código · 10.a: la tubería del sonido
+
+**Hecha en el código el 2026-12-25. Falta probarla en un teléfono de verdad** antes de darla por cerrada. Es lo que le faltaba al carril de la música para poder oír una pieza dentro del juego.
+
+- **Qué cambia para quien juega:** el juego puede sonar. En «Opciones» se encienden y apagan la música y los efectos por separado, y el juego lo recuerda. Mientras llega la música de verdad se oyen sonidos de prueba hechos con código: uno al tocar un botón, otro al recoger un objeto y un bucle en la campaña, uno de día y otro de noche.
+- **Qué queda fuera:** la música y los efectos definitivos (10.b), los sonidos propios de cada minijuego y las voces de los gatos (10.c), la música por capas (10.e), el script que convierte los WAV del músico a `.ogg` y `.m4a` (10.f) y un volumen que se pueda graduar (10.g).
+- **Cómo se sabe que está:** `npm run comprobar` pasa; con `npm run dev` se oye el sonido de prueba al tocar un botón; se apaga desde «Opciones» y sigue apagado al recargar; no suena nada antes del primer toque; al cambiar de dibujo en la campaña la música sigue sin volver a empezar; y la consola no muestra errores. Todo esto se comprobó el 2026-12-25 en el navegador de un computador, mirando lo que el juego mandaba a sonar: nadie lo ha escuchado todavía con sus oídos.
+- **Falta, en un iPhone y en un Android:** que suene tras el primer toque, que la música siga bien al volver de otra pestaña o de la pantalla bloqueada, qué pasa con el interruptor de silencio del iPhone y que los bucles empalmen. La lista está en `docs/sonido.md`, en «Lo que falta».
+- **Por decidir antes de publicar una versión:** si sale con los sonidos de prueba o en silencio (`docs/sonido.md`, «Lo temporal»).
 
 ### Código · Idea 6: textos y elementos más grandes en móvil
 
@@ -49,10 +59,9 @@ De paso se resuelve con ella la idea 5.p: cuál gato es Lois y cuál Lestat en c
 Este orden es una propuesta: se cambia cuando haga falta.
 
 1. **9.d · El primer capítulo, en papel:** tres lugares y unos cinco acertijos, pensados hacia atrás desde lo que se descubre al final. Necesita la sinopsis.
-2. **10.a · La tubería del sonido:** dónde van los archivos, la lista que los declara, un solo módulo por el que pasa todo y el botón de sonido en «Opciones». Sin esto no se puede oír su primera pieza dentro del juego.
-3. **9.e · Los acertijos como datos:** que cada acción diga qué pide y qué cambia, sin programar cada acertijo aparte. Se puede empezar antes de tener la historia.
-4. **9.g · El revisor de acertijos:** comprueba que desde cualquier punto se puede terminar el capítulo.
-5. **9.c · Las pistas de los gatos,** en tres pasos y solo si se piden.
+2. **9.e · Los acertijos como datos:** que cada acción diga qué pide y qué cambia, sin programar cada acertijo aparte. Se puede empezar antes de tener la historia.
+3. **9.g · El revisor de acertijos:** comprueba que desde cualquier punto se puede terminar el capítulo.
+4. **9.c · Las pistas de los gatos,** en tres pasos y solo si se piden.
 
 ## Más adelante (sin orden ni compromiso)
 
@@ -61,6 +70,8 @@ De la aventura nueva y del sonido:
 - **9.f · El menú:** la aventura nueva al frente, y la campaña actual como «La primera aventura» junto a los minijuegos.
 - **10.c y 10.d · Los sonidos de cada minijuego, las voces de los gatos y la música de la aventura nueva.**
 - **10.e · Música que cambia por capas.**
+- **10.f · El script que convierte los WAV a `.ogg` y `.m4a`.** Hará falta cuando llegue la primera pieza, y pide instalar `ffmpeg`.
+- **10.g · Un volumen que se pueda graduar** para la música y para los efectos, en vez de solo encender y apagar.
 
 Lo que mejora los juegos que ya existen, que ahora quedan como opción aparte:
 

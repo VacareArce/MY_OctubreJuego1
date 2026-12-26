@@ -11,6 +11,7 @@ import { crearBoton, crearRotulo, crearRotuloTocable, crearBotonPausa, hacerToca
 import { marcarCompletado } from '../../comun/progreso.js';
 import { activa } from '../../comun/desarrollo.js';
 import { idioma, t } from '../../comun/idioma.js';
+import { ponerMusica } from '../../comun/sonido.js';
 import { CAMPANA } from '../../menu/minijuegos.js';
 import { LUGAR, LUGARES } from './lugares.js';
 import { OBJETO } from './objetos.js';
@@ -46,6 +47,8 @@ const PROFUNDIDAD = { pistas: 22, estrellas: 24, aviso: 25, guias: 30 }; // los 
 // De noche, los dibujos se ven a través de un velo azul (la ilustración no se toca). El cielo tiene su propio dibujo de noche.
 const NOCHE = { color: 0x1b2a5a, alfa: 0.38, profundidad: 1 };
 const FUNDIDO = { r: 247, g: 236, b: 214, entrada: 350, salida: 300 }; // el color es el papel; tiempos en milisegundos
+// La pieza de música de cada momento (claves de src/comun/sonidos.js).
+const MUSICA = { dia: 'musica-dia', noche: 'musica-noche' };
 const FESTEJO = 750; // milisegundos entre las estrellas y el cartel de «Encargo cumplido»
 
 const TOQUE = { radio: 16, escala: 1.8, duracion: 260 }; // el aro que aparece donde se toca
@@ -135,6 +138,9 @@ export default class Aventura extends Phaser.Scene {
     cerrarPuerta(); // si se volvió de un minijuego sin terminarlo, la puerta se olvida
     this.estado = cargar();
     this.lugar = LUGAR[this.estado.lugar];
+    // La escena empieza de nuevo en cada dibujo, pero la música no: si ya suena la pieza de este
+    // momento, sigue por donde iba; si se hizo de día o de noche, se funde con la otra.
+    ponerMusica(MUSICA[this.estado.momento]);
     this.pistasPuestas = []; // los destellos que se ven ahora
     // Los toques se ignoran mientras algo se anima (también durante el fundido de entrada).
     this.ocupada = true;
