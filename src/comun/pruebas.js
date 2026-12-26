@@ -8,8 +8,13 @@
 //   await pruebas.esperar(900)    deja pasar 900 milisegundos
 //   pruebas.congelar()            detiene todo para mirarlo con calma (pruebas.seguir() lo reanuda)
 //   pruebas.sonido()              qué música suena y por dónde va, y qué está encendido
+//   pruebas.reiniciarCapitulo()   abre los acertijos con la partida del capítulo recién empezada
+//   pruebas.acertijos()           en qué modo está la pantalla de los acertijos y cómo va la partida
 import { ANCHO, ALTO, NITIDEZ } from './config.js';
 import { estadoDelSonido } from './sonido.js';
+import { CAPITULO_1 } from '../juegos/acertijos/capitulos/capitulo-1.js';
+import { crearPartida, metas } from '../juegos/acertijos/reglas.js';
+import { guardar } from '../juegos/acertijos/guardado.js';
 
 const NIVEL_DE_GATOS = 'NivelAtrapaGatos';
 const LLAVE_RONDA = 'atrapa.ronda'; // la misma que usa NivelAtrapaGatos.js
@@ -96,6 +101,20 @@ export function instalarPruebas(juego) {
     // suena y por qué segundo va (si al cambiar de dibujo sigue creciendo, la música no volvió a empezar).
     sonido() {
       return estadoDelSonido();
+    },
+
+    // Borra lo hecho en el capítulo de los acertijos y lo abre desde el principio.
+    reiniciarCapitulo() {
+      guardar(CAPITULO_1, crearPartida(CAPITULO_1));
+      escena().scene.start('Acertijos');
+    },
+
+    // Un resumen de la partida de los acertijos: el modo de la pantalla, el estado y qué metas están listas.
+    // Solo sirve con los acertijos abiertos.
+    acertijos() {
+      const { modo, estado } = juego.scene.getScene('Acertijos');
+      const listas = metas(CAPITULO_1, estado).filter((meta) => meta.lista);
+      return { modo, ...estado, metasListas: listas.map((meta) => meta.clave) };
     },
 
     // Un resumen de cómo está el nivel de los gatos, para comprobar sin mirar.

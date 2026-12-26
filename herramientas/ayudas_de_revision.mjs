@@ -1,4 +1,4 @@
-// Ayudas que comparten los revisores (revisar_textos.mjs y revisar_minijuegos.mjs): correr grupos de comprobaciones y dar el resultado.
+// Ayudas que comparten los revisores (revisar_acertijos.mjs, revisar_textos.mjs y revisar_minijuegos.mjs): correr grupos de comprobaciones y dar el resultado.
 //
 // Un «grupo» es un conjunto de comprobaciones con un título. Si alguna falla, se anota,
 // se muestra el porqué y se sigue con los demás grupos: así una sola corrida lo dice todo.

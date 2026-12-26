@@ -2,7 +2,7 @@
 //
 //   npm run comprobar
 //
-// Es lo que se corre antes de dar un cambio por terminado. Hace seis pasos, uno tras otro,
+// Es lo que se corre antes de dar un cambio por terminado. Hace siete pasos, uno tras otro,
 // y al final dice cuáles pasaron. De los que pasan solo muestra una línea; de los que
 // fallan, muestra todo lo que dijeron, para saber qué arreglar. Sale con código 1 si alguno falla.
 //
@@ -22,6 +22,7 @@ const vite = join('node_modules', 'vite', 'bin', 'vite.js');
 const PASOS = [
   { nombre: 'Linter (errores de escritura en el código)', aparte: 'npm run lint', comando: [eslint, '.'] },
   { nombre: 'Campaña (datos, textos, partida automática, reglas y guardado)', aparte: 'npm run revisar', comando: ['herramientas/revisar_aventura.mjs'] },
+  { nombre: 'Acertijos (datos, textos, cuerdas, reglas, partida automática y guardado)', aparte: 'node herramientas/revisar_acertijos.mjs', comando: ['herramientas/revisar_acertijos.mjs'] },
   { nombre: 'Textos (claves del catálogo y los dos idiomas)', aparte: 'node herramientas/revisar_textos.mjs', comando: ['herramientas/revisar_textos.mjs'] },
   { nombre: 'Minijuegos y sonido (datos, imágenes, sonidos y reglas del jardín y la pesca)', aparte: 'node herramientas/revisar_minijuegos.mjs', comando: ['herramientas/revisar_minijuegos.mjs'] },
   { nombre: 'Documentación generada al día', aparte: 'npm run docs -- --comprobar', comando: ['herramientas/generar_docs.mjs', '--comprobar'] },
