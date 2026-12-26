@@ -1,9 +1,9 @@
-// Los datos del capítulo 1 de la aventura de acertijos, «Antes de zarpar»: sus lugares, sus objetos, lo que se toca y sus metas.
+// Los datos del capítulo 1 de la aventura de acertijos, «Antes de zarpar»: sus lugares, sus objetos, lo que se toca, sus metas y sus pistas.
 //
 // El capítulo completo está pensado en papel en docs/capitulos/capitulo-1.md. Aquí solo está lo de las
-// etapas 1 a 5 del plan (docs/motor-de-acertijos.md): los tres lugares, la hamaca, que cambia el día por la noche,
-// y los cinco acertijos: la amarra; la vela, con el espejo y Lois; el baúl, con los banderines, el cuaderno y el
-// candado; la tinta de noche, en el mapa; y el rumbo, con las estrellas.
+// etapas 1 a 7 del plan (docs/motor-de-acertijos.md): los tres lugares, la hamaca, que cambia el día por la noche,
+// y los cinco acertijos, con sus pistas: la amarra; la vela, con el espejo y Lois; el baúl, con los banderines, el
+// cuaderno y el candado; la tinta de noche, en el mapa; y el rumbo, con las estrellas.
 //
 // Todas las coordenadas se miden sobre el dibujo del capítulo, no sobre la pantalla: `dibujo` dice cuánto
 // mide, y encaje.js las pasa a la pantalla. Una vez publicado el capítulo, sus claves no se renombran:
@@ -21,6 +21,7 @@
 //               clave    = nombre corto de la meta;
 //               icono    = el nombre de su dibujo (capitulo-1-bocetos.js);
 //               listaCon = clave de la acción que la deja lista.
+//   acertijos = de qué se puede pedir una pista (ver abajo).
 //
 // Un objeto se consigue con una acción que lo `da` y se lleva mientras quede sin hacer alguna acción que lo pida:
 // cuando ya no sirve para nada, sale solo de la bandeja. Hay dos clases: el que se usa en un sitio (se toca en la
@@ -124,6 +125,20 @@
 // Una línea de texto es { quien?, es, en, requiere? }: con `quien` habla ese gato (aventura/personajes.js); sin él,
 // es narración. Con `requiere`, la línea solo se dice cuando se cumple: así se cuenta una cosa de día y otra de
 // noche. En cada momento tiene que quedar al menos una línea; si no, el revisor avisa.
+//
+// Un acertijo es algo de lo que se puede pedir una pista, con el botón «?» de la barra de arriba. No cambia nada de cómo se
+// resuelve: eso lo dicen las zonas, los objetos y las acciones. El botón enseña los que se pueden intentar en ese momento, en
+// el orden de la lista. Mientras el capítulo no esté terminado tiene que haber alguno. Cada uno tiene:
+//   clave    = nombre corto (no se repite). Queda guardada en la partida, con cuántas pistas se han pedido.
+//   nombre   = lo que se lee en el botón para elegirlo. Se ve antes de resolverlo: que no descubra nada.
+//   seResuelveCon = clave de la acción que lo da por resuelto: desde entonces ya no se ofrece. Toda acción que deja lista una
+//              meta tiene que ser la de algún acertijo.
+//   requiere = (opcional) desde cuándo se ofrece, con los mismos campos de arriba, menos `usando`. Sin él, desde el principio.
+//              No se puede ofrecer uno que todavía no se pueda resolver sin resolver antes otro, ni dejar sin ofrecer uno
+//              que ya se pueda resolver: el revisor comprueba las dos cosas.
+//   pistas   = tres, en el orden en que se piden: cada una más clara, y la última casi da la respuesta. Cada una es
+//              { quien, es, en }: siempre la dice un gato. Se puede pedir a cualquier hora y en cualquier lugar: tiene que ser
+//              verdad de día y de noche. Eso no lo mira el revisor.
 
 // Dónde está Lois. Lo comparten ella y la zona que hay en su sitio cuando se usa el espejo.
 const SITIO_DE_LOIS = { elipse: [100, 340, 50, 44] };
@@ -582,5 +597,125 @@ export const CAPITULO_1 = {
     { clave: 'amarra', icono: 'meta-amarra', listaCon: 'soltar-amarra' },
     { clave: 'vela', icono: 'meta-vela', listaCon: 'soltar-vela' },
     { clave: 'rumbo', icono: 'meta-rumbo', listaCon: 'fijar-rumbo' },
+  ],
+
+  // El baúl, el mapa y el rumbo van en cadena: cada uno se ofrece cuando se resuelve el anterior. La amarra y la vela, desde
+  // el principio.
+  acertijos: [
+    {
+      clave: 'baul',
+      nombre: { es: 'El baúl', en: 'The chest' },
+      seResuelveCon: 'abrir-baul',
+      pistas: [
+        {
+          quien: 'lois',
+          es: '¡Tres rueditas con dibujos! ¡Quien lo cerró dejó la clave a la vista, seguro! ¡Yo lo haría!',
+          en: 'Three little dials with pictures! Whoever locked it left the answer in plain sight, for sure! I would!',
+        },
+        {
+          quien: 'lois',
+          es: '¡En la tapa hay banderines pintados! ¡Y en el muelle cuelgan banderines! ¡Qué casualidad!',
+          en: 'There are pennants painted on the lid! And there are pennants hanging on the dock! What a coincidence!',
+        },
+        {
+          quien: 'lestat',
+          es: 'La forma te dice cuál banderín mirar... su dibujo es el que va en la rueda... de izquierda a derecha...',
+          en: 'The shape tells you which pennant to look at... its picture goes on the dial... from left to right...',
+        },
+      ],
+    },
+    {
+      // La tinta de noche. Se llama «El mapa» para no decir que hay una tinta que ver.
+      clave: 'tinta',
+      nombre: { es: 'El mapa', en: 'The map' },
+      seResuelveCon: 'ver-tinta',
+      requiere: { hecho: ['abrir-baul'] },
+      pistas: [
+        {
+          quien: 'lois',
+          es: '¡Un mapa en blanco! ¡Nadie guarda un mapa vacío bajo candado! ¡Algo esconde!',
+          en: "A blank map! Nobody keeps an empty map under lock and key! It's hiding something!",
+        },
+        {
+          quien: 'lois',
+          es: '¡Mira esa esquinita! ¿Para qué dibujarían una luna tan pequeña?',
+          en: 'Look at that little corner! Why would anyone draw such a tiny moon?',
+        },
+        {
+          quien: 'lestat',
+          es: 'Yo volvería a abrirlo con la luna fuera... y si todavía es de día... una siestecita antes...',
+          en: 'I would open it again with the moon out... and if it is still day... a little nap first...',
+        },
+      ],
+    },
+    {
+      clave: 'amarra',
+      nombre: { es: 'La amarra', en: 'The mooring' },
+      seResuelveCon: 'soltar-amarra',
+      pistas: [
+        {
+          quien: 'lois',
+          es: '¡Tres cuerdas y un solo barco! ¡Soltar la que no es sería un desastre!',
+          en: 'Three ropes and only one boat! Untying the wrong one would be a disaster!',
+        },
+        {
+          quien: 'lois',
+          es: '¡Empieza por el barco y síguela con el dedo! ¡Ojo cuando se cruzan!',
+          en: 'Start at the boat and follow its rope with your finger! Watch out where they cross!',
+        },
+        {
+          // Cuenta los `cruces` del boceto del muelle (capitulo-1-bocetos.js): si la frase y los cruces no dicen lo mismo, el
+          // revisor avisa.
+          quien: 'lestat',
+          es: 'La del barco... pasa por encima de la de la cesta... y por debajo de la de la boya...',
+          en: "The boat's rope... goes over the basket's... and under the buoy's...",
+        },
+      ],
+    },
+    {
+      clave: 'vela',
+      nombre: { es: 'La vela', en: 'The sail' },
+      seResuelveCon: 'soltar-vela',
+      pistas: [
+        {
+          quien: 'lestat',
+          es: 'A Lois no se le pide nada... se le pone algo delante...',
+          en: "You don't ask Lois for anything... you put something in front of her...",
+        },
+        {
+          quien: 'lestat',
+          es: 'El espejo del camarote... al sol... hace una manchita de luz muy tentadora...',
+          en: 'The mirror in the cabin... in the sun... makes a very tempting little spot of light...',
+        },
+        {
+          quien: 'lestat',
+          es: 'Apunta la luz al nudo de la vela... ella hará el resto...',
+          en: 'Point the light at the knot on the sail... she will do the rest...',
+        },
+      ],
+    },
+    {
+      clave: 'rumbo',
+      nombre: { es: 'El rumbo', en: 'The course' },
+      seResuelveCon: 'fijar-rumbo',
+      requiere: { hecho: ['ver-tinta'] },
+      pistas: [
+        {
+          quien: 'lois',
+          es: '¡De noche el mapa brilla! ¡Y al final del camino hay estrellas! ¡Estrellas de verdad, digo yo!',
+          en: 'At night the map glows! And there are stars at the end of the path! Real stars, if you ask me!',
+        },
+        {
+          quien: 'lois',
+          es: '¡Sube a cubierta de noche y mira arriba! ¡Alguno de esos grupos se parece!',
+          en: 'Go up on deck at night and look up! One of those bunches looks familiar!',
+        },
+        {
+          quien: 'lestat',
+          es: 'Cuenta las estrellas del cuaderno... y busca en el cielo el grupo que tiene las mismas... y la misma forma...',
+          en: 'Count the stars in the notebook... then find the bunch in the sky with just as many... in the same shape...',
+        },
+      ],
+    },
   ],
 };

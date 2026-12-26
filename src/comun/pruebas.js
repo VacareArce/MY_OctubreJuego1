@@ -150,9 +150,10 @@ export function instalarPruebas(juego) {
       return true;
     },
 
-    // Un resumen de la partida de los acertijos: el modo de la pantalla, el estado, qué se lleva, qué objeto está
-    // seleccionado, qué páginas tiene el cuaderno, qué metas están listas y, con un candado abierto, qué enseñan sus
-    // ruedas. Solo sirve con los acertijos abiertos.
+    // Un resumen de la partida de los acertijos: el modo de la pantalla ('pistas', con su hoja abierta), el estado (con
+    // cuántas `pistas` se han pedido de cada acertijo), qué se lleva, qué objeto está seleccionado, qué páginas tiene el
+    // cuaderno, qué metas están listas y, con un candado abierto, qué enseñan sus ruedas. Solo sirve con los acertijos
+    // abiertos.
     acertijos() {
       const { modo, estado, bandeja, vista } = juego.scene.getScene('Acertijos');
       return {

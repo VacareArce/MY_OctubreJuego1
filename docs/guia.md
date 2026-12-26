@@ -25,7 +25,7 @@ Corre siete comprobaciones seguidas y al final dice cuáles pasaron. Si una fall
 |---|---|---|
 | Linter | Nombres mal escritos, cosas que se importan y no se usan, claves repetidas en una lista | `npm run lint` |
 | Campaña | Datos y textos de la aventura, una partida automática, reglas y guardado | `npm run revisar` |
-| Acertijos | Datos, textos y zonas del capítulo, los cruces de las cuerdas, que las estrellas del mapa sean las del cielo, las reglas, todas las partidas posibles (que ninguna se quede sin final y que nunca se lleve más de lo que cabe), todas las combinaciones del candado y el guardado | `node herramientas/revisar_acertijos.mjs` |
+| Acertijos | Datos, textos y zonas del capítulo, los cruces de las cuerdas, que las estrellas del mapa sean las del cielo, las reglas, todas las partidas posibles (que ninguna se quede sin final y que nunca se lleve más de lo que cabe), todas las combinaciones del candado, que siempre se pueda pedir una pista de algo que se pueda intentar, y el guardado | `node herramientas/revisar_acertijos.mjs` |
 | Textos | Que cada clave pedida con `t()` exista, que no sobren claves y que a ningún texto le falte un idioma | `node herramientas/revisar_textos.mjs` |
 | Minijuegos y sonido | Que las imágenes y los sonidos existan, que los datos cuadren y que las reglas del jardín y de la pesca funcionen | `node herramientas/revisar_minijuegos.mjs` |
 | Documentación | Que `docs/` esté al día con el código | `npm run docs -- --comprobar` |
@@ -150,7 +150,7 @@ En local (`npm run dev`) o con `?debug`, la consola del navegador tiene `window.
 | `pruebas.abrir('Jardin')` | abre cualquier escena por su clave |
 | `pruebas.sonido()` | qué está encendido, qué música suena y por qué segundo va |
 | `pruebas.reiniciarCapitulo()` | borra lo hecho en el capítulo de los acertijos y lo abre desde el principio |
-| `pruebas.acertijos()` | con los acertijos abiertos: el modo de la pantalla, el estado de la partida, lo que se lleva, el objeto seleccionado, las páginas del cuaderno, las metas listas y, si está abierto, lo que enseña el candado |
+| `pruebas.acertijos()` | con los acertijos abiertos: el modo de la pantalla, el estado de la partida (con cuántas pistas se han pedido de cada acertijo), lo que se lleva, el objeto seleccionado, las páginas del cuaderno, las metas listas y, si está abierto, lo que enseña el candado |
 | `pruebas.momento('noche')` | hace de noche en los acertijos sin ir a la hamaca; con `'dia'`, vuelve el día |
 | `pruebas.lugar('cubierta')` | lleva a un lugar de los acertijos sin recorrer los demás |
 | `pruebas.objeto('espejo')` | da un objeto de los acertijos sin ir a buscarlo |
@@ -319,9 +319,9 @@ La aventura de acertijos (`src/juegos/acertijos/`) se arma con datos, igual que 
      { clave: 'hamaca', forma: { puntos: [ … ] }, interruptor: { cambia: 'momento', dice: [{ quien: 'lestat', es: '…', en: '…' }] } },
      ```
 
-3. **Si es para una meta,** la meta lleva en `listaCon` la clave de esa acción. Si va antes de otra cosa, esa otra la pide con `requiere: { hecho: [ … ] }`. Y si de verdad se puede terminar sin hacerla, la acción lleva `opcional: true`: sin esa marca, el revisor avisa de que no hace falta.
+3. **Si es para una meta,** la meta lleva en `listaCon` la clave de esa acción. Esa acción tiene que ser la de algún acertijo, para poder pedir una pista (ver «Agregar un acertijo con sus pistas»). Si va antes de otra cosa, esa otra la pide con `requiere: { hecho: [ … ] }`. Y si de verdad se puede terminar sin hacerla, la acción lleva `opcional: true`: sin esa marca, el revisor avisa de que no hace falta.
 4. **Dibujarla.** Se añaden sus piezas al boceto del lugar, en `capitulos/capitulo-1-bocetos.js`: formas o una imagen (ver la receta siguiente).
-5. **Comprobarla:** `node herramientas/revisar_acertijos.mjs` avisa si falta un campo o un idioma, si la zona es pequeña para el dedo, si se sale del dibujo o si la tapa otra zona, un letrero, la bandeja, el botón del cuaderno o la pausa. También prueba todas las partidas posibles y, si alguna se queda sin final, muestra el camino que lleva a ella. Para volver a empezar el capítulo: `pruebas.reiniciarCapitulo()` en la consola.
+5. **Comprobarla:** `node herramientas/revisar_acertijos.mjs` avisa si falta un campo o un idioma, si la zona es pequeña para el dedo, si se sale del dibujo o si la tapa otra zona, un letrero, la bandeja, la pausa o los botones del cuaderno y de las pistas. También prueba todas las partidas posibles y, si alguna se queda sin final, muestra el camino que lleva a ella. Para volver a empezar el capítulo: `pruebas.reiniciarCapitulo()` en la consola.
 
 Después de publicar el capítulo, las claves de sus lugares, zonas y acciones no se renombran: quedan guardadas en la partida de quien juega.
 
@@ -454,6 +454,29 @@ Lo que ella mira y es una pista queda dibujado en su cuaderno, que se abre en cu
 5. **Comprobarla:** el revisor avisa si ninguna acción la dibuja o si falta su nombre en algún idioma. Para tenerla sin ir a buscarla: `pruebas.accion('mirar-banderines')` en la consola.
 
 No se guarda nada nuevo: el cuaderno se calcula a partir de lo hecho.
+
+## Agregar un acertijo con sus pistas
+
+Un acertijo se resuelve con lo que ya explican las recetas de arriba: zonas, objetos, un candado… Aquí solo se dice que existe, para que se pueda pedir una pista de él con el botón «?». Va en la lista `acertijos` del capítulo (`capitulos/capitulo-1.js`):
+
+```js
+{ clave: 'rumbo', nombre: { es: 'El rumbo', en: 'The course' },
+  seResuelveCon: 'fijar-rumbo',
+  requiere: { hecho: ['ver-tinta'] },
+  pistas: [
+    { quien: 'lois', es: '…', en: '…' },
+    { quien: 'lois', es: '…', en: '…' },
+    { quien: 'lestat', es: '…', en: '…' },
+  ] },
+```
+
+1. **El nombre** se lee antes de resolverlo: que no descubra nada. El de la tinta de noche es «El mapa». Y corto, de unas 25 letras como mucho, para que quepa en su botón.
+2. **`seResuelveCon`** es la clave de la acción que lo da por resuelto. Desde entonces ya no se ofrece. Dos acertijos no pueden compartirla.
+3. **`requiere`** dice desde cuándo se ofrece; sin él, desde el principio. Lo normal es pedir la acción del acertijo que va antes. Si se ofrece demasiado pronto, su pista hablaría de algo que todavía no se puede ver; si se ofrece tarde, quien se atasque antes no podría pedirla.
+4. **Las pistas** son siempre tres, en orden: la primera dice en qué fijarse, la segunda une las dos cosas y la tercera casi da la respuesta. Lois habla a gritos; Lestat, medio dormido y con puntos suspensivos. Hasta 110 letras cada una. Una pista no lleva `requiere` y se puede pedir a cualquier hora: tiene que ser verdad de día y de noche. Eso no lo mira el revisor: se lee pensando en las dos horas.
+5. **Comprobarlo:** `node herramientas/revisar_acertijos.mjs` avisa si no son tres, si falta un idioma, si no caben escritas en la hoja, si el nombre es muy largo, si alguna meta se queda sin acertijo, si en algún momento de la partida no hay ninguno del que pedir una pista o si uno se ofrece antes de que se pueda intentar, o después. En la consola, `pruebas.accion('ver-tinta')` deja hecho lo que va antes, y `pruebas.acertijos().pistas` dice cuántas se han pedido.
+
+En la hoja caben cinco acertijos a la vez. Después de publicar, su clave no se renombra: queda guardada con las pistas pedidas.
 
 ## Hacer que algo solo pase de noche (o de día) en los acertijos
 

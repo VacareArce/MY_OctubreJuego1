@@ -122,6 +122,7 @@ Los dibujos del capítulo 1 están descritos en `src/juegos/acertijos/capitulos/
 | El candado, de cerca: el cuerpo y el arco de metal, y las tres ruedas | Al tocar el baúl | Código | Sin decidir: puede quedarse hecho con código (`Candado.js`) |
 | Los dibujos de las ruedas: un pez, una huella de gato, un ancla y una concha | El candado | Código: es la clave del baúl | `dibujo-pez.png`, `dibujo-huella.png`, `dibujo-ancla.png`, `dibujo-concha.png` |
 | El cuaderno: su botón, la hoja con sus anillas y la hojita que vuela hasta él | Arriba a la izquierda, y al abrirlo | Código | Sin decidir: puede quedarse hecho con código (`Cuaderno.js`) |
+| El botón «?» y la hoja de las pistas: un papel con la lista de acertijos o, de uno, sus pistas escritas con la cara de quien las dijo (los mismos recortes de los diálogos) | Arriba a la izquierda, al lado del cuaderno, y al abrirlo | Código | Sin decidir: puede quedarse hecho con código (`Pistas.js`) |
 | La página de los banderines, a lápiz | El cuaderno, después de mirarlos | Código: es la clave del baúl | `cuaderno-banderines.png` |
 | El mapa, de cerca y de día: un papel enrollado por arriba y por abajo, en blanco salvo una lunita en la esquina de arriba a la derecha | Al tocarlo en la bandeja | Código: la lunita es la pista | `vista-mapa.png` |
 | El mapa, de cerca y de noche: el mismo papel a oscuras, con la lunita, el camino y las siete estrellas brillando | Lo mismo, de noche | Código: es la clave del rumbo | Sin decidir: irá en un archivo aparte, encima del de día |

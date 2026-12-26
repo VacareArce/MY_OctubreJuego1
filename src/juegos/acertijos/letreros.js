@@ -10,6 +10,8 @@ import { CABEN } from './reglas.js';
 export const BARRA = { y: 30, xPausa: 32 }; // la barra de arriba y el botón de pausa (desde su cartel se sale al menú)
 // El botón del cuaderno, en la barra, al lado de la pausa: justo a la distancia en que sus zonas de toque no se pisan.
 export const BOTON_CUADERNO = { x: BARRA.xPausa + TOQUE_MINIMO, ancho: 40, alto: 44, hacia: 'abajo' };
+// El de las pistas, el «?», a la misma distancia del cuaderno. A su derecha, en el centro de la barra, va el nombre del lugar.
+export const BOTON_PISTAS = { x: BOTON_CUADERNO.x + TOQUE_MINIMO, ancho: 40, alto: 40, hacia: 'abajo' };
 export const SALIDA = {
   margen: 6, // espacio entre el letrero y el borde de la pantalla
   yArriba: 108, // altura de un letrero de 'arriba': debajo de la barra
@@ -41,6 +43,16 @@ export const VISTA = {
 export const HOJA = {
   papel: { x: 14, y: 262, ancho: 512, alto: 402 },
   dibujo: { x: 40, y: 322, ancho: 460, alto: 240 },
+};
+// La hoja de las pistas mide lo mismo que una vista. Las medidas van sobre su dibujo.
+export const HOJA_DE_PISTAS = {
+  yTitulo: 38, // altura del centro del título
+  yTexto: 76, // dónde empieza lo que va debajo: una frase o las pistas ya pedidas, una debajo de otra
+  margen: 16, // espacio a cada lado de una pista escrita
+  retrato: 56, // lado del cuadrado donde cabe el retrato de quien la dice, a su izquierda
+  separacion: 14, // entre el retrato y el texto
+  entrePistas: 20, // entre una pista y la siguiente
+  boton: { y: 150, paso: 80, ancho: 320 }, // los de elegir acertijo: el centro del primero y cuánto baja cada uno. Caben cinco
 };
 export const FILA_DE_BOTONES = { y: 622, anchoMaximo: 240, separacion: 14 }; // la de abajo de una vista o de la hoja
 // Las ruedas de un candado, medidas sobre el dibujo de su vista. `tapa` es hasta dónde puede llegar, hacia abajo, lo
@@ -91,3 +103,12 @@ export const toqueDePausa = () => toqueEnPantalla(BARRA.xPausa, BARRA.y, PAUSA.a
 
 // Y el que responde por el del cuaderno.
 export const toqueDeCuaderno = () => toqueEnPantalla(BOTON_CUADERNO.x, BARRA.y, BOTON_CUADERNO.ancho, BOTON_CUADERNO.alto, BOTON_CUADERNO.hacia);
+
+// Y el que responde por el de las pistas.
+export const toqueDePistas = () => toqueEnPantalla(BOTON_PISTAS.x, BARRA.y, BOTON_PISTAS.ancho, BOTON_PISTAS.alto, BOTON_PISTAS.hacia);
+
+// Dónde va, en la hoja de las pistas, el centro del botón del acertijo número `lugar` (0 = el de arriba), sobre su dibujo.
+export const puntoDeAcertijo = (lugar) => ({ x: VISTA.dibujo.ancho / 2, y: HOJA_DE_PISTAS.boton.y + HOJA_DE_PISTAS.boton.paso * lugar });
+
+// El ancho que le queda al texto de una pista escrita en la hoja.
+export const anchoDePista = () => VISTA.dibujo.ancho - HOJA_DE_PISTAS.margen * 2 - HOJA_DE_PISTAS.retrato - HOJA_DE_PISTAS.separacion;

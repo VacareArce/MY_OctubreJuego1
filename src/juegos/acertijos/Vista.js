@@ -1,4 +1,4 @@
-// Una vista de cerca: un papel grande por encima del lugar, con su dibujo y una fila de botones. De ella salen el candado y el cuaderno.
+// Una vista de cerca: un papel grande por encima del lugar, con su dibujo y una fila de botones. De ella salen el candado, el cuaderno y la hoja de las pistas.
 //
 // No es un cartel (comun/carteles.js) a propósito: de esos solo puede haber uno abierto, y encima de una vista se habla
 // y, delante del candado, se abre el cuaderno. Por eso va por debajo de los carteles y por encima de todo lo demás.
@@ -27,14 +27,19 @@ export default class Vista {
       this.contenido,
     ]);
     this.todo.setDepth(profundidad);
+    this.anchoDelPapel = papel.ancho;
+    this.fila = []; // los botones de abajo que hay ahora
+    this.ponerBotones(botones);
+  }
 
-    // Los botones se reparten el ancho del papel.
+  // Pone los botones de la fila de abajo, como los recibe el constructor, en lugar de los que hubiera. Se reparten el ancho
+  // del papel.
+  ponerBotones(botones) {
+    this.fila.forEach((boton) => boton.destroy());
     const { y, anchoMaximo, separacion } = FILA_DE_BOTONES;
-    const ancho = Math.min(anchoMaximo, (papel.ancho - separacion * (botones.length + 1)) / botones.length);
-    botones.forEach(([texto, alPulsar], i) => {
-      const x = ANCHO / 2 + (i - (botones.length - 1) / 2) * (ancho + separacion);
-      this.todo.add(crearBoton(escena, x, y, texto, alPulsar, ancho));
-    });
+    const ancho = Math.min(anchoMaximo, (this.anchoDelPapel - separacion * (botones.length + 1)) / botones.length);
+    this.fila = botones.map(([texto, alPulsar], i) => crearBoton(this.escena, ANCHO / 2 + (i - (botones.length - 1) / 2) * (ancho + separacion), y, texto, alPulsar, ancho));
+    this.todo.add(this.fila);
   }
 
   // Añade cosas al dibujo: quedan encima de las que ya estaban.

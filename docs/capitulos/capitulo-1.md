@@ -77,7 +77,7 @@ Los tres lugares están seguidos: del muelle se sube a la cubierta y de la cubie
 |---|---|---|
 | 1 | Lois | ¡Un mapa en blanco! ¡Nadie guarda un mapa vacío bajo candado! ¡Algo esconde! |
 | 2 | Lois | ¡Mira esa esquinita! ¿Para qué dibujarían una luna tan pequeña? |
-| 3 | Lestat | Yo me echaría una siestecita… y volvería a abrirlo cuando salga la luna… |
+| 3 | Lestat | Yo volvería a abrirlo con la luna fuera… y si todavía es de día… una siestecita antes… |
 
 Si alguien abre el mapa de noche antes de fijarse en la lunita, ve la ruta sin haber tenido la idea. No bloquea nada: solo se pierde ese momento.
 
@@ -94,7 +94,9 @@ Si alguien abre el mapa de noche antes de fijarse en la lunita, ve la ruta sin h
 |---|---|---|
 | 1 | Lois | ¡Tres cuerdas y un solo barco! ¡Soltar la que no es sería un desastre! |
 | 2 | Lois | ¡Empieza por el barco y síguela con el dedo! ¡Ojo cuando se cruzan! |
-| 3 | Lestat | La que es… pasa por encima de una… y por debajo de la otra… (la respuesta exacta depende del dibujo) |
+| 3 | Lestat | La del barco… pasa por encima de la de la cesta… y por debajo de la de la boya… |
+
+La tercera cuenta los cruces del dibujo de hoy. Si el dibujo cambia, se escribe otra vez: el revisor avisa cuando la frase y los cruces no dicen lo mismo.
 
 Tres cruces como mucho, y sin colores que distingan las cuerdas.
 
@@ -110,7 +112,7 @@ Tres cruces como mucho, y sin colores que distingan las cuerdas.
 | Pista | Quién | Qué dice |
 |---|---|---|
 | 1 | Lestat | A Lois no se le pide nada… se le pone algo delante… |
-| 2 | Lestat | Ese espejo… con este sol… hace una manchita de luz muy tentadora… |
+| 2 | Lestat | El espejo del camarote… al sol… hace una manchita de luz muy tentadora… |
 | 3 | Lestat | Apunta la luz al nudo de la vela… ella hará el resto… |
 
 Es el acertijo que enseña quién es Lois. También enseña que el día sirve para algo: el acertijo 2 necesita la noche y este, el sol.
@@ -126,9 +128,9 @@ Es el acertijo que enseña quién es Lois. También enseña que el día sirve pa
 
 | Pista | Quién | Qué dice |
 |---|---|---|
-| 1 | Lois | ¡El mapa brilla! ¡Y al final del camino hay estrellas! ¡Estrellas de verdad, digo yo! |
+| 1 | Lois | ¡De noche el mapa brilla! ¡Y al final del camino hay estrellas! ¡Estrellas de verdad, digo yo! |
 | 2 | Lois | ¡Sube a cubierta de noche y mira arriba! ¡Alguno de esos grupos se parece! |
-| 3 | Lestat | Cuenta las estrellas del mapa… y busca arriba el grupo que tiene las mismas… con la misma forma… |
+| 3 | Lestat | Cuenta las estrellas del cuaderno… y busca en el cielo el grupo que tiene las mismas… y la misma forma… |
 
 ## Cómo termina
 
@@ -204,7 +206,7 @@ Sirve para pensar los acertijos como datos (idea 9.e):
 
 - **¿Es demasiado fácil?** La amarra y el rumbo se pueden acertar probando, porque solo hay tres opciones. Solo se sabe viendo jugar. En la primera prueba los dos salieron a la primera y sin dudar.
 - **Ir a la hamaca cada vez** que hay que cambiar de día a noche puede cansar. Si pasa, se añade un atajo después de la primera siesta.
-- **Quién da cada pista.** Aquí la tercera es siempre de Lestat, como guiño. Falta decidir cómo se piden: tocando a un gato o con un botón.
+- **Quién da cada pista.** Aquí la tercera es siempre de Lestat, como guiño. Cómo se piden ya está decidido (2026-12-26): con un botón «?» en la barra de arriba, eligiendo el acertijo. Ver `docs/decisiones.md`.
 - **Cuatro casillas de inventario** sobran en este capítulo: solo se llevan dos cosas.
 
 ## La primera prueba (2026-12-26)

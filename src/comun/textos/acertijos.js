@@ -16,6 +16,21 @@ export const ACERTIJOS = {
     es: 'Todavía está en blanco. Lo que parezca una pista quedará dibujado aquí.',
     en: 'Still blank. Anything that looks like a clue will be drawn here.',
   },
+  // La hoja de las pistas: la lista de acertijos (o lo que dice si no queda ninguno), la de uno del que todavía no se ha pedido
+  // nada, y el botón de pedir, que cuenta cuál toca.
+  'acertijos.pistas.titulo': { es: 'Las pistas', en: 'Hints' },
+  'acertijos.pistas.elegir': { es: '¿Sobre qué quieres una pista?', en: 'What do you want a hint about?' },
+  'acertijos.pistas.nada': {
+    es: 'Ya está todo resuelto: no quedan pistas que pedir.',
+    en: 'Everything is solved: there are no hints left to ask for.',
+  },
+  'acertijos.pistas.ninguna': {
+    es: 'De esto todavía no has pedido ninguna pista. Cada una dice un poco más que la anterior.',
+    en: "You haven't asked for a hint about this yet. Each one says a little more than the last.",
+  },
+  'acertijos.pistas.primera': { es: 'Una pista', en: 'A hint' },
+  'acertijos.pistas.otra': { es: 'Otra pista', en: 'Another hint' },
+  'acertijos.pistas.ultima': { es: 'La última pista', en: 'The last hint' },
   // Aviso al pie del cartel de pausa mientras haya dibujos temporales hechos con IA (ver src/comun/generadas.js).
   'acertijos.pausa.ia': { es: 'Dibujos temporales, hechos con IA', en: 'Temporary drawings, made with AI' },
   // El cartel de final. Es provisional: el final de verdad llega en la etapa 8 (docs/motor-de-acertijos.md).
