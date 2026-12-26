@@ -12,10 +12,11 @@
 //   pruebas.acertijos()           en qué modo está la pantalla de los acertijos y cómo va la partida
 //   pruebas.momento('noche')      hace de noche en los acertijos sin ir a la hamaca ('dia' para volver)
 //   pruebas.objeto('espejo')      da un objeto de los acertijos sin ir a buscarlo
+//   pruebas.accion('mirar-banderines')  deja hecha una acción de los acertijos, sin hacerla
 import { ANCHO, ALTO, NITIDEZ } from './config.js';
 import { estadoDelSonido } from './sonido.js';
 import { CAPITULO_1 } from '../juegos/acertijos/capitulos/capitulo-1.js';
-import { accionesDeObjeto, crearPartida, llevados, metas, MOMENTOS } from '../juegos/acertijos/reglas.js';
+import { accionesDe, accionesDeObjeto, crearPartida, llevados, metas, MOMENTOS, paginas } from '../juegos/acertijos/reglas.js';
 import { cargar, guardar } from '../juegos/acertijos/guardado.js';
 
 const NIVEL_DE_GATOS = 'NivelAtrapaGatos';
@@ -123,21 +124,35 @@ export function instalarPruebas(juego) {
     // Da un objeto de los acertijos: deja hecha la acción con la que se consigue y los abre donde iban.
     // Devuelve lo que se lleva después (si el objeto ya no hace falta para nada, no aparece).
     objeto(cual) {
-      const partida = cargar(CAPITULO_1);
       const [accion] = accionesDeObjeto(CAPITULO_1, cual).dan;
-      if (!accion) return false; // ese objeto no existe
-      if (!partida.hechas.includes(accion)) partida.hechas.push(accion);
-      guardar(CAPITULO_1, partida);
+      if (!this.accion(accion)) return false; // ese objeto no existe
+      return llevados(CAPITULO_1, cargar(CAPITULO_1));
+    },
+
+    // Deja hecha una acción de los acertijos (por su clave en los datos) y los abre donde iban: 'mirar-banderines'
+    // dibuja su página en el cuaderno, 'abrir-baul' abre el baúl… Devuelve false si esa acción no existe.
+    accion(cual) {
+      if (!accionesDe(CAPITULO_1).includes(cual)) return false;
+      const partida = cargar(CAPITULO_1);
+      if (!partida.hechas.includes(cual)) guardar(CAPITULO_1, { ...partida, hechas: [...partida.hechas, cual] });
       escena().scene.start('Acertijos');
-      return llevados(CAPITULO_1, partida);
+      return true;
     },
 
     // Un resumen de la partida de los acertijos: el modo de la pantalla, el estado, qué se lleva, qué objeto está
-    // seleccionado y qué metas están listas. Solo sirve con los acertijos abiertos.
+    // seleccionado, qué páginas tiene el cuaderno, qué metas están listas y, con un candado abierto, qué enseñan sus
+    // ruedas. Solo sirve con los acertijos abiertos.
     acertijos() {
-      const { modo, estado, bandeja } = juego.scene.getScene('Acertijos');
-      const listas = metas(CAPITULO_1, estado).filter((meta) => meta.lista);
-      return { modo, ...estado, lleva: llevados(CAPITULO_1, estado), usando: bandeja.elegido, metasListas: listas.map((meta) => meta.clave) };
+      const { modo, estado, bandeja, vista } = juego.scene.getScene('Acertijos');
+      return {
+        modo,
+        ...estado,
+        lleva: llevados(CAPITULO_1, estado),
+        usando: bandeja.elegido,
+        cuaderno: paginas(CAPITULO_1, estado).map((pagina) => pagina.clave),
+        metasListas: metas(CAPITULO_1, estado).filter((meta) => meta.lista).map((meta) => meta.clave),
+        ruedas: vista?.respuesta ?? null,
+      };
     },
 
     // Un resumen de cómo está el nivel de los gatos, para comprobar sin mirar.

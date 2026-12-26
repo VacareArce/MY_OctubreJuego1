@@ -37,14 +37,17 @@ Tampoco se renombran las claves de lugares, zonas, objetos, acciones y acertijos
 | `src/juegos/acertijos/Boceto.js` | Pone la imagen de un lugar o de una meta; si no existe, pinta su boceto | 1 |
 | `src/juegos/acertijos/cuerdas.js` | La curva de las cuerdas y dónde se cruzan, sin Phaser | 1 |
 | `src/juegos/acertijos/encaje.js` | La única función que pasa del dibujo a la pantalla, y al revés | 1 |
-| `src/juegos/acertijos/letreros.js` | Dónde van los letreros de las salidas, la pausa y la bandeja, y qué parte de la pantalla responde por ellos, sin Phaser | 2 y 3 |
+| `src/juegos/acertijos/letreros.js` | Dónde van los letreros de las salidas, la pausa, el botón del cuaderno, la bandeja y las vistas de cerca, y qué parte de la pantalla responde por ellos, sin Phaser | 2 a 4 |
 | `src/juegos/acertijos/Bandeja.js` | La bandeja: lo que se lleva y qué objeto está seleccionado | 3 |
 | `src/juegos/acertijos/Persecucion.js` | La manchita de luz y el gato que salta detrás: el movimiento | 3 |
 | `src/juegos/acertijos/movimiento.js` | Mover una cosa en un arco (el salto del gato, el vuelo de un objeto a la bandeja) | 3 |
+| `src/juegos/acertijos/Vista.js` | Una vista de cerca: el papel grande, su dibujo y sus botones. De ella salen el candado y el cuaderno | 4 |
+| `src/juegos/acertijos/Candado.js` | El candado de ruedas, de cerca | 4 |
+| `src/juegos/acertijos/Cuaderno.js` | El botón del cuaderno y la hoja con lo dibujado | 4 |
 | `src/comun/formas.js` | Dice si un toque cae dentro de una forma. Sale de `aventura/reglas.js` | 1 |
 | `src/comun/textos/acertijos.js` | Los textos de interfaz | 1 |
-| `herramientas/revisar_acertijos.mjs` | El revisor; es un paso más de `npm run comprobar` | 1 a 3 |
-| `Candado.js`, `Cuaderno.js`, `Vista.js`, `Pistas.js`, `FinCapitulo.js` | Las piezas de cada etapa | 4 a 8 |
+| `herramientas/revisar_acertijos.mjs` | El revisor; es un paso más de `npm run comprobar` | 1 a 4 |
+| `Pistas.js`, `FinCapitulo.js` | Las piezas de cada etapa | 7 y 8 |
 
 De la campaña se aprovechan tal cual `aventura/dialogo.js` y `aventura/personajes.js`. Mover la función de las formas a `src/comun/formas.js` es lo único que cambia en la campaña.
 
@@ -56,12 +59,15 @@ Un capítulo tiene: `clave`, `dibujo` (el tamaño del sistema de coordenadas), `
 
 - **Lugar:** `nombre`, `fondo`, `salidas`, `zonas`, `gatos` y `capas` (imágenes que se ponen encima cuando se cumple su `requiere`).
 - **Zona:** `clave`, `forma`, y lo que pasa al tocarla:
-  - `acciones`: cosas que se hacen **una sola vez**. Cada una tiene `clave`, `requiere` y lo que cambia: `da` (un objeto), `dibuja` (una página del cuaderno) y `dice`. Con `opcional: true` se dice que se puede terminar sin hacerla.
+  - `acciones`: cosas que se hacen **una sola vez**. Cada una tiene `clave`, `requiere` y lo que cambia: `da` (un objeto), `dibuja` (una página del cuaderno) y `dice`. Con `opcional: true` se dice que se puede terminar sin hacerla. Con `candado`, no se hace al tocar: antes hay que abrirlo.
   - `interruptor`: algo que se puede hacer **las veces que se quiera** y nunca queda «hecho». Lleva qué `cambia` (por ahora solo `'momento'`) y lo que se `dice`. La hamaca es un interruptor que cambia el día por la noche.
-  - `vista`: lo que se abre de cerca.
+  - `vista`: lo que se abre de cerca, todas las veces que se toque.
   - `mirar`: lo que se dice cuando no queda nada por hacer.
 - **Elegir una:** un grupo de zonas grandes (los postes, las estrellas, a dónde apuntar la luz). Una es la `buena`; cada una de las otras tiene lo que `responde` al equivocarse. Tocar una ya es intentarlo.
-- **Objeto:** `clave`, `nombre`, `icono` y `siNoSirve` (lo que se dice al usarlo donde no hace nada). Para usarlo se toca en la bandeja, queda seleccionado, y después se toca dónde. No se arrastra.
+- **Candado:** `fondo` (lo que se ve detrás, con la tapa), `tapa` (las formas de los banderines pintados en ella), `dibujos` (los que enseña cada rueda), `solucion` (el de cada rueda, de izquierda a derecha) y `siFalla` (lo que se dice al probar otra cosa).
+- **Vista:** `clave`, `fondo` y, si en ella cuelgan banderines, `banderines`: la `forma` y el `dibujo` de cada uno. De ahí sale la clave del candado.
+- **Página del cuaderno:** `clave`, `nombre` y `dibujo`.
+- **Objeto:** `clave`, `nombre`, `icono` y `siNoSirve` (lo que se dice al usarlo donde no hace nada). Para usarlo se toca en la bandeja, queda seleccionado, y después se toca dónde. No se arrastra. Con `seQueda: true` no sale nunca de la bandeja.
 - **`requiere`:** puede pedir `lugar`, `momento` (día o noche), `tiene` (un objeto), `usando` (el objeto seleccionado), `hecho` y `sinHacer` (acciones). Lo llevan las zonas y los grupos (si existen), las líneas de texto (si se dicen) y las piezas de un boceto (si se pintan).
 - **Meta:** `clave`, `icono` y `listaCon` (la acción que la deja lista).
 - **Acertijo:** `clave`, `nombre`, `seResuelveCon`, `seApoyaEn`, `requiere` (para no ofrecer su pista antes de tiempo) y sus tres `pistas`.
@@ -102,7 +108,7 @@ En `reglas.js`, sin Phaser. Reciben primero el capítulo y **nunca cambian lo qu
 | `zonaEn(cap, estado, x, y, usando)` | La zona que hay ahí, o nada |
 | `irA(cap, estado, destino)` | El estado nuevo |
 | `tocar(cap, estado, clave, usando)` | `{ estado, resultado }`: qué pasó, qué se dice y si se abre una vista |
-| `resolver(cap, estado, accion, respuesta)` | Lo mismo, y si se acertó. Es para el candado |
+| `resolver(cap, estado, accion, respuesta)` | Lo mismo, y si se acertó. Es para el candado; `respuesta` es la lista de lo que enseñan sus ruedas |
 | `acertijosAbiertos(cap, estado)` | Los que ya se pueden intentar y siguen sin resolver |
 | `pedirPista(cap, estado, acertijo)` | La pista que toca y por cuál paso va |
 
@@ -124,21 +130,23 @@ La escena está siempre en un modo: explorando, con un objeto seleccionado, en u
 `herramientas/revisar_acertijos.mjs`. Usa las mismas reglas que el juego, no una copia.
 
 - **Los datos:** que no falte ningún campo, que toda clave nombrada exista, los textos en los dos idiomas, las formas dentro del dibujo y del tamaño mínimo de toque, una sola opción buena y una respuesta para cada error, tres pistas por acertijo y que no haya dos acciones a la vez sin orden. De cada objeto, que alguna acción lo dé y que alguna lo pida.
-- **Lo que queda debajo:** que el centro de una zona no caiga bajo otra zona, bajo el botón de pausa, bajo la bandeja ni bajo el letrero de una salida, y que los letreros, la bandeja y la pausa no estén tan juntos que se pisen. Usa las mismas medidas que la escena (`letreros.js`). El ancho de un letrero depende del texto y Node no sabe medirlo: lo calcula por lo alto, con el nombre más largo de los dos idiomas, así que puede avisar de uno que solo pasa rozando.
-- **El recorrido:** desde el inicio prueba todo lo que se puede hacer (cada salida, cada zona, cada opción, cada interruptor, y cada objeto que se lleva usado en cada cosa del lugar y también donde no hay nada) y apunta cada estado distinto: lugar, momento y acciones hechas, sin importar en qué orden. De un estado terminado no sigue, porque el juego tampoco deja. La salida dice cuántos estados recorrió y cuál es el final más corto. Con eso comprueba:
+- **Lo que queda debajo:** que el centro de una zona no caiga bajo otra zona, bajo el botón de pausa, bajo el del cuaderno, bajo la bandeja ni bajo el letrero de una salida, y que nada de eso esté tan junto que se pise. Usa las mismas medidas que la escena (`letreros.js`). El ancho de un letrero depende del texto y Node no sabe medirlo: lo calcula por lo alto, con el nombre más largo de los dos idiomas, así que puede avisar de uno que solo pasa rozando.
+- **El recorrido:** desde el inicio prueba todo lo que se puede hacer (cada salida, cada zona, cada opción, cada interruptor, en cada candado su respuesta y otra que no es, y cada objeto que se lleva usado en cada cosa del lugar y también donde no hay nada) y apunta cada estado distinto: lugar, momento y acciones hechas, sin importar en qué orden. De un estado terminado no sigue, porque el juego tampoco deja. La salida dice cuántos estados recorrió y cuál es el final más corto. Con eso comprueba:
   - **que no haya atascos:** desde cada estado se llega al final. Si no, dice en qué lugar y a qué hora se entra en el atasco, qué metas faltan y el camino hasta él;
   - **que todos los lugares se pisen,** y que desde cualquier estado se pueda volver al lugar donde se empezó;
-  - **que toda acción se pueda hacer** en alguna partida, y **que haga falta:** sin ella no hay final. Las que no hacen falta a propósito llevan `opcional: true`; si no, es que a otra se le olvidó pedirla;
-  - **que los objetos cuadren:** cada uno se llega a llevar en alguna partida, ninguno se queda en la bandeja para siempre (desde cualquier punto se puede acabar de usar) y nunca se llevan más de los que caben (cuatro);
+  - **que toda acción se pueda hacer** en alguna partida, y **que haga falta:** sin ella no hay final. Las que no hacen falta a propósito llevan `opcional: true`; si no, es que a otra se le olvidó pedirla. La marca en una que sí hace falta también es un aviso;
+  - **que los objetos cuadren:** cada uno se llega a llevar en alguna partida, ninguno se queda en la bandeja para siempre (desde cualquier punto se puede acabar de usar), menos los que llevan `seQueda`, y nunca se llevan más de los que caben (cuatro);
   - **que nada se quede mudo:** al tocar algo que habla, o al usar un objeto donde no sirve, siempre queda al menos una línea que decir a esa hora;
   - **que nada sobre:** toda zona existe, toda línea se dice y toda pieza de un boceto se pinta en alguna partida.
 - **El guardado:** guardar y cargar devuelve la misma partida; una partida con claves desconocidas no rompe nada; una de una versión más nueva queda intacta, igual que la partida de la campaña.
 - **El propio revisor:** con un capítulo pequeño de prueba y un error puesto a propósito cada vez, comprueba que avisa. Una comprobación nueva de los datos lleva su error en esa lista (grupo 8).
-- **El candado** (etapa 4): prueba todas las combinaciones y solo una abre.
+- **El candado:** prueba todas las combinaciones con las reglas del juego: solo una abre y las demás no cambian nada. Las cuenta por posiciones de las ruedas, así que un dibujo repetido en una rueda se nota.
+- **La clave del candado:** la `solucion` es, rueda por rueda, el dibujo del banderín que tiene la forma pintada en la tapa. Las formas de la tapa existen entre los banderines y no se repiten; los banderines no repiten forma ni dibujo, y todos sus dibujos están en las ruedas. Mientras sean bocetos, comprueba también que los banderines pintados en el muelle, en la vista, en el cuaderno y en la tapa son los de los datos, cada uno con su dibujo dentro (en la tapa, lisos).
+- **La clave se puede ver a tiempo:** con el candado todavía cerrado, en alguna partida se llega a abrir la vista donde están sus banderines y, si hay una página para ellos, a dibujarla en el cuaderno.
 - **Si hay demasiados estados** (más de `TOPE_ESTADOS`, hoy 20 000), el resultado es «verificación incompleta» y el paso falla. No dice nada de lo que alcanzó a recorrer.
 - **Capítulos con trampa** (grupo 8b): al mismo capítulo de prueba se le pone una trampa cada vez (un lugar sin salida, una acción que deja de poder hacerse, un acertijo que sobra…) y se comprueba que el recorrido da exactamente los avisos que tocan. Una comprobación nueva del recorrido lleva allí su trampa.
 
-**No demuestra** que un acertijo se entienda o divierta, ni que el poste bueno coincida con lo dibujado. De lo que se tapa solo mira el centro de cada zona, contra la pausa, los letreros, la bandeja y las demás zonas: no avisa si un letrero tapa una parte, ni si algo queda escondido detrás del nombre del lugar, de las metas o de un dibujo. Todo eso se mira jugando.
+**No demuestra** que un acertijo se entienda o divierta, ni que el poste bueno coincida con lo dibujado. De lo que se tapa solo mira el centro de cada zona, contra la pausa, el botón del cuaderno, los letreros, la bandeja y las demás zonas: no avisa si un letrero tapa una parte, ni si algo queda escondido detrás del nombre del lugar, de las metas o de un dibujo. Todo eso se mira jugando.
 
 ## Las etapas
 
@@ -149,7 +157,7 @@ Todas terminan con `npm run docs`, `npm run comprobar` y una partida entera a ma
 | 1 · El esqueleto y la amarra | Ir del muelle a la cubierta, elegir el poste, cartel de final provisional, guardar y recargar | Formas con código | Hecha el 2026-12-25. Falta probarla en un teléfono |
 | 2 · Día y noche | La hamaca, el camarote y el recorrido del revisor | El velo de noche que ya existe | Hecha el 2026-12-25. Falta probarla en un teléfono |
 | 3 · La vela | La bandeja y el espejo: dos acertijos | Recortes de gatos que ya existen | Hecha el 2026-12-25. Falta probarla en un teléfono |
-| 4 · El baúl | El candado y el cuaderno: tres acertijos | Banderines con código | |
+| 4 · El baúl | El candado y el cuaderno: tres acertijos | Banderines con código | Hecha el 2026-12-25. Falta probarla en un teléfono |
 | 5 · El mapa y el rumbo | La vista del mapa y las estrellas: los cinco acertijos | Estrellas con código | |
 | 6 · Arte temporal | Lo mismo, con imágenes hechas con IA. Lo juega alguien que no sepa las respuestas | Imágenes con IA | |
 | 7 · Las pistas | Pedirlas y releerlas | Ninguno | |
@@ -204,12 +212,26 @@ Lo que el plan no decía o decía de otra manera:
 - **Un objeto con dos usos que se excluyen no sale nunca de la bandeja,** porque el que ya no se puede hacer sigue «sin hacer». El revisor avisa. Terminar el capítulo con un objeto que todavía se podía usar sí está permitido.
 - **Una zona con una acción que usa un objeto se queda con el toque de ese objeto siempre,** aunque la acción pida además otra cosa que ahora no se cumple: responde que no sirve. Si algo tiene que ocupar su sitio a otra hora, la hora va en el `requiere` de la zona, no en el de la acción. El revisor avisa si la tapa.
 
+### Etapa 4
+
+- **En la etapa 5, la meta `rumbo` pasa a las estrellas.** Hoy su `listaCon` es `abrir-baul`, para que el capítulo se pueda terminar. Al cambiarla por la acción de elegir las estrellas, esa acción tiene que pedir el baúl (o haber visto la tinta): si no, el revisor avisa de que abrirlo no hace falta. Una partida terminada hoy volverá a tener una meta por hacer; no se rompe nada.
+- **El candado es una acción, no una zona.** `tocar` nunca la hace: devuelve `{ tipo: 'candado', accion, candado }`, y solo `resolver` la deja hecha. Al tocar la zona después se cuenta su `mirar`.
+- **`vista` es un campo de la zona.** `tocar` la añade a su resultado (`{ tipo: 'accion', …, vista }` la primera vez y `{ tipo: 'vista', vista }` después). Lo que se dice sale encima de la vista; lo que cambia en la pantalla (la página que vuela al cuaderno) espera a que se cierre.
+- **Los banderines se escriben una sola vez,** en `BANDERINES` (`capitulo-1.js`), y las formas de la tapa, en `TAPA_DEL_BAUL`. Con esas dos listas se pintan los bocetos y las usa el revisor: no pueden contradecirse. La forma se distingue por cómo termina abajo el banderín (en punta, recto, en dos puntas o redondo), y los dibujos son siluetas de un solo color.
+- **Abrir el candado probando se permite,** como estaba propuesto: mirar los banderines lleva `opcional: true`.
+- **El color de los banderines no dice nada:** en la tapa del baúl todos son del mismo.
+- **Las vistas no son carteles.** `Carteles` solo puede tener uno abierto, y encima de una vista se habla y, delante del candado, se abre el cuaderno. Van en profundidades propias: 40 la vista, 50 el cuaderno y desde 60 los carteles.
+- **La hoja del cuaderno es más baja que una vista:** delante del candado deja a la vista la tapa del baúl, para comparar sin memorizar. El revisor avisa si la llega a tapar.
+- **Las ruedas no se recuerdan.** Duran mientras el candado esté abierto, también con el cuaderno encima. Al volver al lugar o al recargar, empiezan otra vez por el primer dibujo.
+- **La estrella del botón del cuaderno** (hay una hoja sin ver) dura al cambiar de lugar, pero no se guarda: al recargar desaparece.
+- **Un objeto con `seQueda`** no cuenta para «se queda en la bandeja para siempre» ni para «no sirve para nada»; sí para que no se lleven más de cuatro.
+- **El baúl ocupa el sitio del barril,** a la izquierda de la cubierta. El barril pasó a la derecha, delante de la baranda, y la luz de la baranda se corrió hacia el mástil para no juntarse con él.
+
 ## Por decidir
 
 - **La forma de la pantalla.** Hoy el juego mide 540 × 675 en todas partes. Con dibujos más altos cambiarían también los carteles y los diálogos. Hay que decidirlo, con ella, antes de la etapa 6; conviene probar pronto la pantalla alta en un teléfono.
 - **Cómo se piden las pistas.** La propuesta: un botón que muestra los acertijos abiertos; al elegir uno, habla el gato.
 - **El final, de noche.** El barco sale de noche, pero la última meta puede ser la vela, que se hace de día. La propuesta: que el final empiece anocheciendo en la cubierta.
-- **Qué pasa si se abre el candado probando,** sin haber mirado los banderines. La propuesta: se permite.
 - **Avisar cuando la partida no se está guardando.** Pasa si el navegador no deja guardar o si hay una partida de una versión más nueva: se juega, pero al recargar se empieza de nuevo y hoy nadie lo dice. Hay que decidirlo antes de publicar.
 - **La música de esta aventura.** La escena todavía no pide ninguna.
 
@@ -232,8 +254,15 @@ De la etapa 3:
 - Solo hay sitio para dos letreros de `abajo` con la bandeja debajo, y la franja de la bandeja (los últimos 74 de alto: las casillas y lo que se levanta la seleccionada) no sirve para nada que se toque.
 - Al llegar un dibujo de Lois hay que cambiar su `imagen` en los datos: hoy apunta a un recorte que ya usan otros sitios del juego. El salto la voltea si va hacia la derecha, contando con que el dibujo mira a la izquierda (`Persecucion.js`).
 
+De la etapa 4:
+
+- Nadie habla todavía del baúl antes de abrirlo: que Lois lo señale es parte del comienzo (etapa 8).
+- El cuaderno enseña una página cada vez y tiene un botón, «Otra hoja», que solo sale si hay más de una. Hoy hay una sola: se probó con una inventada.
+- La vista del mapa (etapa 5) puede salir de `Vista.js`, pero hoy una vista se abre al tocar una zona, no un objeto de la bandeja, y su boceto no se repinta mientras está abierta.
+
 ## Lo que no está verificado
 
+- Si se entiende sin ayuda que la forma pintada en la tapa dice qué banderín mirar. Es la idea del acertijo, y solo se sabe viéndolo jugar.
 - Si la bandeja, las metas y los botones caben bien en un teléfono de verdad. En el navegador, a 375 × 812, caben.
 - Si se entiende sin ayuda que un objeto se usa tocándolo primero en la bandeja.
-- La rapidez del revisor con el capítulo completo. Con capítulos inventados de tres lugares, el día y la noche y diez acciones (6144 estados), el recorrido tardó unas dos décimas de segundo; con doce acciones se pasa del tope. Con objetos hay más que probar en cada estado: el capítulo 1 con cuatro objetos inventados de más (2673 estados) tardó cerca de un segundo.
+- La rapidez del revisor con el capítulo completo. Con capítulos inventados de tres lugares, el día y la noche y diez acciones (6144 estados), el recorrido tardó unas dos décimas de segundo; con doce acciones se pasa del tope. Con objetos hay más que probar en cada estado: el capítulo 1 con cuatro objetos inventados de más (2673 estados) tardó cerca de un segundo. En la etapa 4 son 140 estados.

@@ -6,13 +6,15 @@
 //   1. Datos: no falta ni sobra ningún campo, los valores sirven y toda clave nombrada existe.
 //   2. Textos: los dos idiomas, sin saltos de línea y sin pasar del largo máximo.
 //   3. Zonas: caben en el dibujo, miden lo mínimo para el dedo y nada tapa su centro: ni otra zona, ni un letrero, ni la
-//      pausa, ni la bandeja.
-//   4. Las cuerdas de la amarra: pocos cruces, y la del barco va de su argolla al poste bueno.
+//      pausa, ni el botón del cuaderno, ni la bandeja.
+//   4. Las cuerdas de la amarra: pocos cruces, y la del barco va de su argolla al poste bueno. Y los banderines: los
+//      pintados son los de los datos.
 //   5. Reglas: no cambian lo que reciben, equivocarse no cambia nada y acertar cumple la meta. Los objetos se llevan
-//      mientras sirven, y solo se usa lo que se lleva.
+//      mientras sirven, y solo se usa lo que se lleva. El cuaderno enseña lo que se miró, y un candado solo se abre con su
+//      respuesta.
 //   6. El recorrido: prueba todo lo que se puede hacer, en cualquier orden, también usar cada objeto en cada sitio; desde
 //      cualquier punto se llega al final, nunca se lleva más de lo que cabe y no hay nada escrito o dibujado que no
-//      salga nunca.
+//      salga nunca. De cada candado prueba todas las combinaciones, y solo una abre.
 //   7. Guardado: ida y vuelta, claves que ya no existen, datos dañados, almacén roto y partidas de una versión más nueva.
 //   8. El propio revisor: con un capítulo de prueba y un error o una trampa a propósito cada vez, avisa.
 //
@@ -30,9 +32,11 @@ import { CAPITULO_1 } from '../src/juegos/acertijos/capitulos/capitulo-1.js';
 import { BOCETOS_1 } from '../src/juegos/acertijos/capitulos/capitulo-1-bocetos.js';
 import { crucesDe } from '../src/juegos/acertijos/cuerdas.js';
 import { encajar } from '../src/juegos/acertijos/encaje.js';
-import { BANDEJA, puntoDeCasilla, textoDeSalida, toqueDeBandeja, toqueDePausa, toqueDeSalida } from '../src/juegos/acertijos/letreros.js';
 import {
-  accionesDe, accionesDeObjeto, CABEN, crearPartida, irA, llevados, lugarDe, metas, MOMENTOS, objetoDe, seCumple, terminado, tocablesDe, tocar, zonaEn, zonasDe,
+  BANDEJA, FILA_DE_BOTONES, HOJA, PROBAR, puntoDeCasilla, puntoDeRueda, RUEDA, textoDeSalida, toqueDeBandeja, toqueDeCuaderno, toqueDePausa, toqueDeSalida, VISTA,
+} from '../src/juegos/acertijos/letreros.js';
+import {
+  accionesDe, accionesDeObjeto, CABEN, crearPartida, irA, llevados, lugarDe, metas, MOMENTOS, objetoDe, paginas, resolver, seCumple, terminado, tocablesDe, tocar, vistaDe, zonaEn, zonasDe,
 } from '../src/juegos/acertijos/reglas.js';
 import { cargar, guardar, limpiar, LLAVE } from '../src/juegos/acertijos/guardado.js';
 import { LLAVE as LLAVE_CAMPANA } from '../src/juegos/aventura/guardado.js';
@@ -56,21 +60,26 @@ const ALTO_TEXTO = 25; // lo que mide de alto un renglón con LETRA.chica, medid
 // Qué campos lleva cada cosa. Un campo mal escrito no da error al jugar: simplemente no hace nada.
 // Por eso se revisa que estén los obligatorios y que no haya ninguno que no se conozca.
 const CAMPOS = {
-  capitulo: { obligatorios: ['clave', 'dibujo', 'empieza', 'lugares', 'metas'], opcionales: ['objetos'] },
+  capitulo: { obligatorios: ['clave', 'dibujo', 'empieza', 'lugares', 'metas'], opcionales: ['objetos', 'vistas', 'cuaderno'] },
   dibujo: { obligatorios: ['ancho', 'alto'] },
-  objeto: { obligatorios: ['clave', 'nombre', 'icono', 'siNoSirve'] },
+  objeto: { obligatorios: ['clave', 'nombre', 'icono', 'siNoSirve'], opcionales: ['seQueda'] },
+  vista: { obligatorios: ['clave', 'fondo'], opcionales: ['banderines'] },
+  banderin: { obligatorios: ['forma', 'dibujo'] },
+  pagina: { obligatorios: ['clave', 'nombre', 'dibujo'] },
   lugar: { obligatorios: ['clave', 'nombre', 'fondo', 'salidas', 'zonas'], opcionales: ['gatos'] },
   salida: { obligatorios: ['hacia', 'lado', 'donde'] },
   zona: { obligatorios: ['clave', 'forma', 'mirar'], opcionales: ['requiere'] },
   zonaConInterruptor: { obligatorios: ['clave', 'forma', 'interruptor'], opcionales: ['requiere'] },
   zonaConAcciones: { obligatorios: ['clave', 'forma', 'acciones'], opcionales: ['mirar', 'requiere'] },
+  zonaConVista: { obligatorios: ['clave', 'forma', 'vista'], opcionales: ['acciones', 'mirar', 'requiere'] },
   gato: { obligatorios: ['clave', 'imagen', 'forma', 'mirar'] }, // sin `requiere`: la escena lo pone siempre
   interruptor: { obligatorios: ['cambia', 'dice'] },
   grupo: { obligatorios: ['clave', 'elegir', 'opciones', 'alAcertar'], opcionales: ['mirar', 'requiere', 'persigue'] },
   buena: { obligatorios: ['clave', 'forma', 'buena'] },
   otra: { obligatorios: ['clave', 'forma', 'responde'] },
-  accion: { obligatorios: ['clave', 'dice'], opcionales: ['da', 'requiere', 'opcional'] },
-  alAcertar: { obligatorios: ['clave', 'dice'], opcionales: ['da', 'opcional'] }, // su condición es la del grupo
+  accion: { obligatorios: ['clave', 'dice'], opcionales: ['da', 'dibuja', 'candado', 'requiere', 'opcional'] },
+  candado: { obligatorios: ['fondo', 'tapa', 'dibujos', 'solucion', 'siFalla'] },
+  alAcertar: { obligatorios: ['clave', 'dice'], opcionales: ['da', 'dibuja', 'opcional'] }, // su condición es la del grupo
   requiere: { obligatorios: [], opcionales: ['lugar', 'momento', 'tiene', 'usando', 'hecho', 'sinHacer'] },
   requiereDePieza: { obligatorios: [], opcionales: ['lugar', 'momento', 'tiene', 'hecho', 'sinHacer'] }, // el dibujo no cambia al seleccionar un objeto
   meta: { obligatorios: ['clave', 'icono', 'listaCon'] },
@@ -80,7 +89,8 @@ const CAMPOS = {
 };
 // Los campos que tienen que ser una lista.
 const LISTAS = [
-  'objetos', 'lugares', 'metas', 'salidas', 'zonas', 'gatos', 'opciones', 'acciones', 'mirar', 'responde', 'dice', 'siNoSirve', 'hecho', 'sinHacer',
+  'objetos', 'vistas', 'banderines', 'cuaderno', 'lugares', 'metas', 'salidas', 'zonas', 'gatos', 'opciones', 'acciones', 'mirar', 'responde', 'dice',
+  'siNoSirve', 'siFalla', 'tapa', 'dibujos', 'solucion', 'hecho', 'sinHacer',
   'piezas', 'cuerdas', 'cruces', 'delante',
 ];
 
@@ -121,7 +131,7 @@ function dialogosDeZona(lugar, zona) {
     [`${donde}, mirar`, zona.mirar],
     [`${donde}, interruptor`, zona.interruptor?.dice],
     [`${donde}, alAcertar`, zona.alAcertar?.dice],
-    ...(zona.acciones ?? []).map((accion) => [`${donde}, ${accion.clave}`, accion.dice]),
+    ...(zona.acciones ?? []).flatMap((accion) => [[`${donde}, ${accion.clave}`, accion.dice], [`${donde}, ${accion.clave}, siFalla`, accion.candado?.siFalla]]),
     ...(zona.opciones ?? []).map((opcion) => [`${donde}, ${opcion.clave}`, opcion.responde]),
   ].filter(([, lineas]) => lineas);
 }
@@ -136,6 +146,15 @@ const dialogosDe = (cap) => [...dialogosDeObjetos(cap), ...cap.lugares.flatMap((
 function piezasDe(bocetos) {
   return Object.entries(bocetos).flatMap(([clave, { piezas, delante = [] }]) => [...piezas, ...delante].map((pieza, i) => [`boceto ${clave}, pieza ${i + 1}`, pieza, clave]));
 }
+
+// Los candados de un capítulo: [{ clave: la de su acción, candado, donde está }, …].
+const candadosDe = (cap) =>
+  cap.lugares.flatMap((lugar) =>
+    lugar.zonas.flatMap((zona) => (zona.acciones ?? []).filter((accion) => accion.candado).map(({ clave, candado }) => ({ clave, candado, donde: `${lugar.clave}, ${zona.clave}, ${clave}` })))
+  );
+
+// Los elementos que salen más de una vez en una lista, cada uno una sola vez.
+const dosVeces = (lista) => [...new Set(lista.filter((uno, i) => lista.indexOf(uno) !== i))];
 
 // Congela algo y todo lo que lleva dentro: si después una regla intenta cambiarlo, salta un error.
 function congelar(cosa) {
@@ -157,10 +176,17 @@ function problemasDeCampos(cap, bocetos) {
   const revisar = (tipo, cosa, donde) => problemas.push(...camposMal(tipo, cosa, donde));
   const lista = (valor) => (Array.isArray(valor) ? valor : []); // si no es una lista, ya se avisó
 
-  const tipoDeZona = (zona) => (zona?.elegir ? 'grupo' : zona?.interruptor !== undefined ? 'zonaConInterruptor' : zona?.acciones !== undefined ? 'zonaConAcciones' : 'zona');
+  // Una zona es de un tipo o de otro según el campo que lleve; si lleva varios, manda el primero de esta lista.
+  const TIPOS = { elegir: 'grupo', interruptor: 'zonaConInterruptor', vista: 'zonaConVista', acciones: 'zonaConAcciones' };
+  const tipoDeZona = (zona) => TIPOS[Object.keys(TIPOS).find((campo) => zona?.[campo] !== undefined)] ?? 'zona';
 
   if (cap.dibujo !== undefined) revisar('dibujo', cap.dibujo, 'capítulo, dibujo');
   for (const objeto of lista(cap.objetos)) revisar('objeto', objeto, `objeto ${objeto?.clave}`);
+  for (const vista of lista(cap.vistas)) {
+    revisar('vista', vista, `vista ${vista?.clave}`);
+    lista(vista?.banderines).forEach((banderin, i) => revisar('banderin', banderin, `vista ${vista.clave}, banderín ${i + 1}`));
+  }
+  for (const pagina of lista(cap.cuaderno)) revisar('pagina', pagina, `página ${pagina?.clave}`);
   for (const lugar of lista(cap.lugares)) {
     revisar('lugar', lugar, `lugar ${lugar?.clave}`);
     for (const salida of lista(lugar?.salidas)) revisar('salida', salida, `${lugar.clave}, salida`);
@@ -174,6 +200,7 @@ function problemasDeCampos(cap, bocetos) {
       for (const accion of lista(zona?.acciones)) {
         revisar('accion', accion, `${donde}, ${accion?.clave}`);
         if (accion?.requiere !== undefined) revisar('requiere', accion.requiere, `${donde}, ${accion.clave}, requiere`);
+        if (accion?.candado !== undefined) revisar('candado', accion.candado, `${donde}, ${accion.clave}, candado`);
       }
       for (const opcion of lista(zona?.opciones)) revisar(opcion?.buena ? 'buena' : 'otra', opcion, `${donde}, ${opcion?.clave}`);
     }
@@ -229,11 +256,32 @@ function problemasDeDatos(cap, bocetos) {
   // Todo objeto se puede conseguir y sirve para algo. (Que además se consiga de verdad jugando lo mira el recorrido.)
   const objetos = cap.objetos ?? [];
   problemas.push(...repetidas(objetos.map((objeto) => objeto.clave), 'objetos'));
-  for (const { clave, icono } of objetos) {
+  for (const { clave, icono, seQueda } of objetos) {
     const { dan, piden } = accionesDeObjeto(cap, clave);
     revisarDibujo(icono, `objeto ${clave}, icono`);
     if (dan.length === 0) problemas.push(`objeto ${clave}: no se puede conseguir, porque ninguna acción lo «da»`);
-    if (piden.length === 0) problemas.push(`objeto ${clave}: no sirve para nada, porque ninguna acción lo pide con «tiene» ni con «usando»`);
+    if (seQueda !== undefined && seQueda !== true) problemas.push(`objeto ${clave}: «seQueda» solo puede ser true; si no se queda, se quita`);
+    if (piden.length === 0 && !seQueda) problemas.push(`objeto ${clave}: no sirve para nada, porque ninguna acción lo pide con «tiene» ni con «usando»`);
+  }
+
+  // Toda vista la abre alguna zona, y toda página la dibuja alguna acción.
+  const [vistas, cuaderno] = [cap.vistas ?? [], cap.cuaderno ?? []];
+  const zonas = cap.lugares.flatMap(tocablesDe);
+  const deLasZonas = zonas.flatMap((zona) => [...(zona.acciones ?? []), zona.alAcertar].filter(Boolean));
+  problemas.push(...repetidas(vistas.map((vista) => vista.clave), 'vistas'), ...repetidas(cuaderno.map((pagina) => pagina.clave), 'cuaderno'));
+  for (const { clave, fondo, banderines = [] } of vistas) {
+    revisarDibujo(fondo, `vista ${clave}, fondo`);
+    banderines.forEach(({ dibujo }, i) => revisarDibujo(dibujo, `vista ${clave}, banderín ${i + 1}`));
+    if (!zonas.some((zona) => zona.vista === clave)) problemas.push(`vista ${clave}: ninguna zona la abre`);
+  }
+  for (const { clave, dibujo } of cuaderno) {
+    revisarDibujo(dibujo, `página ${clave}, dibujo`);
+    if (!deLasZonas.some((accion) => accion.dibuja === clave)) problemas.push(`página ${clave}: ninguna acción la «dibuja»`);
+  }
+  for (const { candado, donde } of candadosDe(cap)) {
+    revisarDibujo(candado.fondo, `${donde}, fondo`);
+    candado.dibujos.forEach((dibujo) => revisarDibujo(dibujo, `${donde}, dibujos`));
+    problemas.push(...problemasDeLaClave(cap, candado).map((problema) => `${donde}: ${problema}`));
   }
 
   for (const lugar of cap.lugares) {
@@ -254,8 +302,10 @@ function problemasDeDatos(cap, bocetos) {
     for (const zona of tocablesDe(lugar)) {
       const donde = `${lugar.clave}, ${zona.clave}`;
       revisarRequiere(zona.requiere, donde);
-      for (const { clave, da, requiere } of [...(zona.acciones ?? []), zona.alAcertar].filter(Boolean)) {
+      if (zona.vista !== undefined && !vistaDe(cap, zona.vista)) problemas.push(`${donde}: «vista» nombra la vista «${zona.vista}», que no existe`);
+      for (const { clave, da, dibuja, requiere } of [...(zona.acciones ?? []), zona.alAcertar].filter(Boolean)) {
         revisarRequiere(requiere, `${donde}, ${clave}`);
+        if (dibuja !== undefined && !cuaderno.some((pagina) => pagina.clave === dibuja)) problemas.push(`${donde}, ${clave}: «dibuja» nombra la página «${dibuja}», que no existe`);
         if (da !== undefined && !objetoDe(cap, da)) problemas.push(`${donde}, ${clave}: «da» nombra el objeto «${da}», que no existe`);
       }
       if (zona.acciones?.length === 0) problemas.push(`${donde}: «acciones» está vacía`);
@@ -280,6 +330,28 @@ function problemasDeDatos(cap, bocetos) {
   return problemas;
 }
 
+// La clave de un candado tiene que salir de los banderines: la forma pintada en la tapa dice cuál mirar, y el dibujo de ese
+// es el de la rueda. Devuelve lo que no cuadra.
+function problemasDeLaClave(cap, { tapa, dibujos, solucion }) {
+  const banderines = (cap.vistas ?? []).flatMap((vista) => vista.banderines ?? []);
+  const problemas = [
+    ...dosVeces(banderines.map((uno) => uno.forma)).map((forma) => `hay dos banderines con la forma «${forma}», y no se sabría cuál mirar`),
+    ...dosVeces(banderines.map((uno) => uno.dibujo)).map((dibujo) => `hay dos banderines con el dibujo «${dibujo}»`),
+    ...dosVeces(tapa).map((forma) => `en la tapa está dos veces la forma «${forma}»`),
+    ...dosVeces(dibujos).map((dibujo) => `las ruedas traen dos veces el dibujo «${dibujo}»`),
+    ...banderines.filter(({ dibujo }) => !dibujos.includes(dibujo)).map(({ forma, dibujo }) => `las ruedas no traen «${dibujo}», el dibujo del banderín «${forma}»`),
+  ];
+  if (tapa.length === 0) problemas.push('en la tapa no hay ningún banderín: el candado no tendría ruedas');
+  if (solucion.length !== tapa.length) problemas.push(`la solución tiene ${solucion.length} dibujos, y las ruedas son ${tapa.length}`);
+  if (solucion.every((dibujo) => dibujo === dibujos[0])) problemas.push('las ruedas empiezan ya en la solución');
+  tapa.forEach((forma, i) => {
+    const suyo = banderines.find((uno) => uno.forma === forma);
+    if (!suyo) problemas.push(`en la tapa está pintada la forma «${forma}», y ningún banderín la tiene`);
+    else if (solucion[i] !== suyo.dibujo) problemas.push(`la rueda ${i + 1} se abre con «${solucion[i]}», pero el banderín de su forma («${forma}») lleva «${suyo.dibujo}»`);
+  });
+  return problemas;
+}
+
 // Los textos: los dos idiomas, sin saltos de línea y sin pasar del largo máximo.
 function problemasDeTextos(cap) {
   const problemas = [];
@@ -293,6 +365,7 @@ function problemasDeTextos(cap) {
   };
   cap.lugares.forEach((lugar) => revisarTexto(lugar.nombre, `${lugar.clave}, nombre`));
   cap.objetos?.forEach((objeto) => revisarTexto(objeto.nombre, `objeto ${objeto.clave}, nombre`));
+  cap.cuaderno?.forEach((pagina) => revisarTexto(pagina.nombre, `página ${pagina.clave}, nombre`));
   for (const [donde, lineas] of dialogosDe(cap)) {
     if (!Array.isArray(lineas) || lineas.length === 0) {
       problemas.push(`${donde}: debe ser una lista con al menos una línea`);
@@ -314,11 +387,12 @@ function seExcluyen(cap, una = {}, otra = {}) {
   // Con un objeto seleccionado solo existe lo que lo usa: lo que pide `usando` y lo que no, no coinciden nunca.
   const otroUso = (una.usando ?? null) !== (otra.usando ?? null);
   // Llevar un objeto (y para usarlo hay que llevarlo) quiere decir que ya se hizo alguna de las acciones que lo dan y
-  // que falta alguna de las que lo piden. Si la otra condición dice lo contrario, no se cumplen a la vez.
+  // que falta alguna de las que lo piden (menos el que `seQueda`, que se lleva igual). Si la otra condición dice lo
+  // contrario, no se cumplen a la vez.
   const sinObjeto = ({ tiene, usando }, { hecho = [], sinHacer = [] }) =>
     [tiene, usando].filter(Boolean).some((objeto) => {
       const { dan, piden } = accionesDeObjeto(cap, objeto);
-      return dan.every((accion) => sinHacer.includes(accion)) || piden.every((accion) => hecho.includes(accion));
+      return dan.every((accion) => sinHacer.includes(accion)) || (!objetoDe(cap, objeto)?.seQueda && piden.every((accion) => hecho.includes(accion)));
     });
   return distinto('momento') || distinto('lugar') || otroUso || choca(una.hecho, otra.sinHacer) || choca(otra.hecho, una.sinHacer) || sinObjeto(una, otra) || sinObjeto(otra, una);
 }
@@ -351,7 +425,8 @@ function papelDeSalida(cap, salida) {
   return { ancho: Math.max(...anchos) * LETRA.chica + MARGEN_ROTULO.ancho, alto: ALTO_TEXTO + MARGEN_ROTULO.alto };
 }
 
-// Lo que va por encima del dibujo y se queda con los toques: el botón de pausa, la bandeja y los letreros de las salidas.
+// Lo que va por encima del dibujo y se queda con los toques: la pausa, el botón del cuaderno, la bandeja y los letreros de
+// las salidas.
 //   que = cómo se nombra en un aviso; caja = el rectángulo de la pantalla que responde por él.
 function loDeEncima(cap, lugar) {
   const encaje = encajar(cap.dibujo);
@@ -359,14 +434,19 @@ function loDeEncima(cap, lugar) {
     const { ancho, alto } = papelDeSalida(cap, salida);
     return { que: `el letrero hacia «${salida.hacia}»`, caja: toqueDeSalida(salida, ancho, alto, encaje) };
   });
-  return [{ que: 'el botón de pausa', caja: toqueDePausa() }, { que: 'la bandeja', caja: toqueDeBandeja() }, ...letreros];
+  const fijos = [
+    { que: 'el botón de pausa', caja: toqueDePausa() },
+    { que: 'el botón del cuaderno', caja: toqueDeCuaderno() },
+    { que: 'la bandeja', caja: toqueDeBandeja() },
+  ];
+  return [...fijos, ...letreros];
 }
 
 const dentroDeCaja = (caja, { x, y }) => x >= caja.x && x <= caja.x + caja.ancho && y >= caja.y && y <= caja.y + caja.alto;
 const sePisan = (una, otra) => una.x < otra.x + otra.ancho && otra.x < una.x + una.ancho && una.y < otra.y + otra.alto && otra.y < una.y + una.alto;
 
 // Las zonas: que quepan en el dibujo, que se acierten con el dedo y que nada las tape: ni otra zona, ni la
-// pausa, ni la bandeja, ni un letrero. Tampoco pueden pisarse entre sí los letreros, la bandeja y la pausa.
+// pausa, ni el botón del cuaderno, ni la bandeja, ni un letrero. Tampoco pueden pisarse entre sí.
 function problemasDeZonas(cap) {
   const problemas = [];
   const { escala, aPantalla } = encajar(cap.dibujo);
@@ -414,16 +494,27 @@ function problemasDeZonas(cap) {
 // (JSON.stringify se salta lo que vale `undefined`: así se quitan las pistas.)
 const llaveDe = (estado) => JSON.stringify({ ...estado, pistas: undefined, hechas: [...estado.hechas].sort() });
 
-// Todo lo que se puede hacer en un estado: ir por cada salida, tocar cada zona, cada opción y cada interruptor, y usar
-// cada objeto que se lleva en cada cosa del lugar y también donde no hay nada.
+// Todo lo que se puede hacer en un estado: ir por cada salida, tocar cada zona, cada opción y cada interruptor, probar en
+// cada candado su respuesta y otra que no es, y usar cada objeto que se lleva en cada cosa del lugar y también donde no
+// hay nada. (Qué enseñan las ruedas no es parte del estado. Que ninguna otra respuesta abra lo mira problemasDeCandados.)
 // Lo que pasa lo dicen las reglas del juego. De un toque sale también su `clave`, el objeto (`usando`) y el `resultado`.
 // Da por hecho que el dedo llega a todo: que nada esté tapado lo mira el grupo 3.
 function pasosDesde(cap, estado) {
   const claves = (usando) => zonasDe(cap, estado, usando).map((zona) => zona.clave);
   const sinObjeto = claves(null);
+  const toques = sinObjeto.map((clave) => ({ paso: `toca «${clave}»`, clave, ...tocar(cap, estado, clave) }));
+  const candados = toques.filter(({ resultado }) => resultado.tipo === 'candado').flatMap(({ clave, resultado: { accion, candado } }) => {
+    const { solucion, dibujos } = candado;
+    const mala = [dibujos.find((dibujo) => dibujo !== solucion[0]), ...solucion.slice(1)];
+    return [
+      { paso: `abre «${accion}»`, clave, ...resolver(cap, estado, accion, solucion) },
+      { paso: `prueba otra cosa en «${accion}»`, clave, ...resolver(cap, estado, accion, mala) },
+    ];
+  });
   return [
     ...lugarDe(cap, estado.lugar).salidas.map(({ hacia }) => ({ paso: `va a «${hacia}»`, estado: irA(cap, estado, hacia) })),
-    ...sinObjeto.map((clave) => ({ paso: `toca «${clave}»`, clave, ...tocar(cap, estado, clave) })),
+    ...toques,
+    ...candados,
     ...llevados(cap, estado).flatMap((usando) =>
       [...new Set([...claves(usando), ...sinObjeto, null])].map((clave) => ({
         paso: `usa «${usando}» ${clave ? `en «${clave}»` : 'donde no hay nada'}`, clave, usando, ...tocar(cap, estado, clave, usando),
@@ -479,6 +570,42 @@ const opcionalesDe = (cap) =>
     .filter((accion) => accion.opcional === true)
     .map((accion) => accion.clave);
 
+// Todas las maneras de poner las ruedas de un candado. Se cuentan por posiciones, no por dibujos: si una rueda trajera dos
+// veces el mismo dibujo, serían dos maneras.
+const combinacionesDe = ({ tapa, dibujos }) => tapa.reduce((lista) => lista.flatMap((una) => dibujos.map((dibujo) => [...una, dibujo])), [[]]);
+
+// Las vistas donde cuelgan los banderines que nombra la tapa de un candado: de ahí sale su clave.
+const vistasDeLaClave = (cap, { tapa }) => (cap.vistas ?? []).filter((vista) => vista.banderines?.some((uno) => tapa.includes(uno.forma)));
+
+// Los candados. Solo una combinación los abre, y las demás no cambian nada: se prueban todas, con las reglas del juego, en
+// el primer estado en que se puede tocar cada uno. (Si no se puede nunca, ya lo dice problemasDelRecorrido.) Y la clave se
+// tiene que poder ver, y llevar en el cuaderno si hay una página para ella, sin haberlo abierto todavía.
+function problemasDeCandados(cap, nodos) {
+  return candadosDe(cap).flatMap(({ clave, candado, donde }) => {
+    const estado = nodos.find((nodo) => nodo.pasos.some(({ resultado }) => resultado?.tipo === 'candado' && resultado.accion === clave))?.estado;
+    if (!estado) return [];
+    const intentos = combinacionesDe(candado).map((una) => resolver(cap, estado, clave, una));
+    const abren = intentos.filter(({ resultado }) => resultado.tipo === 'acierto');
+    const cambian = intentos.filter((intento) => !abren.includes(intento) && intento.estado !== estado);
+    const problemas = [];
+    if (abren.length !== 1) problemas.push(`${donde}: el candado se abre con ${abren.length} combinaciones de ${intentos.length}, y debe abrirse con una sola`);
+    if (cambian.length > 0) problemas.push(`${donde}: hay ${cambian.length} respuestas malas que cambian la partida`);
+
+    const cerrado = nodos.filter((nodo) => !nodo.estado.hechas.includes(clave));
+    for (const vista of vistasDeLaClave(cap, candado)) {
+      if (!cerrado.some((nodo) => nodo.pasos.some(({ resultado }) => resultado?.vista === vista.clave))) {
+        problemas.push(`${donde}: su clave está en la vista «${vista.clave}», que no se puede abrir antes que el candado: habría que acertar probando`);
+        continue;
+      }
+      const lasDibujan = cap.lugares.flatMap(tocablesDe).filter((zona) => zona.vista === vista.clave).flatMap((zona) => zona.acciones ?? []).filter((accion) => accion.dibuja);
+      if (lasDibujan.length > 0 && !cerrado.some((nodo) => lasDibujan.some((accion) => nodo.estado.hechas.includes(accion.clave)))) {
+        problemas.push(`${donde}: su clave se ve antes de abrirlo, pero no se puede dibujar en el cuaderno hasta después: habría que memorizarla`);
+      }
+    }
+    return problemas;
+  });
+}
+
 const deQueHora = ({ momento }) => (momento === 'dia' ? 'de día' : 'de noche');
 
 // Lo que está mal en las partidas posibles de un capítulo. `nodos` es lo que devuelve recorrer().
@@ -505,15 +632,18 @@ function problemasDelRecorrido(cap, nodos) {
 
   // Toda acción se puede hacer en alguna partida y hace falta: no hay ningún final al que se llegue sin ella, salvo
   // que esté marcada como opcional. No basta con mirar las de las metas: terminar es tenerlas hechas, así que esas
-  // hacen falta siempre. El error que se busca es que una meta no pida lo que tenía que ir antes.
+  // hacen falta siempre. El error que se busca es que una meta no pida lo que tenía que ir antes. Y al revés: la marca
+  // en una que sí hace falta sobra, y callaría ese mismo error el día que cambie una meta.
   const opcionales = opcionalesDe(cap);
+  const finales = nodos.filter((nodo) => nodo.final);
   for (const accion of accionesDe(cap)) {
     if (!nodos.some((nodo) => nodo.estado.hechas.includes(accion))) {
       problemas.push(`la acción «${accion}» no se puede hacer en ninguna partida`);
       continue;
     }
-    const sinElla = !opcionales.includes(accion) && nodos.find((nodo) => nodo.final && !nodo.estado.hechas.includes(accion));
-    if (sinElla) problemas.push(`la acción «${accion}» no hace falta: se puede terminar sin ella. Camino: ${caminoHasta(sinElla)}`);
+    const sinElla = finales.find((nodo) => !nodo.estado.hechas.includes(accion));
+    if (sinElla && !opcionales.includes(accion)) problemas.push(`la acción «${accion}» no hace falta: se puede terminar sin ella. Camino: ${caminoHasta(sinElla)}`);
+    if (finales.length > 0 && !sinElla && opcionales.includes(accion)) problemas.push(`la acción «${accion}» está marcada como opcional, pero no hay final sin ella`);
   }
 
   // Todo objeto se llega a llevar en alguna partida, y ninguno se queda en la bandeja para siempre: desde cualquier
@@ -522,6 +652,7 @@ function problemasDelRecorrido(cap, nodos) {
   for (const { clave } of cap.objetos ?? []) {
     const conEl = nodos.filter((nodo) => encima.get(nodo).includes(clave));
     if (conEl.length === 0) problemas.push(`el objeto «${clave}» no se lleva en ninguna partida: no se puede conseguir, o se consigue cuando ya no sirve`);
+    if (objetoDe(cap, clave).seQueda) continue; // ese se queda a propósito
     const loSuelta = lleganA(nodos, (nodo) => !encima.get(nodo).includes(clave));
     const atrapado = conEl.find((nodo) => !nodo.final && !loSuelta.has(nodo));
     if (!atrapado) continue;
@@ -571,11 +702,12 @@ function loQueNuncaSale(cap, bocetos, nodos) {
   // Lo que se dice al usar un objeto donde no sirve. Si no se lleva nunca, ya lo dice problemasDelRecorrido.
   const seLlevan = new Set(nodos.flatMap(({ estado }) => llevados(cap, estado)));
   dialogosDeObjetos({ objetos: cap.objetos?.filter(({ clave }) => seLlevan.has(clave)) }).forEach(revisarLineas);
-  // Una pieza sí se ve con el capítulo terminado. La de un fondo, en su lugar; la de un icono, en todos.
+  // Una pieza sí se ve con el capítulo terminado. La del fondo de un lugar, en él; las demás (la de un icono, una vista o
+  // una página), en todos.
   for (const [donde, { requiere }, boceto] of piezasDe(bocetos)) {
     if (!requiere) continue;
-    const esIcono = [...cap.metas, ...(cap.objetos ?? [])].some(({ icono }) => icono === boceto);
-    const seVe = nodos.filter(({ estado }) => esIcono || lugarDe(cap, estado.lugar).fondo === boceto);
+    const deUnLugar = cap.lugares.some(({ fondo }) => fondo === boceto);
+    const seVe = nodos.filter(({ estado }) => !deUnLugar || lugarDe(cap, estado.lugar).fondo === boceto);
     if (seVe.length > 0 && !seVe.some(({ estado }) => seCumple(cap, estado, requiere))) {
       problemas.push(`${donde}: no se pinta en ninguna partida, porque nunca se cumple su «requiere»`);
     }
@@ -646,6 +778,51 @@ grupo('4b. Un cruce no se cuenta dos veces', () => {
   assert.ok(Math.hypot(cruces[0].x - 170, cruces[0].y - 292) < 1, 'el cruce está en el punto que comparten');
 });
 
+// Los banderines pintados en un boceto, en orden: [{ forma, dibujo, pieza }, …]. `dibujo` es lo que de verdad lleva pintado
+// dentro (null si va liso). Lo dice la `clave` de cada pieza: «banderin-…» la tela y, detrás de ella, «dentro-…» su dibujo.
+function banderinesPintados({ piezas }) {
+  const lista = [];
+  for (const pieza of piezas) {
+    const [, que, nombre] = pieza.clave?.match(/^(banderin|dentro)-(.+)$/) ?? [];
+    if (que === 'banderin') lista.push({ forma: nombre, dibujo: null, pieza });
+    if (que === 'dentro' && lista.length > 0) lista.at(-1).dibujo = nombre;
+  }
+  return lista;
+}
+
+// Lo que no cuadra entre los banderines que pinta un boceto y los que `deberia` pintar ([{ forma, dibujo }, …]; sin
+// `dibujo`, liso). Si el boceto ya no está, porque llegó su imagen, no se mira. El caso que se busca: llega la imagen de un
+// solo dibujo, se borra el suyo de los bocetos y la rueda se ve bien, pero los banderines que todavía son bocetos se quedan
+// en blanco, y sin ellos no se puede saber la clave.
+function banderinesMalPintados(bocetos, boceto, deberia) {
+  if (!bocetos[boceto]) return [];
+  const pintados = banderinesPintados(bocetos[boceto]);
+  const [hay, debia] = [pintados, deberia].map((lista) => lista.map((uno) => uno.forma).join(', '));
+  if (hay !== debia) return [`boceto ${boceto}: los banderines pintados son «${hay}», y los de los datos, «${debia}»`];
+  return deberia
+    .map(({ forma, dibujo = null }, i) => ({ forma, debe: dibujo, tiene: pintados[i].dibujo }))
+    .filter(({ debe, tiene }) => debe !== tiene)
+    .map(({ forma, debe, tiene }) => `boceto ${boceto}: el banderín «${forma}» lleva pintado «${tiene ?? 'nada'}», y debía llevar «${debe ?? 'nada'}»`);
+}
+
+grupoConCampos('4c. Los banderines pintados son los de los datos', () => {
+  // En el muelle, de cerca y en el cuaderno están los cuatro, cada uno con su dibujo; en la tapa del baúl, solo las formas,
+  // cada una encima de su rueda y sin llegar a donde empieza el candado.
+  const { banderines } = vistaDe(CAPITULO_1, 'banderines');
+  const candados = candadosDe(CAPITULO_1).map(({ candado }) => candado);
+  sinProblemas([
+    ...['capitulo-1-muelle', 'vista-banderines', 'cuaderno-banderines'].flatMap((boceto) => banderinesMalPintados(BOCETOS_1, boceto, banderines)),
+    ...candados.flatMap(({ fondo, tapa }) => banderinesMalPintados(BOCETOS_1, fondo, tapa.map((forma) => ({ forma })))),
+  ], 'Hay banderines mal pintados:');
+  for (const { fondo, tapa } of candados) {
+    if (!BOCETOS_1[fondo]) continue;
+    banderinesPintados(BOCETOS_1[fondo]).map(({ pieza }) => cajaDe(pieza)).forEach((caja, i) => {
+      assert.ok(Math.abs(caja.cx - puntoDeRueda(i, tapa.length).x) < 1, `el banderín ${i + 1} de la tapa no está encima de su rueda`);
+      assert.ok(caja.y + caja.alto < RUEDA.tapa, `el banderín ${i + 1} se sale de la tapa`);
+    });
+  }
+});
+
 // ---------- 5. Reglas ----------
 
 grupoConCampos('5. Reglas', () => {
@@ -656,6 +833,7 @@ grupoConCampos('5. Reglas', () => {
   assert.deepEqual(metas(cap, inicio), [
     { clave: 'amarra', icono: 'meta-amarra', lista: false },
     { clave: 'vela', icono: 'meta-vela', lista: false },
+    { clave: 'rumbo', icono: 'meta-rumbo', lista: false },
   ]);
   assert.equal(terminado(cap, inicio), false);
 
@@ -678,8 +856,8 @@ grupoConCampos('5. Reglas', () => {
   assert.deepEqual([acierto.resultado.tipo, acierto.resultado.accion], ['acierto', 'soltar-amarra']);
   assert.deepEqual(acierto.estado, { ...inicio, hechas: ['soltar-amarra'] });
   assert.deepEqual(inicio.hechas, []);
-  assert.deepEqual(metas(cap, acierto.estado).map((meta) => meta.lista), [true, false], 'la amarra queda lista y la vela no');
-  assert.equal(terminado(cap, acierto.estado), false, 'falta la vela');
+  assert.deepEqual(metas(cap, acierto.estado).map((meta) => meta.lista), [true, false, false], 'solo la amarra queda lista');
+  assert.equal(terminado(cap, acierto.estado), false, 'faltan la vela y el rumbo');
 
   // Después de acertar, los postes ya no hacen nada: la acción no se repite.
   for (const clave of ['poste-1', 'poste-3']) {
@@ -784,7 +962,7 @@ grupoConCampos('5b. Los objetos: recoger, llevar y usar', () => {
   // En la cubierta, de día y con el espejo seleccionado, se elige a dónde va la luz. Sin seleccionarlo, no hay dónde.
   const cubierta = en('cubierta', 'dia', 'recoger-espejo');
   const deLuz = ['luz-nudo', 'luz-baranda', 'luz-mastil', 'luz-barril', 'luz-en-lois'];
-  assert.deepEqual(zonasDe(cap, cubierta).map((zona) => zona.clave), ['lois', 'vela']);
+  assert.deepEqual(zonasDe(cap, cubierta).map((zona) => zona.clave), ['lois', 'vela', 'baul']);
   assert.deepEqual(zonasDe(cap, cubierta, 'espejo').map((zona) => zona.clave), deLuz, 'con el espejo solo existe lo que lo usa');
   assert.equal(zonaEn(cap, cubierta, 270, 122).clave, 'vela', 'sin el espejo, el nudo es parte de la vela');
   assert.equal(zonaEn(cap, cubierta, 270, 122, 'espejo').clave, 'luz-nudo');
@@ -802,12 +980,14 @@ grupoConCampos('5b. Los objetos: recoger, llevar y usar', () => {
   // Apuntar al nudo suelta la vela, y el espejo sale solo: ya no queda nada que lo pida.
   const nudo = tocar(cap, cubierta, 'luz-nudo', 'espejo');
   assert.deepEqual([nudo.resultado.tipo, nudo.resultado.accion], ['acierto', 'soltar-vela']);
-  assert.deepEqual(metas(cap, nudo.estado).map((meta) => meta.lista), [false, true]);
+  assert.deepEqual(metas(cap, nudo.estado).map((meta) => meta.lista), [false, true, false]);
   assert.deepEqual(llevados(cap, congelar(nudo.estado)), []);
   assert.equal(tocar(cap, nudo.estado, 'luz-nudo', 'espejo').resultado.tipo, 'nada', 'ya no se lleva: no se puede usar');
-  // Las dos metas, en cualquier orden.
-  assert.equal(terminado(cap, tocar(cap, { ...nudo.estado, lugar: 'muelle' }, 'poste-3').estado), true);
-  assert.equal(terminado(cap, tocar(cap, en('cubierta', 'dia', 'soltar-amarra', 'recoger-espejo'), 'luz-nudo', 'espejo').estado), true);
+  // Las tres metas, en cualquier orden. (El recorrido, en el grupo 6, prueba todos los órdenes.)
+  const conBaul = { ...nudo.estado, hechas: [...nudo.estado.hechas, 'abrir-baul'] };
+  assert.equal(terminado(cap, tocar(cap, { ...nudo.estado, lugar: 'muelle' }, 'poste-3').estado), false, 'falta el rumbo');
+  assert.equal(terminado(cap, tocar(cap, { ...conBaul, lugar: 'muelle' }, 'poste-3').estado), true);
+  assert.equal(terminado(cap, tocar(cap, en('cubierta', 'dia', 'abrir-baul', 'soltar-amarra', 'recoger-espejo'), 'luz-nudo', 'espejo').estado), true);
 
   // Donde no sirve, se dice algo y no cambia nada: en cualquier sitio, en cualquier zona y donde no hay ninguna.
   const noSirve = (estado, clave) => {
@@ -880,7 +1060,98 @@ grupoConCampos('5b. Los objetos: recoger, llevar y usar', () => {
   hacer('hucha', 'moneda', 'accion', []);
 });
 
-grupo('5c. Las casillas de la bandeja', () => {
+grupoConCampos('5c. El baúl: los banderines, el cuaderno, el candado y el mapa', () => {
+  const cap = congelar(CAPITULO_1);
+  const inicio = congelar(crearPartida(cap));
+  const en = (lugar, ...hechas) => congelar({ ...inicio, lugar, hechas });
+  const lasPaginas = (estado) => paginas(cap, estado).map((pagina) => pagina.clave);
+
+  // Mirar los banderines: la primera vez se abren de cerca, se cuenta algo y queda la página; después, solo se abren.
+  assert.deepEqual(lasPaginas(inicio), [], 'el cuaderno empieza vacío');
+  const mirar = tocar(cap, inicio, 'banderines');
+  congelar(mirar.estado);
+  assert.deepEqual([mirar.resultado.tipo, mirar.resultado.accion, mirar.resultado.vista, mirar.resultado.dice.length], ['accion', 'mirar-banderines', 'banderines', 1]);
+  assert.deepEqual(mirar.estado, { ...inicio, hechas: ['mirar-banderines'] });
+  assert.deepEqual(paginas(cap, mirar.estado), [cap.cuaderno[0]], 'la página, tal como está en los datos');
+  assert.deepEqual(tocar(cap, mirar.estado, 'banderines'), { estado: mirar.estado, resultado: { tipo: 'vista', vista: 'banderines' } });
+  assert.deepEqual(lasPaginas(en('cubierta', 'soltar-amarra', 'mirar-banderines', 'recoger-espejo')), ['banderines'], 'se tiene en cualquier lugar');
+
+  // Tocar el baúl no lo abre: solo dice que hay un candado. Las ruedas no son parte de la partida.
+  const cubierta = en('cubierta');
+  const { candado } = candadosDe(cap)[0];
+  assert.deepEqual(tocar(cap, cubierta, 'baul'), { estado: cubierta, resultado: { tipo: 'candado', accion: 'abrir-baul', candado } });
+  // Una respuesta mala no cambia nada: como empiezan las ruedas, la buena en otro orden, con uno de menos o de más, y vacía.
+  const buena = candado.solucion;
+  // Tampoco si no llega ninguna respuesta.
+  for (const mala of [buena.map(() => candado.dibujos[0]), [...buena].reverse(), buena.slice(0, 2), [...buena, buena[0]], [], null, undefined]) {
+    const { estado, resultado } = resolver(cap, cubierta, 'abrir-baul', mala);
+    assert.equal(estado, cubierta, `con [${mala}] no debe cambiar el estado`);
+    assert.deepEqual([resultado.tipo, resultado.dice.length], ['error', 1]);
+  }
+  // La buena lo abre, aunque no se hayan mirado los banderines: da el mapa y, por ahora, el rumbo.
+  const abrir = resolver(cap, cubierta, 'abrir-baul', buena);
+  congelar(abrir.estado);
+  assert.deepEqual([abrir.resultado.tipo, abrir.resultado.accion, abrir.resultado.dice.length], ['acierto', 'abrir-baul', 2]);
+  assert.deepEqual(abrir.estado, { ...cubierta, hechas: ['abrir-baul'] });
+  assert.deepEqual(metas(cap, abrir.estado).map((meta) => meta.lista), [false, false, true]);
+  assert.deepEqual(llevados(cap, abrir.estado), ['mapa']);
+  // Ya abierto, solo se mira. Y no se puede probar un candado de otro lugar, uno ya abierto ni algo que no es un candado.
+  assert.equal(tocar(cap, abrir.estado, 'baul').resultado.tipo, 'mirar');
+  for (const [estado, clave] of [[inicio, 'abrir-baul'], [abrir.estado, 'abrir-baul'], [en('camarote'), 'recoger-espejo'], [cubierta, 'no-existe']]) {
+    assert.deepEqual(resolver(cap, estado, clave, buena), { estado, resultado: { tipo: 'nada' } });
+  }
+
+  // El mapa se queda: nada lo pide y ahí sigue. Se use donde se use, se dice lo mismo y no cambia nada.
+  assert.deepEqual(accionesDeObjeto(cap, 'mapa'), { dan: ['abrir-baul'], piden: [] });
+  assert.deepEqual(llevados(cap, en('cubierta', 'abrir-baul', 'recoger-espejo')), ['mapa', 'espejo']);
+  assert.deepEqual(llevados(cap, en('cubierta', 'recoger-espejo', 'soltar-vela', 'abrir-baul')), ['mapa']);
+  for (const lugar of cap.lugares) {
+    const estado = en(lugar.clave, 'abrir-baul');
+    assert.deepEqual(zonasDe(cap, estado, 'mapa'), [], 'con el mapa en la mano no hay dónde usarlo');
+    for (const clave of [...zonasDe(cap, estado).map((zona) => zona.clave), null]) {
+      assert.deepEqual(tocar(cap, estado, clave, 'mapa'), { estado, resultado: { tipo: 'no-sirve', dice: objetoDe(cap, 'mapa').siNoSirve } });
+    }
+  }
+  // Con el espejo en la mano, ni los banderines ni el baúl se miran de cerca.
+  assert.equal(tocar(cap, en('muelle', 'recoger-espejo'), 'banderines', 'espejo').resultado.tipo, 'no-sirve');
+  assert.equal(tocar(cap, en('cubierta', 'recoger-espejo'), 'baul', 'espejo').resultado.tipo, 'no-sirve');
+
+  // Lo que los datos de hoy todavía no usan: una vista que además cuenta algo cada vez; un candado que espera a otra
+  // acción y que solo habla de noche al fallar; un objeto que se queda aunque se use; y varias páginas.
+  const linea = (es, requiere) => ({ es, en: es, ...(requiere && { requiere }) });
+  const forma = { elipse: [100, 100, 50, 50] };
+  const conCaja = congelar({
+    empieza: 'a', metas: [],
+    objetos: [{ clave: 'lupa', seQueda: true, siNoSirve: [linea('no')] }],
+    cuaderno: [{ clave: 'una' }, { clave: 'otra' }],
+    lugares: [{
+      clave: 'a', salidas: [],
+      zonas: [
+        { clave: 'cuadro', forma, vista: 'cuadro', mirar: [linea('mirar')], acciones: [{ clave: 'copiar', dibuja: 'otra', dice: [linea('copiar')] }] },
+        {
+          clave: 'caja', forma,
+          acciones: [
+            { clave: 'tomar', da: 'lupa', dibuja: 'una', dice: [linea('tomar')] },
+            { clave: 'abrir', candado: { solucion: ['x', 'y'], siFalla: [linea('dia', { momento: 'dia' }), linea('noche', { momento: 'noche' })] }, dice: [linea('abrir')], requiere: { hecho: ['tomar'] } },
+          ],
+        },
+        { clave: 'mancha', forma, acciones: [{ clave: 'limpiar', dice: [linea('limpiar')], requiere: { usando: 'lupa' } }] },
+      ],
+    }],
+  });
+  const nueva = crearPartida(conCaja);
+  assert.deepEqual(resolver(conCaja, nueva, 'abrir', ['x', 'y']).resultado, { tipo: 'nada' }, 'todavía no se puede');
+  const conLupa = congelar(tocar(conCaja, nueva, 'caja').estado);
+  assert.deepEqual([tocar(conCaja, conLupa, 'caja').resultado].map(({ tipo, accion }) => [tipo, accion]), [['candado', 'abrir']]);
+  assert.deepEqual(resolver(conCaja, conLupa, 'abrir', ['x', 'x']).resultado.dice, [linea('dia', { momento: 'dia' })]);
+  assert.deepEqual(resolver(conCaja, { ...conLupa, momento: 'noche' }, 'abrir', ['x', 'x']).resultado.dice, [linea('noche', { momento: 'noche' })]);
+  const copiado = congelar(tocar(conCaja, conLupa, 'cuadro').estado);
+  assert.deepEqual(tocar(conCaja, copiado, 'cuadro').resultado, { tipo: 'mirar', dice: [linea('mirar')], vista: 'cuadro' });
+  assert.deepEqual(paginas(conCaja, copiado).map((pagina) => pagina.clave), ['una', 'otra'], 'en el orden en que se dibujaron');
+  assert.deepEqual(llevados(conCaja, tocar(conCaja, copiado, 'mancha', 'lupa').estado), ['lupa'], 'se usó, y se queda igual');
+});
+
+grupo('5d. Las casillas de la bandeja', () => {
   // Todas caben en lo que se reserva para la bandeja, y ninguna responde por la de al lado.
   const casillas = Array.from({ length: CABEN }, (_, lugar) => puntoDeCasilla(lugar)).map(({ x, y }) => toqueEnPantalla(x, y, BANDEJA.casilla, BANDEJA.casilla));
   const todo = toqueDeBandeja();
@@ -893,7 +1164,31 @@ grupo('5c. Las casillas de la bandeja', () => {
   assert.ok(todo.x >= 0 && todo.x + todo.ancho <= ANCHO && todo.y + todo.alto <= ALTO, 'la bandeja cabe en la pantalla');
 });
 
-grupo('5d. El encaje del dibujo en la pantalla', () => {
+grupoConCampos('5e. Las vistas de cerca, el candado y la hoja del cuaderno', () => {
+  const cabe = (fuera, dentro) => dentroDeCaja(fuera, dentro) && dentroDeCaja(fuera, { x: dentro.x + dentro.ancho, y: dentro.y + dentro.alto });
+  // El papel cabe en la pantalla, y su dibujo, en el papel y por encima de los botones.
+  // (Un botón mide menos de alto que TOQUE_MINIMO, pero responde como si lo midiera.)
+  const botones = toqueEnPantalla(ANCHO / 2, FILA_DE_BOTONES.y, FILA_DE_BOTONES.anchoMaximo, TOQUE_MINIMO);
+  for (const [que, { papel, dibujo }] of [['la vista', VISTA], ['la hoja', HOJA]]) {
+    assert.ok(cabe({ x: 0, y: 0, ancho: ANCHO, alto: ALTO }, papel), `${que} cabe en la pantalla`);
+    assert.ok(cabe(papel, dibujo), `el dibujo de ${que} cabe en su papel`);
+    assert.ok(dibujo.y + dibujo.alto <= botones.y && botones.y + botones.alto <= papel.y + papel.alto, `los botones de ${que} van debajo de su dibujo, y dentro del papel`);
+  }
+  // Las ruedas de cada candado: grandes para el dedo, dentro del dibujo y sin pisarse, ni entre sí ni con el botón de probar.
+  for (const { clave, candado: { tapa } } of CAPITULOS.flatMap(({ cap }) => candadosDe(cap))) {
+    const ruedas = tapa.map((_, i) => puntoDeRueda(i, tapa.length)).map(({ x, y }) => toqueEnPantalla(x, y, RUEDA.ancho, RUEDA.alto));
+    const probar = toqueEnPantalla(VISTA.dibujo.ancho / 2, PROBAR.y, PROBAR.ancho, TOQUE_MINIMO);
+    [...ruedas, probar].forEach((caja, i, todas) => {
+      assert.ok(Math.min(caja.ancho, caja.alto) >= TOQUE_MINIMO);
+      assert.ok(cabe({ x: 0, y: RUEDA.tapa, ancho: VISTA.dibujo.ancho, alto: VISTA.dibujo.alto - RUEDA.tapa }, caja), `${clave}: lo que se toca del candado queda debajo de la tapa y dentro del dibujo`);
+      assert.ok(!todas.slice(0, i).some((anterior) => sePisan(caja, anterior)), `${clave}: dos cosas del candado se pisan`);
+    });
+  }
+  // Con el cuaderno abierto delante del candado, la tapa se sigue viendo entera.
+  assert.ok(VISTA.dibujo.y + RUEDA.tapa <= HOJA.papel.y, 'la hoja del cuaderno tapa los banderines pintados en el baúl');
+});
+
+grupo('5f. El encaje del dibujo en la pantalla', () => {
   // Con el dibujo de hoy no cambia nada; con uno más alto, cabe entero, centrado, y un toque vuelve a su sitio.
   assert.deepEqual(encajar({ ancho: ANCHO, alto: ALTO }).aPantalla(100, 515), { x: 100, y: 515 });
   const alto = encajar({ ancho: 540, alto: 1080 });
@@ -915,7 +1210,8 @@ for (const { cap, bocetos } of CAPITULOS) {
     const finales = nodos.filter((nodo) => nodo.final);
     console.log(`     «${cap.clave}»: ${nodos.length} estados recorridos (el tope es ${TOPE_ESTADOS}), ${finales.length} de ellos finales.`);
     if (finales.length > 0) console.log(`     El final más corto: ${caminoHasta(finales[0])}`);
-    sinProblemas([...problemasDelRecorrido(cap, nodos), ...loQueNuncaSale(cap, bocetos, nodos)], `Hay cosas por corregir en las partidas de ${cap.clave}:`);
+    for (const { clave, candado } of candadosDe(cap)) console.log(`     El candado de «${clave}»: ${combinacionesDe(candado).length} combinaciones probadas.`);
+    sinProblemas([...problemasDelRecorrido(cap, nodos), ...problemasDeCandados(cap, nodos), ...loQueNuncaSale(cap, bocetos, nodos)], `Hay cosas por corregir en las partidas de ${cap.clave}:`);
   });
 }
 
@@ -947,6 +1243,16 @@ grupoConCampos('7. Guardado', () => {
   deAntes.setItem(LLAVE, '{"version":1,"actual":"capitulo-1","capitulos":{"capitulo-1":{"lugar":"muelle","momento":"noche","hechas":["soltar-amarra"],"pistas":{}}}}');
   assert.deepEqual(cargar(cap, deAntes), { ...nueva, momento: 'noche', hechas: ['soltar-amarra'] });
   assert.equal(terminado(cap, cargar(cap, deAntes)), false);
+  // Y una de la etapa 3, terminada con dos metas: ahora le falta el rumbo, y el cuaderno está vacío.
+  deAntes.setItem(LLAVE, '{"version":1,"actual":"capitulo-1","capitulos":{"capitulo-1":{"lugar":"cubierta","momento":"dia","hechas":["soltar-amarra","recoger-espejo","soltar-vela"],"pistas":{}}}}');
+  assert.deepEqual(cargar(cap, deAntes), { ...nueva, lugar: 'cubierta', hechas: ['soltar-amarra', 'recoger-espejo', 'soltar-vela'] });
+  assert.deepEqual([terminado(cap, cargar(cap, deAntes)), paginas(cap, cargar(cap, deAntes))], [false, []]);
+  // El mapa y la página tampoco se guardan aparte: salen de lo hecho. De las ruedas no se guarda nada.
+  const conMapa = resolver(cap, { ...nueva, lugar: 'cubierta', hechas: ['mirar-banderines'] }, 'abrir-baul', candadosDe(cap)[0].candado.solucion).estado;
+  guardar(cap, conMapa, almacen);
+  assert.deepEqual(JSON.parse(almacen.datos.get(LLAVE)).capitulos['capitulo-1'], { lugar: 'cubierta', momento: 'dia', hechas: ['mirar-banderines', 'abrir-baul'], pistas: {} });
+  assert.deepEqual([llevados(cap, cargar(cap, almacen)), paginas(cap, cargar(cap, almacen)).length], [['mapa'], 1]);
+  guardar(cap, avanzada, almacen);
 
   // Guardar un capítulo no toca lo guardado de otro.
   const otro = { ...cap, clave: 'otro-capitulo' };
@@ -1063,6 +1369,28 @@ function capituloConLlave() {
   return prueba;
 }
 
+// El mismo, con un candado: en «a» cuelgan tres banderines, que se ven de cerca y quedan en el cuaderno, y en «b» hay una
+// caja con dos ruedas. Dentro está la carta, que se queda en la bandeja, y sin abrirla no se puede elegir en «a».
+function capituloConCandado() {
+  const prueba = capituloDePrueba();
+  const { cap, bocetos } = prueba;
+  const [a, b] = cap.lugares;
+  const dice = [{ es: 'x', en: 'x' }];
+  const nombre = { es: 'x', en: 'x' };
+  const dibujos = ['pez', 'ancla', 'concha'];
+  for (const dibujo of [...dibujos, 'gota']) bocetos[dibujo] = { piezas: [{ elipse: [0, 0, 9, 9], color: 0 }] };
+  cap.objetos = [{ clave: 'carta', nombre, icono: 'icono', seQueda: true, siNoSirve: dice }];
+  cap.vistas = [{ clave: 'cuerda', fondo: 'fondo', banderines: [{ forma: 'punta', dibujo: 'ancla' }, { forma: 'recta', dibujo: 'concha' }, { forma: 'curva', dibujo: 'pez' }] }];
+  cap.cuaderno = [{ clave: 'hoja', nombre, dibujo: 'icono' }];
+  a.zonas[2].requiere = { hecho: ['abrir'] };
+  a.zonas.push({ clave: 'banderines', forma: { elipse: [300, 200, 50, 50] }, vista: 'cuerda', acciones: [{ clave: 'mirarlos', dibuja: 'hoja', opcional: true, dice }] });
+  b.zonas.push({
+    clave: 'caja', forma: { elipse: [300, 350, 50, 50] }, mirar: dice,
+    acciones: [{ clave: 'abrir', da: 'carta', dice, candado: { fondo: 'fondo', tapa: ['punta', 'recta'], dibujos, solucion: ['ancla', 'concha'], siFalla: dice } }],
+  });
+  return prueba;
+}
+
 grupo('8. El revisor avisa de los errores puestos a propósito', () => {
   const revisar = ({ cap, bocetos }) => {
     const campos = problemasDeCampos(cap, bocetos);
@@ -1071,6 +1399,7 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
   // Correcto tal como está; de paso, prueba que una zona de día y otra de noche pueden compartir sitio.
   assert.deepEqual(revisar(capituloDePrueba()), []);
   assert.deepEqual(revisar(capituloConLlave()), []);
+  assert.deepEqual(revisar(capituloConCandado()), []);
 
   // Dos zonas en el mismo sitio, según sus condiciones: true si se tienen que tapar.
   const enElMismoSitio = (sol, luna) => {
@@ -1095,6 +1424,15 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
   assert.equal(enElMismoSitio({ sinHacer: ['descolgar'] }, { tiene: 'llave' }), false, 'no haberla recogido y llevarla');
   assert.equal(enElMismoSitio({ hecho: ['hacer'] }, { tiene: 'llave' }), false, 'cuando ya no sirve, no se lleva');
   assert.equal(enElMismoSitio({ usando: 'llave' }, { usando: 'llave', sinHacer: ['descolgar'] }), false, 'usarla sin haberla recogido');
+  // Un objeto que se queda se lleva aunque ya no lo pida nada: que se haya hecho todo lo suyo no quita que se tenga.
+  const conCarta = (requiere) => {
+    const prueba = capituloConCandado();
+    prueba.cap.lugares[0].zonas[0].requiere = { tiene: 'carta' };
+    prueba.cap.lugares[0].zonas[1].requiere = requiere;
+    return revisar(prueba).some((problema) => problema.includes('la tapa «sol»'));
+  };
+  assert.equal(conCarta({ hecho: ['hacer'] }), true, 'llevarla, después de cualquier cosa');
+  assert.equal(conCarta({ sinHacer: ['abrir'] }), false, 'llevarla y no haberla sacado');
 
   // Un error cada vez: cómo se estropea el capítulo y qué tiene que decir el revisor.
   const errores = [
@@ -1141,7 +1479,7 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     [(p) => { delete objeto(p).nombre.en; }, 'objeto llave, nombre: falta el texto en «en»'],
     [(p) => { delete objeto(p).siNoSirve[0].en; }, 'objeto llave, siNoSirve: falta el texto en «en»'],
     [(p) => { gancho(p).acciones = []; }, 'b, gancho: «acciones» está vacía'],
-    [(p) => { gancho(p).acciones[0].dibuja = 'x'; }, 'b, gancho, descolgar: el campo «dibuja» no se conoce'],
+    [(p) => { gancho(p).acciones[0].dibuja = 'x'; }, 'b, gancho, descolgar: «dibuja» nombra la página «x», que no existe'],
     [(p) => { grupoA(p).alAcertar.requiere = {}; }, 'a, grupo, alAcertar: el campo «requiere» no se conoce'],
     [(p) => { p.cap.lugares[0].gatos[0].imagen = 'gato-azul'; }, 'a, gato: «gato-azul» no es una imagen'],
     [(p) => { p.cap.lugares[0].gatos[0].clave = 'sol'; }, 'a: la clave «sol» está repetida'],
@@ -1156,6 +1494,49 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     // También si su acción es de día y el grupo de noche: con la llave en la mano, de noche el cofre sigue respondiendo.
     [(p) => { grupoA(p).requiere.momento = 'noche'; p.cap.lugares[0].zonas.unshift({ clave: 'cofre', forma: { elipse: [100, 500, 50, 50] }, acciones: [otraAccion({ usando: 'llave', momento: 'dia' })] }); }, 'a, una: la tapa «cofre», que está antes en la lista'],
   ];
+  // Lo mismo, con el capítulo que tiene un candado.
+  const [cuelgan, mirarlos, abrir, elCandado] = [
+    ({ cap }) => cap.vistas[0].banderines, ({ cap }) => cap.lugares[0].zonas[3], ({ cap }) => cap.lugares[1].zonas[1].acciones[0], ({ cap }) => cap.lugares[1].zonas[1].acciones[0].candado,
+  ];
+  const erroresConCandado = [
+    // La clave no sale de los banderines.
+    [(p) => { elCandado(p).solucion = ['concha', 'ancla']; }, 'b, caja, abrir: la rueda 1 se abre con «concha», pero el banderín de su forma («punta») lleva «ancla»'],
+    [(p) => { elCandado(p).solucion[1] = 'pez'; }, 'b, caja, abrir: la rueda 2 se abre con «pez», pero el banderín de su forma («recta») lleva «concha»'],
+    [(p) => { cuelgan(p)[0].dibujo = 'pez'; cuelgan(p)[2].dibujo = 'ancla'; }, 'b, caja, abrir: la rueda 1 se abre con «ancla», pero el banderín de su forma («punta») lleva «pez»'],
+    [(p) => { elCandado(p).tapa[0] = 'rombo'; }, 'b, caja, abrir: en la tapa está pintada la forma «rombo», y ningún banderín la tiene'],
+    [(p) => { delete p.cap.vistas[0].banderines; }, 'b, caja, abrir: en la tapa está pintada la forma «punta», y ningún banderín la tiene'],
+    [(p) => { elCandado(p).tapa[1] = 'punta'; }, 'b, caja, abrir: en la tapa está dos veces la forma «punta»'],
+    [(p) => { cuelgan(p)[2].forma = 'punta'; }, 'b, caja, abrir: hay dos banderines con la forma «punta»'],
+    [(p) => { cuelgan(p)[2].dibujo = 'ancla'; }, 'b, caja, abrir: hay dos banderines con el dibujo «ancla»'],
+    [(p) => { cuelgan(p)[2].dibujo = 'gota'; }, 'b, caja, abrir: las ruedas no traen «gota», el dibujo del banderín «curva»'],
+    [(p) => { elCandado(p).dibujos.push('ancla'); }, 'b, caja, abrir: las ruedas traen dos veces el dibujo «ancla»'],
+    [(p) => { elCandado(p).solucion.pop(); }, 'b, caja, abrir: la solución tiene 1 dibujos, y las ruedas son 2'],
+    [(p) => { elCandado(p).tapa = []; }, 'b, caja, abrir: en la tapa no hay ningún banderín'],
+    [(p) => { elCandado(p).tapa = ['curva']; elCandado(p).solucion = ['pez']; }, 'b, caja, abrir: las ruedas empiezan ya en la solución'],
+    [(p) => { elCandado(p).dibujos[0] = 'pulpo'; }, 'b, caja, abrir, dibujos: «pulpo» no es una imagen'],
+    [(p) => { elCandado(p).fondo = 'nada'; }, 'b, caja, abrir, fondo: «nada» no es una imagen'],
+    // Los campos y los textos.
+    [(p) => { delete elCandado(p).solucion; }, 'b, caja, abrir, candado: falta «solucion»'],
+    [(p) => { elCandado(p).ruedas = 3; }, 'b, caja, abrir, candado: el campo «ruedas» no se conoce'],
+    [(p) => { elCandado(p).tapa = 'punta'; }, 'b, caja, abrir, candado: «tapa» debe ser una lista'],
+    [(p) => { delete elCandado(p).siFalla[0].en; }, 'b, caja, abrir, siFalla: falta el texto en «en»'],
+    [(p) => { elCandado(p).siFalla = []; }, 'b, caja, abrir, siFalla: debe ser una lista con al menos una línea'],
+    // Las vistas, el cuaderno y lo que se queda.
+    [(p) => { mirarlos(p).vista = 'cuerdas'; }, 'a, banderines: «vista» nombra la vista «cuerdas», que no existe'],
+    [(p) => { delete mirarlos(p).vista; }, 'vista cuerda: ninguna zona la abre'],
+    [(p) => { p.cap.vistas[0].fondo = 'nada'; }, 'vista cuerda, fondo: «nada» no es una imagen'],
+    [(p) => { cuelgan(p)[0].dibujo = 'pulpo'; }, 'vista cuerda, banderín 1: «pulpo» no es una imagen'],
+    [(p) => { delete cuelgan(p)[0].forma; }, 'vista cuerda, banderín 1: falta «forma»'],
+    [(p) => { p.cap.vistas.push({ ...p.cap.vistas[0] }); }, 'vistas: la clave «cuerda» está repetida'],
+    [(p) => { mirarlos(p).acciones[0].dibuja = 'hojas'; }, 'a, banderines, mirarlos: «dibuja» nombra la página «hojas», que no existe'],
+    [(p) => { delete mirarlos(p).acciones[0].dibuja; }, 'página hoja: ninguna acción la «dibuja»'],
+    [(p) => { p.cap.cuaderno[0].dibujo = 'nada'; }, 'página hoja, dibujo: «nada» no es una imagen'],
+    [(p) => { delete p.cap.cuaderno[0].nombre.en; }, 'página hoja, nombre: falta el texto en «en»'],
+    [(p) => { p.cap.cuaderno.push({ ...p.cap.cuaderno[0] }); }, 'cuaderno: la clave «hoja» está repetida'],
+    [(p) => { objeto(p).seQueda = 'sí'; }, 'objeto carta: «seQueda» solo puede ser true'],
+    [(p) => { delete objeto(p).seQueda; }, 'objeto carta: no sirve para nada, porque ninguna acción lo pide'],
+    [(p) => { delete abrir(p).da; }, 'objeto carta: no se puede conseguir'],
+  ];
   const probar = (lista, capitulo) => {
     for (const [estropear, esperado] of lista) {
       const prueba = capitulo();
@@ -1166,6 +1547,7 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
   };
   probar(errores, capituloDePrueba);
   probar(erroresConLlave, capituloConLlave);
+  probar(erroresConCandado, capituloConCandado);
   // Si lo que es de día es el cofre entero, y no solo su acción, no tapa a lo que es de noche.
   const deDiaYDeNoche = capituloConLlave();
   grupoA(deDiaYDeNoche).requiere.momento = 'noche';
@@ -1180,9 +1562,27 @@ grupo('8. El revisor avisa de los errores puestos a propósito', () => {
     assert.deepEqual(revisar(prueba), []);
   }
 
+  // Los banderines de un boceto: qué piezas tiene, además de una antes y otra después que no son suyas, y qué se avisa.
+  const [punta, recta] = [{ forma: 'punta', dibujo: 'ancla' }, { forma: 'recta', dibujo: 'pez' }];
+  const malPintados = [
+    ['tal como deben', ['banderin-punta', 'dentro-ancla', 'dentro-ancla', 'banderin-recta', 'dentro-pez'], [punta, recta], []],
+    ['uno sin su dibujo, en medio', ['banderin-punta', 'banderin-recta', 'dentro-pez'], [punta, recta], ['boceto cuerda: el banderín «punta» lleva pintado «nada», y debía llevar «ancla»']],
+    ['uno sin su dibujo, al final', ['banderin-punta', 'dentro-ancla', 'banderin-recta'], [punta, recta], ['boceto cuerda: el banderín «recta» lleva pintado «nada», y debía llevar «pez»']],
+    ['uno con el dibujo de otro', ['banderin-punta', 'dentro-pez', 'banderin-recta', 'dentro-pez'], [punta, recta], ['boceto cuerda: el banderín «punta» lleva pintado «pez», y debía llevar «ancla»']],
+    ['falta uno', ['banderin-recta', 'dentro-pez'], [punta, recta], ['boceto cuerda: los banderines pintados son «recta», y los de los datos, «punta, recta»']],
+    ['en una tapa, lisos', ['banderin-punta', 'banderin-recta'], [{ forma: 'punta' }, { forma: 'recta' }], []],
+    ['en una tapa, uno que enseña la respuesta', ['banderin-punta', 'banderin-recta', 'dentro-pez'], [{ forma: 'punta' }, { forma: 'recta' }], ['boceto cuerda: el banderín «recta» lleva pintado «pez», y debía llevar «nada»']],
+  ];
+  for (const [que, claves, deberia, esperados] of malPintados) {
+    const piezas = ['argolla', ...claves, undefined].map((clave) => ({ elipse: [0, 0, 9, 9], color: 0, clave }));
+    assert.deepEqual(banderinesMalPintados({ cuerda: { piezas } }, 'cuerda', deberia), esperados, que);
+  }
+  assert.deepEqual(banderinesMalPintados({}, 'cuerda', [punta, recta]), [], 'si ya llegó la imagen, no hay boceto que mirar');
+
   // Lo que queda debajo de un letrero, de la pausa o de la bandeja: qué se cambia y todos los avisos que tiene que dar.
   const tapados = [
     ['la opción buena, bajo la pausa', ([a]) => { a.zonas[2].opciones[0].forma = { elipse: [36, 40, 35, 35] }; }, ['a, una: su centro queda tapado por el botón de pausa, que se queda con el toque']],
+    ['la opción buena, bajo el botón del cuaderno', ([a]) => { a.zonas[2].opciones[0].forma = { elipse: [104, 40, 35, 35] }; }, ['a, una: su centro queda tapado por el botón del cuaderno, que se queda con el toque']],
     ['la opción buena, bajo un letrero', ([a]) => { a.zonas[2].opciones[0].forma = { elipse: [500, 600, 35, 35] }; }, ['a, una: su centro queda tapado por el letrero hacia «b», que se queda con el toque']],
     ['un letrero más largo en inglés que en español', ([a, b]) => { b.nombre = { es: 'x', en: 'The old lighthouse' }; a.salidas[0].donde = 560; a.zonas[2].opciones[1].forma = { elipse: [390, 560, 35, 35] }; }, ['a, otra: su centro queda tapado por el letrero hacia «b», que se queda con el toque']],
     ['dos letreros en el mismo sitio', ([a]) => { a.salidas.push({ ...a.salidas[0] }); }, ['a: el letrero hacia «b» y el letrero hacia «b» están demasiado juntos, y al tocar uno puede responder el otro']],
@@ -1265,6 +1665,9 @@ grupo('8b. El recorrido encuentra las trampas puestas a propósito', () => {
     ['una acción que no es de ninguna meta y no hace falta', ([a]) => { a.zonas.push(palanca); }, ['la acción «romper» no hace falta: se puede terminar sin ella. Camino: toca «una»']],
     ['la misma, y la meta sí la pide', ([a]) => { a.zonas.push(palanca); a.zonas[2].requiere = { hecho: ['romper'] }; }, []],
     ['la misma, marcada como opcional', ([a]) => { a.zonas.push({ ...palanca, alAcertar: { ...palanca.alAcertar, opcional: true } }); }, []],
+    ['una acción que hace falta, marcada como opcional', ([a]) => { a.zonas.push({ ...palanca, alAcertar: { ...palanca.alAcertar, opcional: true } }); a.zonas[2].requiere = { hecho: ['romper'] }; }, [
+      'la acción «romper» está marcada como opcional, pero no hay final sin ella',
+    ]],
     ['algo que de noche no dice nada', ([a]) => { a.zonas[1].mirar = [{ ...dice[0], requiere: { momento: 'dia' } }]; }, [
       'a, luna: al tocarla de noche no dice nada, porque no se cumple el «requiere» de ninguna línea. Camino: va a «b» → toca «cama» → va a «a»',
     ]],
@@ -1315,6 +1718,55 @@ grupo('8b. El recorrido encuentra las trampas puestas a propósito', () => {
   ];
   for (const [trampa, cambiar, esperados] of trampasConLlave) assert.deepEqual(recorrido(cambiar, capituloConLlave), esperados, trampa);
 
+  // Con el candado: sin abrirlo (dos lugares, dos horas y la página o no: 8), abierto (otros 8) y los finales (4). El
+  // recorrido prueba en él su respuesta y otra que no es, y la que no es no lleva a ningún estado nuevo.
+  const todoLoDelCandado = (cambiar = () => {}) => {
+    const { cap } = capituloConCandado();
+    cambiar(cap.lugares, cap);
+    const nodos = recorrer(cap);
+    return [...problemasDelRecorrido(cap, nodos), ...problemasDeCandados(cap, nodos)];
+  };
+  assert.deepEqual(todoLoDelCandado(), []);
+  const conCandado = recorrer(capituloConCandado().cap);
+  assert.equal(conCandado.length, 20);
+  assert.equal(caminoHasta(conCandado.find((nodo) => nodo.final)), 'va a «b» → abre «abrir» → va a «a» → toca «una»');
+  const enLaCaja = conCandado.find(({ estado }) => estado.lugar === 'b');
+  assert.deepEqual(enLaCaja.pasos.filter(({ clave }) => clave === 'caja').map(({ paso, estado, resultado }) => [paso, resultado.tipo, estado === enLaCaja.estado]), [
+    ['toca «caja»', 'candado', true], ['abre «abrir»', 'acierto', false], ['prueba otra cosa en «abrir»', 'error', true],
+  ]);
+  // Todas las combinaciones, contadas por posiciones: tres dibujos en dos ruedas son 9, y con uno repetido, 16.
+  assert.equal(combinacionesDe({ tapa: ['a', 'b'], dibujos: ['x', 'y', 'z'] }).length, 9);
+  const suCandado = ([, b]) => b.zonas[1].acciones[0].candado;
+  const conCosasSueltas = (cuantas) => (lugares, cap) => {
+    const numeros = Array.from({ length: cuantas }, (_, i) => i + 1);
+    cap.objetos.push(...numeros.map((i) => ({ ...cosa(i), seQueda: true })));
+    lugares[0].zonas.push(...numeros.map(estante));
+  };
+  const trampasConCandado = [
+    ['un candado que abre con dos combinaciones', (lugares) => { suCandado(lugares).dibujos.push('ancla'); }, ['b, caja, abrir: el candado se abre con 2 combinaciones de 16, y debe abrirse con una sola']],
+    ['un candado que no abre con ninguna', (lugares) => { suCandado(lugares).dibujos[1] = 'gota'; }, ['b, caja, abrir: el candado se abre con 0 combinaciones de 9, y debe abrirse con una sola']],
+    ['un candado que no hace falta abrir', ([a]) => { delete a.zonas[2].requiere; }, ['la acción «abrir» no hace falta: se puede terminar sin ella. Camino: toca «una»']],
+    ['un candado que al fallar de noche no dice nada', (lugares) => { suCandado(lugares).siFalla = [{ ...dice[0], requiere: { momento: 'dia' } }]; }, [
+      'b, caja: al tocarla de noche no dice nada, porque no se cumple el «requiere» de ninguna línea. Camino: va a «b» → toca «cama»',
+    ]],
+    ['mirar los banderines sin la marca de opcional', ([a]) => { delete a.zonas[3].acciones[0].opcional; }, ['la acción «mirarlos» no hace falta: se puede terminar sin ella. Camino: va a «b» → abre «abrir» → va a «a» → toca «una»']],
+    // La clave tiene que estar a la vista mientras el candado sigue cerrado, y poder quedar en el cuaderno.
+    ['los banderines solo se ven con la caja abierta', ([a]) => { a.zonas[3].requiere = { hecho: ['abrir'] }; }, [
+      'b, caja, abrir: su clave está en la vista «cuerda», que no se puede abrir antes que el candado: habría que acertar probando',
+    ]],
+    ['los banderines se ven siempre, pero solo se dibujan con la caja abierta', ([a]) => { a.zonas[3].acciones[0].requiere = { hecho: ['abrir'] }; }, [
+      'b, caja, abrir: su clave se ve antes de abrirlo, pero no se puede dibujar en el cuaderno hasta después: habría que memorizarla',
+    ]],
+    ['los banderines solo se ven de noche, y se puede hacer de noche', ([a]) => { a.zonas[3].requiere = { momento: 'noche' }; }, []],
+    ['los banderines se ven, y no hay página para ellos', ([a], cap) => { delete a.zonas[3].acciones; delete cap.cuaderno; }, []],
+    // Lo que se queda no sale nunca, y eso está bien; pero ocupa su casilla.
+    ['cuatro objetos que se quedan', conCosasSueltas(CABEN - 1), []],
+    ['cinco objetos que se quedan', conCosasSueltas(CABEN), [
+      'se pueden llevar 5 objetos a la vez (cosa-1, cosa-2, cosa-3, cosa-4, carta), y en la bandeja caben 4. Camino: toca «estante-1» → toca «estante-2» → toca «estante-3» → toca «estante-4» → va a «b» → abre «abrir»',
+    ]],
+  ];
+  for (const [trampa, cambiar, esperados] of trampasConCandado) assert.deepEqual(todoLoDelCandado(cambiar), esperados, trampa);
+
   // El tope: con seis estados cabe justo; con uno menos no se da por bueno nada, ni siquiera lo ya recorrido.
   assert.equal(recorrer(capituloDePrueba().cap, 6).length, 6);
   assert.throws(() => recorrer(capituloDePrueba().cap, 5), /verificación incompleta: hay más de 5 estados/);
@@ -1351,6 +1803,13 @@ grupo('8c. El recorrido avisa de lo que nunca sale', () => {
     ['una pieza que se ve mientras se lleva la llave', (lugares, bocetos) => { bocetos.fondo.piezas[1].requiere = { tiene: 'llave' }; }, []],
   ];
   for (const [que, cambiar, esperados] of casosConLlave) assert.deepEqual(nuncaSale(cambiar, capituloConLlave), esperados, que);
+
+  const casosConCandado = [
+    ['con el candado, todo sale: también lo que se dice al fallar', () => {}, []],
+    ['al fallar, una línea que espera a que se abra', ([, b]) => { const { candado } = b.zonas[1].acciones[0]; candado.siFalla = [...candado.siFalla, cuando({ hecho: ['abrir'] })]; }, ['b, caja, abrir, siFalla: la línea 2 no se dice en ninguna partida']],
+    ['una pieza de una vista que no sale', (lugares, bocetos, cap) => { cap.vistas[0].fondo = 'de-cerca'; bocetos['de-cerca'] = { piezas: [{ caja: [0, 0, 9, 9], color: 0, requiere: { hecho: ['abrir'], sinHacer: ['abrir'] } }] }; }, ['boceto de-cerca, pieza 1: no se pinta en ninguna partida, porque nunca se cumple su «requiere»']],
+  ];
+  for (const [que, cambiar, esperados] of casosConCandado) assert.deepEqual(nuncaSale(cambiar, capituloConCandado), esperados, que);
 });
 
 terminar();

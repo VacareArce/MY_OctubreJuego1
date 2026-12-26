@@ -1,8 +1,9 @@
 // Los datos del capítulo 1 de la aventura de acertijos, «Antes de zarpar»: sus lugares, sus objetos, lo que se toca y sus metas.
 //
 // El capítulo completo está pensado en papel en docs/capitulos/capitulo-1.md. Aquí solo está lo de las
-// etapas 1 a 3 del plan (docs/motor-de-acertijos.md): los tres lugares, el acertijo de la amarra, la
-// hamaca, que cambia el día por la noche, y el acertijo de la vela, con el espejo y Lois.
+// etapas 1 a 4 del plan (docs/motor-de-acertijos.md): los tres lugares, el acertijo de la amarra, la
+// hamaca, que cambia el día por la noche, el acertijo de la vela, con el espejo y Lois, y el del baúl, con los
+// banderines, el cuaderno y el candado.
 //
 // Todas las coordenadas se miden sobre el dibujo del capítulo, no sobre la pantalla: `dibujo` dice cuánto
 // mide, y encaje.js las pasa a la pantalla. Una vez publicado el capítulo, sus claves no se renombran:
@@ -13,6 +14,8 @@
 //   dibujo  = { ancho, alto }: el tamaño sobre el que se miden todas las coordenadas.
 //   empieza = clave del lugar donde empieza la partida.
 //   objetos = (opcional) lo que se puede llevar en la bandeja (ver abajo).
+//   vistas  = (opcional) lo que se puede ver de cerca (ver abajo).
+//   cuaderno = (opcional) las páginas que ella puede dibujar en su cuaderno (ver abajo).
 //   lugares = los sitios que se recorren (ver abajo).
 //   metas   = lo que hay que dejar listo para terminar; se ven siempre arriba, como dibujos que se encienden:
 //               clave    = nombre corto de la meta;
@@ -26,6 +29,21 @@
 //   nombre    = cómo se llama, con su artículo y en minúscula, porque va dentro de una frase: «Usando el espejo».
 //   icono     = su dibujo en la bandeja: una imagen del juego con ese nombre o, si no existe, un boceto.
 //   siNoSirve = lo que se cuenta al usarlo donde no hace nada. En cada sitio y a cada hora tiene que quedar una línea.
+//   seQueda   = (opcional) true si no sale nunca de la bandeja, aunque ninguna acción lo pida.
+//
+// Una vista es un dibujo que se abre de cerca al tocar la zona que la nombra. Cada una tiene:
+//   clave = nombre corto de la vista.
+//   fondo = su dibujo: una imagen del juego con ese nombre o, si no existe, un boceto. Mide lo que dice VISTA.dibujo
+//           (letreros.js), y sus coordenadas se cuentan desde su esquina.
+//   banderines = (opcional) los banderines que se ven en ella, de izquierda a derecha: [{ forma, dibujo }, …]. De aquí
+//           sale la clave de un candado, y el revisor lo comprueba. `forma` es la del banderín (las que se saben pintar
+//           están en capitulo-1-bocetos.js) y `dibujo`, lo que lleva dentro: una imagen o un boceto, como en las ruedas.
+//
+// Una página del cuaderno aparece cuando se hace la acción que la `dibuja`, y se queda. Cada una tiene:
+//   clave  = nombre corto de la página.
+//   nombre = el título que se lee arriba, en cada idioma.
+//   dibujo = lo que ella dibujó: una imagen del juego con ese nombre o, si no existe, un boceto. Mide lo que dice
+//            HOJA.dibujo (letreros.js).
 //
 // Cada lugar tiene:
 //   clave   = nombre corto del lugar.
@@ -45,6 +63,8 @@
 //   clave    = nombre corto (no se repite dentro del lugar).
 //   forma    = su contorno: { elipse: [x, y, radioX, radioY] } o { puntos: [[x, y], …] }.
 //   mirar    = lo que se cuenta al tocarla.
+//   vista    = (opcional) clave de la vista que se abre al tocarla, todas las veces. Con ella, `mirar` es opcional: si
+//              está, se cuenta encima de la vista.
 //   requiere = (opcional) condición para que la zona exista (ver abajo).
 //
 // Una zona puede tener además `acciones`: cosas que se hacen una sola vez, como recoger algo. Al tocarla se hace la
@@ -52,10 +72,22 @@
 //   clave    = nombre corto (no se repite en todo el capítulo). Queda guardada en la partida.
 //   dice     = lo que se cuenta al hacerla.
 //   da       = (opcional) clave del objeto que se consigue.
+//   dibuja   = (opcional) clave de la página que ella dibuja en su cuaderno.
+//   candado  = (opcional) si hay que abrir un candado para hacerla (ver abajo). Hasta entonces no se cuenta su `dice`.
 //   requiere = (opcional) condición para poder hacerla. Si dos acciones de la misma zona se pueden hacer a la
 //              vez, el revisor avisa: hay que escribir cuál va primero, con `hecho` en la segunda.
 //   opcional = (opcional) true si se puede terminar el capítulo sin hacerla y está bien así. Sin esta marca, el
-//              revisor avisa de toda acción que no haga falta: casi siempre es que a otra se le olvidó pedirla.
+//              revisor avisa de toda acción que no haga falta: casi siempre es que a otra se le olvidó pedirla. Y si la
+//              lleva una que sí hace falta, también avisa.
+//
+// Un candado tiene tantas ruedas como banderines hay pintados en su tapa. Al tocar la zona se ve de cerca; cada rueda
+// cambia de dibujo al tocarla, y solo se abre con la respuesta buena. Tiene:
+//   fondo    = lo que se ve detrás, con la tapa: una imagen del juego o un boceto, como el de una vista.
+//   tapa     = las formas de los banderines pintados en la tapa, de izquierda a derecha. Cada una dice qué banderín hay
+//              que mirar: el dibujo que ese banderín lleva dentro es el que va en su rueda.
+//   dibujos  = los dibujos que enseña cada rueda, en el orden en que salen. Todas empiezan por el primero.
+//   solucion = el dibujo que tiene que enseñar cada rueda. El revisor comprueba que es el que sale de los banderines.
+//   siFalla  = lo que se cuenta al probar a abrirlo con otra respuesta.
 //
 // Un interruptor es una zona que, en vez de `mirar`, lleva `interruptor`: algo que se puede hacer las veces que
 // se quiera y nunca queda «hecho». Además de su clave, su forma y su `requiere`, tiene:
@@ -68,8 +100,8 @@
 //   elegir    = true.
 //   opciones  = las zonas, cada una con su clave y su forma. Una lleva `buena: true`;
 //               cada una de las demás, `responde`: lo que se cuenta al equivocarse.
-//   alAcertar = la acción que queda hecha al tocar la buena: su clave, lo que se dice (`dice`) y, si hacen falta, `da`
-//               y `opcional`, como en las acciones de una zona.
+//   alAcertar = la acción que queda hecha al tocar la buena: su clave, lo que se dice (`dice`) y, si hacen falta, `da`,
+//               `dibuja` y `opcional`, como en las acciones de una zona.
 //   mirar     = (opcional) lo que se cuenta al tocar cualquiera cuando ya se acertó.
 //   requiere  = (opcional) condición para que el grupo exista (ver abajo).
 //   persigue  = (opcional) clave de un gato del lugar: se elige a dónde va una manchita de luz, y ese gato salta detrás.
@@ -85,6 +117,18 @@
 
 // Dónde está Lois. Lo comparten ella y la zona que hay en su sitio cuando se usa el espejo.
 const SITIO_DE_LOIS = { elipse: [100, 340, 50, 44] };
+
+// Los banderines del muelle, de izquierda a derecha. Es la única lista: con ella se pintan los que cuelgan en el muelle,
+// los de la vista y los del cuaderno (capitulo-1-bocetos.js), y con ella comprueba el revisor la clave del candado.
+export const BANDERINES = [
+  { forma: 'cuadrado', dibujo: 'dibujo-concha' },
+  { forma: 'golondrina', dibujo: 'dibujo-huella' },
+  { forma: 'redondo', dibujo: 'dibujo-pez' }, // este no está en la tapa del baúl
+  { forma: 'triangulo', dibujo: 'dibujo-ancla' },
+];
+
+// Las formas de los banderines pintados en la tapa del baúl, de izquierda a derecha.
+export const TAPA_DEL_BAUL = ['triangulo', 'cuadrado', 'golondrina'];
 
 export const CAPITULO_1 = {
   clave: 'capitulo-1',
@@ -119,7 +163,24 @@ export const CAPITULO_1 = {
         },
       ],
     },
+    {
+      // Lo que esconde sale en la etapa 5: hoy solo se dice que está en blanco, y lo de la lunita.
+      clave: 'mapa',
+      nombre: { es: 'el mapa', en: 'the map' },
+      icono: 'objeto-mapa',
+      seQueda: true,
+      siNoSirve: [
+        {
+          es: 'El mapa está en blanco, salvo por una lunita dibujada en una esquina.',
+          en: 'The map is blank, except for a tiny moon drawn in one corner.',
+        },
+      ],
+    },
   ],
+
+  vistas: [{ clave: 'banderines', fondo: 'vista-banderines', banderines: BANDERINES }],
+
+  cuaderno: [{ clave: 'banderines', nombre: { es: 'Los banderines del muelle', en: 'The pennants on the dock' }, dibujo: 'cuaderno-banderines' }],
 
   lugares: [
     {
@@ -128,6 +189,26 @@ export const CAPITULO_1 = {
       fondo: 'capitulo-1-muelle',
       salidas: [{ hacia: 'cubierta', lado: 'arriba', donde: 122 }],
       zonas: [
+        {
+          // Los cuatro banderines que cuelgan del mástil: la clave del baúl. Se puede abrir probando, sin haberlos
+          // mirado: por eso la acción es opcional.
+          clave: 'banderines',
+          forma: { puntos: [[212, 58], [538, 58], [538, 152], [212, 152]] },
+          vista: 'banderines',
+          acciones: [
+            {
+              clave: 'mirar-banderines',
+              dibuja: 'banderines',
+              opcional: true,
+              dice: [
+                {
+                  es: 'Cuatro banderines al viento, todos distintos. Quedan dibujados en el cuaderno.',
+                  en: 'Four pennants in the wind, all different. Into the notebook they go.',
+                },
+              ],
+            },
+          ],
+        },
         {
           // La amarra: hay que seguir con la vista la cuerda que sale del barco. Qué cuerda llega a cada
           // poste está en el dibujo (capitulo-1-bocetos.js); el revisor avisa si no coincide con la buena.
@@ -205,7 +286,7 @@ export const CAPITULO_1 = {
             { clave: 'luz-nudo', forma: { elipse: [270, 122, 58, 46] }, buena: true },
             {
               clave: 'luz-baranda',
-              forma: { elipse: [440, 388, 58, 46] },
+              forma: { elipse: [390, 388, 58, 46] },
               responde: [
                 {
                   quien: 'lois',
@@ -227,7 +308,7 @@ export const CAPITULO_1 = {
             },
             {
               clave: 'luz-barril',
-              forma: { elipse: [88, 546, 54, 48] },
+              forma: { elipse: [496, 466, 42, 46] },
               responde: [
                 {
                   es: 'Lois araña el barril con todas sus ganas. La luz sigue ahí, tan tranquila.',
@@ -277,6 +358,34 @@ export const CAPITULO_1 = {
               en: 'The sail hangs loose and sways in the wind.',
             },
           ],
+        },
+        {
+          // El baúl de la X. La forma de cada banderín pintado en la tapa dice cuál mirar en el muelle, y el dibujo de ese
+          // es el que va en la rueda, de izquierda a derecha.
+          clave: 'baul',
+          forma: { puntos: [[22, 466], [190, 466], [190, 594], [22, 594]] },
+          acciones: [
+            {
+              clave: 'abrir-baul',
+              candado: {
+                fondo: 'vista-baul',
+                tapa: TAPA_DEL_BAUL,
+                dibujos: ['dibujo-pez', 'dibujo-huella', 'dibujo-ancla', 'dibujo-concha'],
+                solucion: ['dibujo-ancla', 'dibujo-concha', 'dibujo-huella'],
+                siFalla: [{ es: 'Clac, clac... El candado no se abre.', en: "Click, clack... The padlock won't open." }],
+              },
+              da: 'mapa',
+              dice: [
+                { es: 'Clic. El candado se abre. Dentro del baúl hay un papel enrollado.', en: 'Click. The padlock opens. Inside the chest there is a rolled-up sheet of paper.' },
+                {
+                  quien: 'lois',
+                  es: '¡LO SABÍA! ¡Un mapa! ¡Un mapa DE VERDAD! ¡Ya sabemos a dónde vamos! ...¿A dónde vamos?',
+                  en: 'I KNEW IT! A map! A REAL map! Now we know where we are going! ...Where are we going?',
+                },
+              ],
+            },
+          ],
+          mirar: [{ es: 'El baúl está abierto. Dentro ya no queda nada.', en: 'The chest is open. There is nothing left inside.' }],
         },
       ],
     },
@@ -364,5 +473,7 @@ export const CAPITULO_1 = {
   metas: [
     { clave: 'amarra', icono: 'meta-amarra', listaCon: 'soltar-amarra' },
     { clave: 'vela', icono: 'meta-vela', listaCon: 'soltar-vela' },
+    // Provisional: en la etapa 5 el rumbo se fija en las estrellas, y abrir el baúl deja de bastar.
+    { clave: 'rumbo', icono: 'meta-rumbo', listaCon: 'abrir-baul' },
   ],
 };

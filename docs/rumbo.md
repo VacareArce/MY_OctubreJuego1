@@ -24,19 +24,19 @@ Se suma un músico. Hoy el juego no tiene ningún sonido.
 - **Cómo se sabe que está:** él tiene la guía (`docs/sonido.md`), está hablado lo de «Para hablar con él» y existe una primera pieza para oírla en un teléfono.
 - **Ya está preparado dónde entra el sonido** (10.a, en el carril de código): con una pieza suya en la mano, se sigue «Agregar un sonido», en `docs/guia.md`.
 
-### Código · 9.e: el motor de los acertijos, etapa 3
+### Código · 9.e: el motor de los acertijos, etapa 4
 
 El plan completo, con sus nueve etapas, está en `docs/motor-de-acertijos.md`. Aprobado el 2026-12-25.
 
-**Las etapas 1 (el esqueleto y la amarra) y 2 (el día y la noche) se hicieron el 2026-12-25. Falta probarlas en un teléfono de verdad,** sobre todo para saber si se entiende sin ayuda que la hamaca se puede tocar.
+**Las etapas 1 (el esqueleto y la amarra), 2 (el día y la noche) y 3 (la bandeja y el espejo) se hicieron el 2026-12-25. Falta probarlas en un teléfono de verdad,** sobre todo para saber si se entiende sin ayuda que la hamaca se puede tocar y que un objeto se toca primero en la bandeja.
 
-**La etapa 3 (la vela: la bandeja y el espejo) se hizo el 2026-12-25. Falta probarla en un teléfono de verdad,** sobre todo para saber si se entiende sin ayuda que un objeto se toca primero en la bandeja. La construyó un agente, la leyó un revisor y se jugó entera en el navegador. Lo que sigue es la etapa 4: el baúl, con el candado y el cuaderno.
+**La etapa 4 (el baúl: el candado y el cuaderno) se hizo el 2026-12-25. Falta probarla en un teléfono de verdad,** sobre todo para saber si se entiende sin ayuda que la forma de la tapa dice qué banderín mirar. La construyó un agente, la leyó un revisor y se jugó entera en el navegador. Lo que sigue es la etapa 5: el mapa de noche y las estrellas, con la que se juegan los cinco acertijos.
 
-La ficha de la etapa 3:
+La ficha de la etapa 4:
 
-- **Qué cambia para quien juega:** todavía nada desde el menú. Abriendo el juego con `?nivel=Acertijos` hay un primer objeto, el espejo del camarote, y una bandeja abajo donde se ve lo que se lleva. Para usarlo se toca en la bandeja y después se toca dónde. De día, en la cubierta, la luz del espejo hace saltar a Lois: si se apunta al nudo de la vela, lo deshace. Es el segundo acertijo, y ahora el capítulo tiene dos metas.
-- **Qué queda fuera:** el candado, el cuaderno, el mapa, las estrellas, las pistas, el final de verdad, la entrada en el menú y los dibujos.
-- **Cómo se sabe que está:** `npm run comprobar` pasa; el revisor sigue recorriendo todas las partidas posibles, ahora con objetos, y comprueba que nunca se llevan más cosas de las que caben; de noche el espejo no da luz; apuntar a un sitio equivocado responde y no rompe nada; y se juega en tamaño de teléfono y en los dos idiomas.
+- **Qué cambia para quien juega:** todavía nada desde el menú. Abriendo el juego con `?nivel=Acertijos` hay un baúl en la cubierta, cerrado con un candado de tres ruedas con dibujos. La clave está a la vista en otro lugar: los banderines del muelle. Al mirarlos, ella los dibuja en un cuaderno que se puede abrir en cualquier sitio, también delante del candado, para no tener que memorizarlos. Dentro del baúl está el mapa. Es el tercer acertijo, y el capítulo pasa a tener tres metas.
+- **Qué queda fuera:** lo que el mapa enseña de noche, las estrellas, las pistas, el final de verdad, la entrada en el menú y los dibujos. En esta etapa la tercera meta se da por lista al abrir el baúl; en la siguiente pasa a ser el rumbo.
+- **Cómo se sabe que está:** `npm run comprobar` pasa; el revisor prueba todas las combinaciones del candado, comprueba que solo una abre y que es la que sale de los banderines; equivocarse no cambia nada; el cuaderno se abre desde el candado; y se juega en tamaño de teléfono y en los dos idiomas.
 
 ### Esperando un teléfono · 10.a: la tubería del sonido
 

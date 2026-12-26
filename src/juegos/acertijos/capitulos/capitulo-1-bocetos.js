@@ -1,12 +1,14 @@
 // Los bocetos del capítulo 1: dibujos temporales, hechos con formas sencillas, mientras llegan los de verdad.
 //
-// Cada boceto se busca por el nombre que pide el capítulo (`fondo` de un lugar, o `icono` de una meta o de un objeto).
+// Cada boceto se busca por el nombre que pide el capítulo (`fondo` de un lugar, de una vista o de un candado; `icono` de
+// una meta o de un objeto; `dibujo` de una página del cuaderno, de un banderín o de una rueda).
 // Si el juego tiene una imagen con ese nombre (src/comun/arte.js o generadas.js), se usa la imagen y el
 // boceto se ignora: para cambiarlo por un dibujo no hay que tocar ni las zonas ni la escena.
 // Están anotados como temporales en docs/arte.md. Quien los pinta es Boceto.js.
 //
-// Las coordenadas de un lugar son las del dibujo del capítulo (540 x 675); las de un icono se cuentan
-// desde su centro, y caben en un cuadro de 40 x 40.
+// Las coordenadas de un lugar son las del dibujo del capítulo (540 x 675); las de una vista y las de una página, las de
+// su papel (VISTA.dibujo y HOJA.dibujo, en letreros.js). Las de un icono, y las de los dibujos de los banderines, se
+// cuentan desde su centro y caben en un cuadro de 40 x 40.
 //
 // Un boceto tiene:
 //   piezas  = formas que se pintan en orden: la primera queda al fondo.
@@ -31,6 +33,8 @@
 // también queda detrás de él, así que su color se elige más vivo de lo que se quiere ver.
 import { COLORES } from '../../../comun/config.js';
 import { curva } from '../cuerdas.js';
+import { HOJA, puntoDeRueda, RUEDA, VISTA } from '../letreros.js';
+import { BANDERINES, TAPA_DEL_BAUL } from './capitulo-1.js';
 
 // Los colores que no están en la paleta del juego.
 const CIELO = 0xfbe9c6;
@@ -48,6 +52,11 @@ const HALO = 0x46558f; // el resplandor alrededor de la luna
 const MAR_DE_NOCHE = 0x35507e;
 const LUNA = 0xfff6cf;
 const CRISTAL = 0xdff1f2; // el del espejo
+const TINTA = 0x5a3418; // los dibujos de los banderines y de las ruedas: oscuros, para que se reconozcan de lejos
+const LAPIZ = 0x6f675f; // lo que ella dibuja en el cuaderno
+const BAUL = 0x9a6236;
+const BAUL_POR_DENTRO = 0x4f2f1b;
+const PERGAMINO = 0xfdf0cf;
 
 // Las rayas entre las tablas: una línea horizontal cada tanto, de lado a lado.
 const tablas = (alturas) => alturas.map((y) => ({ linea: [[0, y], [540, y]], borde: JUNTA, grosor: 2 }));
@@ -114,7 +123,84 @@ const VELA_SUELTA = [
 
 const VUELTA = curva([[-16, 12], [-2, 6], [10, -6], [0, -15], [-10, -6], [2, 6], [16, 12]]); // la cuerda del icono
 
+// Lleva unas piezas a otro sitio y a otro tamaño: su (0, 0) queda en (x, y), y miden `e` veces más.
+const colocar = (piezas, x, y, e) => {
+  const mover = (puntos) => puntos?.map(([px, py]) => [x + px * e, y + py * e]);
+  const enCuatro = (cuatro) => cuatro && [x + cuatro[0] * e, y + cuatro[1] * e, cuatro[2] * e, cuatro[3] * e];
+  return piezas.map(({ caja, elipse, puntos, linea, grosor = 3, ...resto }) => {
+    const forma = Object.entries({ caja: enCuatro(caja), elipse: enCuatro(elipse), puntos: mover(puntos), linea: mover(linea) });
+    return { ...resto, ...Object.fromEntries(forma.filter(([, valor]) => valor)), grosor: grosor * e };
+  });
+};
+
+// Los dibujos de los banderines, que son también los de las ruedas del candado. Cada uno es una silueta de un solo color
+// (`tinta`) con algún detalle en el de su fondo (`claro`): se distinguen por la forma, no por el color.
+const DIBUJOS = {
+  'dibujo-pez': (tinta, claro) => [
+    { elipse: [-4, 0, 14, 10], color: tinta },
+    { puntos: [[6, 0], [19, -11], [15, 0], [19, 11]], color: tinta },
+    { puntos: [[-8, -8], [4, -15], [5, -7]], color: tinta },
+    { elipse: [-11, -3, 2.2, 2.2], color: claro },
+    { linea: curva([[-5, -6], [-2.5, 0], [-5, 6]]), borde: claro, grosor: 1.8 },
+  ],
+  // Una venera: cinco gajos que salen de la bisagra, con una raya entre uno y otro.
+  'dibujo-concha': (tinta, claro) => {
+    const gajo = (i) => -155 + 26 * i; // el ángulo donde empieza cada gajo
+    const orilla = Array.from({ length: 5 }, (_, i) => trozo(...trozo(0, 14, 24, gajo(i) + 13, gajo(i) + 13)[0], 6, gajo(i) - 90 + 13, gajo(i) + 90 + 13)).flat();
+    return [
+      { puntos: [[0, 16], ...orilla], color: tinta },
+      { puntos: [[-5, 11], [5, 11], [9, 19], [-9, 19]], color: tinta },
+      ...[1, 2, 3, 4].map((i) => ({ linea: [trozo(0, 14, 7, gajo(i), gajo(i))[0], trozo(0, 14, 27, gajo(i), gajo(i))[0]], borde: claro, grosor: 1.8 })),
+    ];
+  },
+  'dibujo-ancla': (tinta) => [
+    { elipse: [0, -14.5, 3.6, 3.6], borde: tinta, grosor: 3 },
+    { linea: [[0, -11], [0, 15]], borde: tinta, grosor: 4.5 },
+    { linea: [[-8, -6], [8, -6]], borde: tinta, grosor: 4 },
+    { linea: curva([[-15, 3], [-11, 12], [0, 16.5], [11, 12], [15, 3]]), borde: tinta, grosor: 4.5 },
+    ...[-1, 1].map((lado) => ({ puntos: [[lado * 20, 6], [lado * 15.5, -4], [lado * 9, 5]], color: tinta })),
+  ],
+  'dibujo-huella': (tinta) => [
+    { puntos: curva([[0, 0], [7, 4], [11, 11], [7, 17], [0, 15.5], [-7, 17], [-11, 11], [-7, 4], [0, 0]]), color: tinta },
+    ...[[-14.5, -1, 3.8, 5.4], [-5.5, -11, 4.2, 6.2], [5.5, -11, 4.2, 6.2], [14.5, -1, 3.8, 5.4]].map((elipse) => ({ elipse, color: tinta })),
+  ],
+};
+
+// Las formas de los banderines: el contorno, contado desde el centro de su borde de arriba y con 1 de ancho. Cuelgan, así
+// que lo que las distingue es cómo terminan por abajo: en punta, rectas, en dos puntas o redondas.
+const FORMAS_DE_BANDERIN = {
+  triangulo: { contorno: [[-0.5, 0], [0.5, 0], [0, 1.15]], dibujo: { y: 0.33, lado: 0.48 } },
+  cuadrado: { contorno: [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]], dibujo: { y: 0.5, lado: 0.66 } },
+  golondrina: { contorno: [[-0.5, 0], [0.5, 0], [0.5, 1.15], [0, 0.8], [-0.5, 1.15]], dibujo: { y: 0.41, lado: 0.62 } },
+  redondo: { contorno: [[-0.5, 0], [0.5, 0], ...trozo(0, 0.55, 0.5, 0, 180)], dibujo: { y: 0.48, lado: 0.64 } },
+};
+
+// Un banderín que cuelga del punto (x, y), con ese ancho; sin `dibujo`, va liso. Los colores: `tela` y `borde` son los del
+// banderín; `tinta`, el de su dibujo. Una forma o un dibujo que no estén en las listas de arriba no se pintan. Cada pieza
+// lleva en `clave` de qué banderín o de qué dibujo es: con eso el revisor nota si falta alguno (grupo 4c).
+const banderin = ({ forma, dibujo }, x, y, ancho, { tela, borde = COLORES.cafe, grosor = 3, tinta = TINTA }) => {
+  const suya = FORMAS_DE_BANDERIN[forma];
+  if (!suya) return [];
+  const { y: centro, lado } = suya.dibujo;
+  return [
+    { clave: `banderin-${forma}`, puntos: suya.contorno.map(([px, py]) => [x + px * ancho, y + py * ancho]), color: tela, borde, grosor },
+    ...colocar(DIBUJOS[dibujo]?.(tinta, tela) ?? [], x, y + centro * ancho, (lado * ancho) / 40).map((pieza) => ({ ...pieza, clave: `dentro-${dibujo}` })),
+  ];
+};
+// La tela de cada uno. Es solo para alegrar el muelle: en la tapa del baúl todos son del mismo color.
+const TELAS = [COLORES.rosa, COLORES.crema, COLORES.mostaza, COLORES.verde];
+
+// Una X pintada, con el centro en (x, y); `medio` es lo que mide cada brazo.
+const equis = (x, y, medio, grosor) => [-1, 1].map((lado) => ({ linea: [[x - medio, y - medio * lado], [x + medio, y + medio * lado]], borde: COLORES.rosa, grosor }));
+
+// Los contornos de la tapa del baúl: en la cubierta y de cerca.
+const TAPA_LEJOS = [[25, 522], [25, 494], ...curva([[25, 494], [58, 474], [106, 468], [154, 474], [187, 494]]), [187, 522]];
+const TAPA_CERCA = [[8, RUEDA.tapa], [8, 62], ...curva([[8, 62], [110, 18], [250, 4], [390, 18], [492, 62]]), [492, RUEDA.tapa]];
+
 export const BOCETOS_1 = {
+  // Los dibujos sueltos: son lo que enseñan las ruedas del candado.
+  ...Object.fromEntries(Object.entries(DIBUJOS).map(([clave, pintar]) => [clave, { piezas: pintar(TINTA, COLORES.crema) }])),
+
   'capitulo-1-muelle': {
     piezas: [
       { caja: [0, 0, 540, 130], color: CIELO },
@@ -126,10 +212,13 @@ export const BOCETOS_1 = {
       { linea: [[0, 246], [540, 246]], borde: COLORES.cafe },
       ...tablas([304, 362, 420, 478, 536, 594, 652]),
       // El barco: el mástil, el casco con su franja y la argolla de donde sale su cuerda.
-      { caja: [117, 84, 10, 86], color: POSTE, borde: COLORES.cafe },
+      { caja: [117, 66, 10, 104], color: POSTE, borde: COLORES.cafe },
       { puntos: [[18, 166], [226, 166], [196, 240], [52, 240]], color: COLORES.cafe },
       { puntos: [[22, 176], [222, 176], [217, 188], [27, 188]], color: COLORES.crema },
       { clave: 'argolla', elipse: [138, 214, 9, 9], borde: COLORES.mostaza, grosor: 4 },
+      // La cuerda de los banderines, del mástil hacia la derecha, y los cuatro que cuelgan de ella.
+      { linea: curva([[122, 70], [335, 69], [545, 60]]), borde: COLORES.cafe, grosor: 4 },
+      ...BANDERINES.flatMap((uno, i) => banderin(uno, 254 + 81 * i, 66, 72, { tela: TELAS[i] })),
       // La cesta: el asa, el tejido y la boca.
       { elipse: [270, 210, 28, 32], borde: COLORES.cafe, grosor: 5 },
       { puntos: [[230, 212], [310, 212], [298, 270], [242, 270]], color: COLORES.mostaza, borde: COLORES.cafe },
@@ -174,11 +263,28 @@ export const BOCETOS_1 = {
       { puntos: [[394, 523], [486, 523], [497, 559], [383, 559]], color: 0x4f2f1b },
       ...[418, 454].map((x) => ({ caja: [x, 502, 8, 56], color: POSTE })),
       ...[514, 530, 546].map((y) => ({ caja: [418, y, 44, 6], color: POSTE })),
-      // Un barril, a la izquierda.
-      { puntos: [...curva([[56, 506], [46, 546], [56, 588]]), ...curva([[120, 588], [130, 546], [120, 506]])], color: POSTE, borde: COLORES.cafe },
-      { linea: [[50, 526], [126, 526]], borde: COLORES.cafe, grosor: 4 },
-      { linea: [[50, 568], [126, 568]], borde: COLORES.cafe, grosor: 4 },
-      { elipse: [88, 506, 32, 9], color: 0xc79566, borde: COLORES.cafe },
+      // Un barril, a la derecha, al pie de la baranda.
+      { puntos: [...curva([[464, 426], [454, 466], [464, 508]]), ...curva([[528, 508], [538, 466], [528, 426]])], color: POSTE, borde: COLORES.cafe },
+      { linea: [[458, 446], [534, 446]], borde: COLORES.cafe, grosor: 4 },
+      { linea: [[458, 488], [534, 488]], borde: COLORES.cafe, grosor: 4 },
+      { elipse: [496, 426, 32, 9], color: 0xc79566, borde: COLORES.cafe },
+      // El baúl, a la izquierda. Abierto, se ve la tapa por dentro y el fondo vacío.
+      ...cuando({ hecho: ['abrir-baul'] }, [
+        { puntos: [[25, 522], [34, 456], [178, 456], [187, 522]], color: BAUL, borde: COLORES.cafe },
+        { puntos: [[38, 514], [45, 466], [167, 466], [174, 514]], color: BAUL_POR_DENTRO },
+      ]),
+      { caja: [25, 522, 162, 68], color: BAUL, borde: COLORES.cafe },
+      { linea: [[25, 556], [187, 556]], borde: BAUL_POR_DENTRO, grosor: 2 },
+      ...cuando({ hecho: ['abrir-baul'] }, [{ puntos: [[36, 522], [176, 522], [168, 534], [44, 534]], color: BAUL_POR_DENTRO }]),
+      ...cuando({ sinHacer: ['abrir-baul'] }, [
+        { puntos: TAPA_LEJOS, color: BAUL, borde: COLORES.cafe },
+        ...equis(106, 495, 13, 8),
+      ]),
+      ...[31, 169].map((x) => ({ caja: [x, 524, 12, 65], color: COLORES.mostaza, borde: COLORES.cafe, grosor: 2 })),
+      ...cuando({ sinHacer: ['abrir-baul'] }, [
+        { elipse: [106, 525, 8, 11], borde: COLORES.cafe, grosor: 5 },
+        { caja: [91, 526, 30, 24], color: COLORES.mostaza, borde: COLORES.cafe },
+      ]),
       // El mástil y su travesaño.
       { caja: [256, 84, 28, 426], color: POSTE, borde: COLORES.cafe },
       { elipse: [270, 510, 30, 9], color: POSTE, borde: COLORES.cafe },
@@ -273,6 +379,36 @@ export const BOCETOS_1 = {
     ],
   },
 
+  // Los banderines, de cerca: los mismos cuatro, en dos cuerdas.
+  'vista-banderines': {
+    piezas: [
+      { caja: [0, 0, VISTA.dibujo.ancho, VISTA.dibujo.alto], color: CIELO },
+      ...[30, 268].map((y) => ({ linea: curva([[0, y - 6], [VISTA.dibujo.ancho / 2, y + 2], [VISTA.dibujo.ancho, y - 6]]), borde: COLORES.cafe, grosor: 6 })),
+      ...BANDERINES.flatMap((uno, i) => banderin(uno, i % 2 === 0 ? 132 : 368, i < 2 ? 30 : 268, 178, { tela: TELAS[i], grosor: 5 })),
+    ],
+  },
+
+  // Lo que ella dibuja en el cuaderno: los mismos, en fila y a lápiz.
+  'cuaderno-banderines': {
+    piezas: [
+      { linea: curva([[0, 50], [115, 56], [230, 54], [345, 56], [HOJA.dibujo.ancho, 49]]), borde: LAPIZ, grosor: 3 },
+      ...BANDERINES.flatMap((uno, i) => banderin(uno, 57 + 115 * i, 55, 106, { tela: 0xffffff, borde: LAPIZ, tinta: LAPIZ })),
+    ],
+  },
+
+  // El baúl, de cerca: la tapa, con su X y sus tres banderines pintados, y el frente, donde cuelga el candado
+  // (Candado.js). Cada banderín queda encima de su rueda.
+  'vista-baul': {
+    piezas: [
+      { caja: [8, RUEDA.tapa, 484, VISTA.dibujo.alto - RUEDA.tapa], color: BAUL, borde: COLORES.cafe, grosor: 4 },
+      ...[270, 350, 430].map((y) => ({ linea: [[8, y], [492, y]], borde: BAUL_POR_DENTRO, grosor: 2 })),
+      { puntos: TAPA_CERCA, color: BAUL, borde: COLORES.cafe, grosor: 4 },
+      ...equis(250, 38, 17, 11),
+      ...TAPA_DEL_BAUL.flatMap((forma, i) => banderin({ forma }, puntoDeRueda(i, TAPA_DEL_BAUL.length).x, 78, 92, { tela: COLORES.crema, borde: BAUL_POR_DENTRO, grosor: 4 })),
+      { linea: [[8, RUEDA.tapa], [492, RUEDA.tapa]], borde: COLORES.cafe, grosor: 6 },
+    ],
+  },
+
   // La meta de la amarra: una cuerda que da una vuelta.
   'meta-amarra': {
     piezas: [
@@ -291,6 +427,23 @@ export const BOCETOS_1 = {
     ],
   },
 
+  // La meta del rumbo: una estrella.
+  'meta-rumbo': {
+    piezas: [
+      { puntos: Array.from({ length: 10 }, (_, i) => trozo(0, 1, i % 2 === 0 ? 17 : 7.5, 36 * i - 90, 36 * i - 90)[0]), color: 0xffffff, borde: COLORES.cafe, grosor: 2 },
+    ],
+  },
+
   // El espejo de mano, en la bandeja.
   'objeto-espejo': { piezas: espejoDeMano(0, -4, 0.85) },
+
+  // El mapa, en la bandeja: un papel enrollado por arriba y por abajo, en blanco salvo una lunita en una esquina.
+  'objeto-mapa': {
+    piezas: [
+      { caja: [-14, -14, 28, 28], color: PERGAMINO, borde: COLORES.cafe, grosor: 2 },
+      { elipse: [6, -5, 5, 5], color: COLORES.cafe },
+      { elipse: [8.5, -6.5, 4.5, 4.5], color: PERGAMINO },
+      ...[-19, 12].map((y) => ({ caja: [-17, y, 34, 7], color: 0xf0d9a4, borde: COLORES.cafe, grosor: 2 })),
+    ],
+  },
 };
